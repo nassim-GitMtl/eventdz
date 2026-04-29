@@ -1,0 +1,279 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { createSupabaseClient } from '@/lib/supabase'
+import { useAuth } from '@/hooks/useAuth'
+import { Button } from '@/components/ui/Button'
+import { Input, Select, Textarea } from '@/components/ui/Input'
+import { WILAYAS } from '@/data/wilayas'
+import { CATEGORIES } from '@/data/categories'
+import { validateAlgerianPhone } from '@/lib/utils'
+import toast from 'react-hot-toast'
+
+const LANGUAGES = ['Français', 'Arabe', 'Tamazight', 'Anglais']
+
+export default function SetupProfilePage() {
+  const { user, refreshProfile } = useAuth()
+  const router = useRouter()
+  const supabase = createSupabaseClient()
+
+  const [step, setStep] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    username: '',
+    phone: '',
+    wilaya_id: '',
+    bio: '',
+    languages: [] as string[],
+    interests: [] as number[],
+    role_intent: 'user',
+  })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!user) router.push('/login')
+  }, [user])
+
+  const update = (key: string, value: unknown) => {
+    setFormData(prev => ({ ...prev, [key]: value }))
+    setErrors(prev => { const e = { ...prev }; delete e[key]; return e })
+  }
+
+  const toggleInterest = (id: number) => {
+    setFormData(prev => ({
+      ...prev,
+      interests: prev.interests.includes(id)
+        ? prev.interests.filter(i => i !== id)
+        : [...prev.interests, id],
+    }))
+  }
+
+  const toggleLanguage = (lang: string) => {
+    setFormData(prev => ({
+      ...prev,
+      languages: prev.languages.includes(lang)
+        ? prev.languages.filter(l => l !== lang)
+        : [...prev.languages, lang],
+    }))
+  }
+
+  const validate = () => {
+    const e: Record<string, string> = {}
+    if (!formData.username.trim()) e.username = 'Nom d\'utilisateur requis'
+    else if (formData.username.length < 3) e.username = 'Au moins 3 caractères'
+    else if (!/^[a-z0-9_]+$/.test(formData.username)) e.username = 'Lettres minuscules, chiffres et _ seulement'
+    if (formData.phone && !validateAlgerianPhone(formData.phone)) e.phone = 'Numéro invalide'
+    setErrors(e)
+    return Object.keys(e).length === 0
+  }
+
+  const handleSave = async () => {
+    if (!validate() || !user) return
+    setLoading(true)
+    try {
+      const { data: existing } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('username', formData.username)
+        .neq('user_id', user.id)
+        .single()
+
+      if (existing) {
+        setErrors({ username: 'Ce nom d\'utilisateur est déjà pris' })
+        setLoading(false)
+        return
+      }
+
+      const role = formData.role_intent === 'organizer' ? 'organizer' : 'user'
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          username: formData.username,
+          phone: formData.phone || null,
+          wilaya_id: formData.wilaya_id ? Number(formData.wilaya_id) : null,
+          bio: formData.bio || null,
+          languages: formData.languages,
+          interests: CATEGORIES.filter(c => formData.interests.includes(c.id)).map(c => c.slug),
+          role,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id)
+
+      if (error) throw error
+
+      if (role === 'organizer') {
+        await supabase.from('organizer_profiles').upsert({
+          user_id: user.id,
+          is_verified: false,
+          verification_status: 'pending',
+          average_rating: 0,
+          total_events: 0,
+          total_reviews: 0,
+          plan: 'free',
+          commission_rate: 5,
+        })
+      }
+
+      await refreshProfile()
+      toast.success('Profil complété ! Bienvenue sur EventDZ 🎉')
+      router.push('/')
+    } catch (err) {
+      toast.error('Une erreur est survenue.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!user) return null
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+      <div className="w-full max-w-lg">
+        {/* Progress */}
+        <div className="text-center mb-8">
+          <span className="text-4xl">🇩🇿</span>
+          <h1 className="text-2xl font-bold text-gray-900 mt-3 mb-1">Complétez votre profil</h1>
+          <p className="text-gray-500 text-sm">Quelques infos pour personnaliser votre expérience.</p>
+          <div className="flex justify-center gap-2 mt-4">
+            {[0, 1, 2].map(i => (
+              <div key={i} className={`h-1.5 w-12 rounded-full transition-all ${i <= step ? 'bg-orange-500' : 'bg-gray-200'}`} />
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          {step === 0 && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-gray-900 mb-4">Informations de base</h2>
+              <Input
+                label="Nom d'utilisateur"
+                value={formData.username}
+                onChange={e => update('username', e.target.value.toLowerCase())}
+                error={errors.username}
+                placeholder="ex: karim_alger"
+                hint="Uniquement lettres minuscules, chiffres et _"
+                required
+              />
+              <Input
+                label="Téléphone algérien"
+                type="tel"
+                value={formData.phone}
+                onChange={e => update('phone', e.target.value)}
+                error={errors.phone}
+                placeholder="0551 234 567"
+              />
+              <Select
+                label="Votre wilaya"
+                value={formData.wilaya_id}
+                onChange={e => update('wilaya_id', e.target.value)}
+                options={WILAYAS.map(w => ({ value: w.id, label: `${w.code} - ${w.name_fr}` }))}
+                placeholder="Sélectionner votre wilaya"
+              />
+              <Textarea
+                label="Bio (optionnel)"
+                value={formData.bio}
+                onChange={e => update('bio', e.target.value)}
+                placeholder="Parlez-vous un peu..."
+                rows={3}
+              />
+            </div>
+          )}
+
+          {step === 1 && (
+            <div className="space-y-4">
+              <h2 className="font-bold text-gray-900 mb-4">Vos centres d&apos;intérêt</h2>
+              <p className="text-sm text-gray-500 mb-3">Sélectionnez ce qui vous intéresse pour recevoir des recommandations personnalisées.</p>
+              <div className="grid grid-cols-3 gap-2">
+                {CATEGORIES.map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => toggleInterest(cat.id)}
+                    className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-all ${
+                      formData.interests.includes(cat.id)
+                        ? 'border-orange-400 bg-orange-50'
+                        : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <span className="text-xl">{cat.icon}</span>
+                    <span className="text-xs font-medium text-gray-700 leading-tight">{cat.name_fr}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5">
+              <h2 className="font-bold text-gray-900 mb-4">Comment utiliserez-vous EventDZ ?</h2>
+
+              <div className="space-y-3">
+                {[
+                  { value: 'user', label: 'Participer à des événements', icon: '🎉', desc: 'Je veux rejoindre des sorties et activités' },
+                  { value: 'organizer', label: 'Organiser des événements', icon: '🎫', desc: 'Je veux créer et gérer des événements' },
+                ].map(opt => (
+                  <label
+                    key={opt.value}
+                    className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                      formData.role_intent === opt.value ? 'border-orange-400 bg-orange-50' : 'border-gray-200'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="role"
+                      value={opt.value}
+                      checked={formData.role_intent === opt.value}
+                      onChange={() => update('role_intent', opt.value)}
+                      className="text-orange-500"
+                    />
+                    <span className="text-3xl">{opt.icon}</span>
+                    <div>
+                      <p className="font-semibold text-gray-900">{opt.label}</p>
+                      <p className="text-xs text-gray-500">{opt.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Langues parlées</label>
+                <div className="flex flex-wrap gap-2">
+                  {LANGUAGES.map(lang => (
+                    <button
+                      key={lang}
+                      onClick={() => toggleLanguage(lang)}
+                      className={`px-3 py-1.5 rounded-full text-sm border-2 transition-all ${
+                        formData.languages.includes(lang)
+                          ? 'border-orange-400 bg-orange-50 text-orange-700 font-medium'
+                          : 'border-gray-200 text-gray-600'
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Navigation */}
+        <div className="flex gap-3 justify-between mt-4">
+          {step > 0 ? (
+            <Button variant="ghost" onClick={() => setStep(s => s - 1)}>← Retour</Button>
+          ) : <div />}
+          {step < 2 ? (
+            <Button onClick={() => { if (step === 0 && !validate()) return; setStep(s => s + 1) }}>
+              Suivant →
+            </Button>
+          ) : (
+            <Button onClick={handleSave} loading={loading}>
+              Commencer 🚀
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
