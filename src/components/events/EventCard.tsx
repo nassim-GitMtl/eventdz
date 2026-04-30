@@ -2,8 +2,8 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { Calendar, MapPin, Users, Heart } from 'lucide-react'
-import { cn, formatDate, formatPrice, getSeatsLabel } from '@/lib/utils'
+import { Calendar, MapPin, Users, Heart, ArrowUpRight } from 'lucide-react'
+import { cn, formatDate, formatPrice } from '@/lib/utils'
 import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, AlmostFullBadge, FeaturedBadge } from '@/components/ui/Badge'
 import { useLocale } from '@/hooks/useLocale'
 import { WILAYAS, MAJOR_CITIES } from '@/data/wilayas'
@@ -17,7 +17,6 @@ interface EventCardProps {
 }
 
 function getLocationLabel(event: Event): string | null {
-  // Prefer joined data; fall back to local static lookup
   const cityName = event.city?.name_fr
     ?? (event.city_id != null ? MAJOR_CITIES.find(c => c.id === event.city_id)?.name_fr : null)
   const wilayaName = event.wilaya?.name_fr
@@ -38,101 +37,110 @@ export function EventCard({ event, onSave, isSaved, className }: EventCardProps)
 
   return (
     <Link href={`/events/${event.id}`} className={cn('block group', className)}>
-      <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 group-hover:-translate-y-0.5">
-        {/* Image */}
-        <div className="relative h-48 bg-gradient-to-br from-orange-100 to-orange-200 overflow-hidden">
+      <div className="surface-card card-lift overflow-hidden rounded-[30px]">
+
+        <div className="relative h-60 overflow-hidden bg-[linear-gradient(145deg,rgba(243,226,205,0.9),rgba(225,244,240,0.72))]">
           {coverImage ? (
             <Image
               src={coverImage.url}
               alt={event.title}
               fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 33vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-4xl">
-              {event.category?.icon ?? '🎉'}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="text-5xl opacity-60">{event.category?.icon ?? '🎉'}</span>
             </div>
           )}
-          {/* Badges overlay */}
-          <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-            {event.is_featured && <FeaturedBadge />}
-            {event.is_women_only && <WomenOnlyBadge />}
-            {event.is_family_friendly && <FamilyBadge />}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-black/72 via-black/20 to-transparent" />
+
+          <div className="absolute left-3 right-3 top-3 flex items-start justify-between">
+            <div className="flex flex-wrap gap-1">
+              {event.is_featured && <FeaturedBadge />}
+              {event.is_women_only && <WomenOnlyBadge />}
+              {event.is_family_friendly && <FamilyBadge />}
+            </div>
+            {onSave && (
+              <button
+                onClick={(e) => { e.preventDefault(); onSave(event.id) }}
+                className={cn(
+                  'flex h-9 w-9 items-center justify-center rounded-full',
+                  'border border-white/18 bg-black/22 backdrop-blur-sm transition-all',
+                  isSaved ? 'text-red-400' : 'text-white/70 hover:text-white hover:bg-black/50'
+                )}
+              >
+                <Heart className="h-4 w-4" fill={isSaved ? 'currentColor' : 'none'} />
+              </button>
+            )}
           </div>
-          {/* Save button */}
-          {onSave && (
-            <button
-              onClick={(e) => { e.preventDefault(); onSave(event.id) }}
-              className={cn(
-                'absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center',
-                'bg-white/90 backdrop-blur-sm shadow-sm transition-colors',
-                isSaved ? 'text-red-500' : 'text-gray-400 hover:text-red-400'
+
+          <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between p-4">
+            <div className="flex flex-col gap-1">
+              {event.category && (
+                <span className="w-fit rounded-full border border-white/18 bg-white/14 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                  {event.category.icon} {event.category[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category.name_fr}
+                </span>
               )}
-            >
-              <Heart className="w-4 h-4" fill={isSaved ? 'currentColor' : 'none'} />
-            </button>
-          )}
-          {/* Category */}
-          <div className="absolute bottom-2 left-2">
-            <span className="text-xs font-medium px-2 py-1 rounded-full bg-black/50 text-white backdrop-blur-sm">
-              {event.category?.icon} {event.category?.name_fr}
-            </span>
+              <div className="flex items-center gap-1.5 text-xs text-white/90">
+                <Calendar className="h-3 w-3" />
+                <span className="font-medium">{formatDate(event.start_date, locale, 'EEE d MMM • HH:mm')}</span>
+              </div>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-white/18 bg-white/14 opacity-0 transition-opacity group-hover:opacity-100">
+              <ArrowUpRight className="h-4 w-4 text-white" />
+            </div>
           </div>
         </div>
 
-        {/* Content */}
-        <div className="p-4">
-          <h3 className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2 mb-2 group-hover:text-orange-600 transition-colors">
+        <div className="p-5">
+          <h3 className="line-clamp-2 text-[1.02rem] font-semibold leading-6 text-[var(--ink-950)] transition-colors group-hover:text-[var(--brand-dark)]">
             {event.title}
           </h3>
 
-          <div className="space-y-1.5 mb-3">
-            <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-              <Calendar className="w-3.5 h-3.5 flex-shrink-0 text-orange-400" />
-              <span>{formatDate(event.start_date, locale, 'EEE d MMM • HH:mm')}</span>
+          {(locationLabel || event.is_online) && (
+            <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--ink-700)]">
+              {event.is_online ? (
+                <>
+                  <span className="text-[#2e6385]">🌐</span>
+                  <span>{t('online')}</span>
+                </>
+              ) : (
+                <>
+                  <MapPin className="h-3.5 w-3.5 flex-shrink-0 text-[var(--brand)]" />
+                  <span className="truncate">{locationLabel}</span>
+                </>
+              )}
             </div>
-            {locationLabel && (
-              <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-                <MapPin className="w-3.5 h-3.5 flex-shrink-0 text-orange-400" />
-                <span className="truncate">{locationLabel}</span>
-              </div>
-            )}
-            {event.is_online && (
-              <div className="flex items-center gap-1.5 text-gray-500 text-xs">
-                <span className="w-3.5 h-3.5 flex-shrink-0 text-blue-400 text-center">🌐</span>
-                <span>{t('online')}</span>
-              </div>
-            )}
-          </div>
+          )}
 
-          {/* Organizer */}
-          <div className="flex items-center gap-1.5 mb-3">
-            <span className="text-xs text-gray-500">{t('organizer')}:</span>
-            <span className="text-xs font-medium text-gray-700 truncate">
+          <div className="mt-4 flex items-center gap-1.5">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-[var(--ink-500)]">{t('organizer')}</span>
+            <span className="truncate text-[12px] font-semibold text-[var(--ink-800)]">
               {event.organizer?.full_name}
             </span>
             {event.organizer?.is_verified && <VerifiedBadge />}
           </div>
 
-          {/* Footer */}
-          <div className="flex items-center justify-between pt-3 border-t border-gray-50">
+          <div className="mt-4 flex items-center justify-between border-t border-[rgba(117,88,59,0.12)] pt-4">
             <div>
               {event.pricing_type === 'free' ? (
                 <FreeBadge />
               ) : (
-                <span className="text-sm font-semibold text-orange-600">
+                <span className="text-base font-semibold text-[var(--brand-dark)]">
                   {formatPrice(event.price, 'DZD', locale)}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1 text-xs">
+            <div>
               {isFull ? (
                 <Badge variant="danger">{t('eventFull')}</Badge>
               ) : isAlmostFull ? (
                 <AlmostFullBadge />
               ) : remaining != null ? (
-                <span className="text-gray-500 flex items-center gap-1">
-                  <Users className="w-3 h-3" />
+                <span className="flex items-center gap-1 rounded-full border border-[rgba(117,88,59,0.1)] bg-[rgba(255,255,255,0.76)] px-2.5 py-1 text-xs text-[var(--ink-500)]">
+                  <Users className="h-3 w-3" />
                   {remaining} {t('seats')}
                 </span>
               ) : null}
@@ -152,12 +160,18 @@ export function EventListCard({ event, className }: EventCardProps) {
   return (
     <Link href={`/events/${event.id}`}>
       <div className={cn(
-        'flex gap-3 bg-white rounded-xl p-3 border border-gray-100 shadow-sm hover:shadow-md transition-all duration-200',
+        'surface-card card-lift flex gap-3 rounded-[28px] p-3.5 group',
         className
       )}>
-        <div className="relative w-24 h-24 rounded-xl overflow-hidden flex-shrink-0 bg-orange-50">
+        <div className="relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-[22px] bg-[linear-gradient(145deg,rgba(243,226,205,0.9),rgba(225,244,240,0.72))]">
           {coverImage ? (
-            <Image src={coverImage.url} alt={event.title} fill className="object-cover" />
+            <Image
+              src={coverImage.url}
+              alt={event.title}
+              fill
+              sizes="96px"
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+            />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-2xl">
               {event.category?.icon ?? '🎉'}
@@ -165,20 +179,20 @@ export function EventListCard({ event, className }: EventCardProps) {
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-gray-900 text-sm line-clamp-2 mb-1">{event.title}</h3>
-          <div className="flex items-center gap-1 text-gray-500 text-xs mb-1">
-            <Calendar className="w-3 h-3" />
+          <h3 className="mb-2 line-clamp-2 text-sm font-semibold text-[var(--ink-950)] transition-colors group-hover:text-[var(--brand-dark)]">{event.title}</h3>
+          <div className="mb-1.5 flex items-center gap-1.5 text-xs text-[var(--ink-700)]">
+            <Calendar className="h-3 w-3 text-[var(--brand)]" />
             {formatDate(event.start_date, locale, 'EEE d MMM')}
           </div>
-          <div className="flex items-center gap-1 text-gray-500 text-xs mb-2">
-            <MapPin className="w-3 h-3" />
+          <div className="mb-3 flex items-center gap-1.5 text-xs text-[var(--ink-700)]">
+            <MapPin className="h-3 w-3 text-[var(--brand)]" />
             {event.is_online ? t('online') : (locationLabel ?? t('online'))}
           </div>
           <div className="flex items-center justify-between">
             {event.pricing_type === 'free' ? (
               <FreeBadge />
             ) : (
-              <span className="text-xs font-semibold text-orange-600">
+              <span className="text-sm font-semibold text-[var(--brand-dark)]">
                 {formatPrice(event.price, 'DZD', locale)}
               </span>
             )}

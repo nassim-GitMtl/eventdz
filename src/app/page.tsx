@@ -10,18 +10,20 @@ import { PWAInstallBanner } from '@/components/layout/PWAInstallBanner'
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen">
-      <LandingHero />
+    <div className="app-page">
+      <div className="app-frame">
+        <LandingHero />
 
-      <Suspense fallback={<div className="px-4 py-8"><EventListSkeleton count={6} /></div>}>
-        <FeaturedEventsSection />
-      </Suspense>
+        <Suspense fallback={<div className="px-6 py-8 md:px-10"><EventListSkeleton count={4} /></div>}>
+          <FeaturedEventsSection />
+        </Suspense>
 
-      <CategoriesSection />
-      <HowItWorksSection />
-      <SafetySection />
+        <CategoriesSection />
+        <HowItWorksSection />
+        <SafetySection />
+        <Footer />
+      </div>
       <PWAInstallBanner />
-      <Footer />
     </div>
   )
 }

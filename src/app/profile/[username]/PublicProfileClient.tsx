@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { MapPin, Calendar, Star, Shield } from 'lucide-react'
+import { MapPin, Calendar, Star } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge, VerifiedBadge } from '@/components/ui/Badge'
@@ -15,22 +15,33 @@ interface Props { profile: Profile & { organizer_profile?: { average_rating: num
 export function PublicProfileClient({ profile }: Props) {
   const { locale } = useLocale()
   const [events, setEvents] = useState<Event[]>([])
-  const supabase = createSupabaseClient()
+  const [supabase] = useState(() => createSupabaseClient())
 
   useEffect(() => {
+    let isActive = true
+
     supabase
       .from('events')
       .select('*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*)')
       .eq('organizer_id', profile.user_id)
       .eq('status', 'published')
       .limit(6)
-      .then(({ data }) => setEvents(data as unknown as Event[] ?? []))
-  }, [profile.user_id])
+      .then(({ data }) => {
+        if (isActive) {
+          setEvents((data as unknown as Event[] | null) ?? [])
+        }
+      })
+
+    return () => {
+      isActive = false
+    }
+  }, [profile.user_id, supabase])
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
+    <div className="app-page">
+      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+      <div className="app-pane p-6 mb-6">
         <div className="flex items-start gap-4">
           <Avatar src={profile.avatar_url} name={profile.full_name} size="xl" />
           <div className="flex-1">
@@ -71,12 +82,13 @@ export function PublicProfileClient({ profile }: Props) {
       {/* Events */}
       {events.length > 0 && (
         <div>
-          <h2 className="font-bold text-gray-900 mb-4">Événements organisés</h2>
+          <h2 className="mb-4 font-display text-[clamp(1.75rem,3vw,2.4rem)] leading-none text-[var(--ink-950)]">Événements organisés</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {events.map(event => <EventCard key={event.id} event={event} />)}
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

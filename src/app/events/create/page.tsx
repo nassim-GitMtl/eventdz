@@ -73,7 +73,7 @@ export default function CreateEventPage() {
   const { t } = useLocale()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const editId = searchParams.get('edit')
+  const editId = searchParams?.get('edit') ?? null
 
   const [step, setStep] = useState(0)
   const [formData, setFormData] = useState<CreateEventFormData>(defaultFormData)

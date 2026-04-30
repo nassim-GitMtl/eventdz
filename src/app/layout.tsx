@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Fraunces, Manrope, Noto_Sans_Arabic } from 'next/font/google'
 import { Toaster } from 'react-hot-toast'
 import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { LocaleProvider } from '@/contexts/LocaleContext'
 import './globals.css'
 
-const inter = Inter({ subsets: ['latin'], display: 'swap' })
+const uiFont = Manrope({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
+const displayFont = Fraunces({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+const arabicFont = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-arabic', display: 'swap' })
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://event-dz.com'),
@@ -35,7 +39,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f97316',
+  themeColor: '#d86d38',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -44,34 +48,43 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" dir="ltr">
+    <html lang="fr" dir="ltr" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="EventDZ" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className={`${inter.className} bg-gray-50 antialiased`} suppressHydrationWarning>
-        <TopNav />
-        <main className="min-h-screen pt-16 pb-20 md:pb-0">
-          {children}
-        </main>
-        <BottomNav />
-        <Toaster
-          position="top-center"
-          toastOptions={{
-            duration: 3000,
-            style: {
-              background: '#1f2937',
-              color: '#fff',
-              borderRadius: '12px',
-              padding: '12px 16px',
-              fontSize: '14px',
-            },
-            success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
-            error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
-          }}
-        />
+      <body
+        className={`${uiFont.variable} ${displayFont.variable} ${arabicFont.variable} bg-[var(--bg-app)] text-[var(--ink-950)] antialiased`}
+        suppressHydrationWarning
+      >
+        <LocaleProvider>
+          <AuthProvider>
+            <TopNav />
+            <main className="min-h-screen pt-[4.5rem] pb-[6.5rem] sm:pt-20 md:pb-10" suppressHydrationWarning>
+              {children}
+            </main>
+            <BottomNav />
+            <Toaster
+              position="top-center"
+              toastOptions={{
+                duration: 3000,
+                style: {
+                  background: 'rgba(27, 36, 42, 0.94)',
+                  color: '#fffdf9',
+                  borderRadius: '18px',
+                  padding: '12px 16px',
+                  fontSize: '14px',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  boxShadow: '0 18px 40px rgba(23, 30, 35, 0.18)',
+                },
+                success: { iconTheme: { primary: '#1c8a79', secondary: '#fff' } },
+                error: { iconTheme: { primary: '#d8593f', secondary: '#fff' } },
+              }}
+            />
+          </AuthProvider>
+        </LocaleProvider>
       </body>
     </html>
   )

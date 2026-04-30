@@ -1,9 +1,9 @@
 'use client'
 
+import Image from 'next/image'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, MapPin, Calendar } from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { Search, MapPin, ArrowRight } from 'lucide-react'
 import { useLocale } from '@/hooks/useLocale'
 import { WILAYAS } from '@/data/wilayas'
 
@@ -13,92 +13,86 @@ export function LandingHero() {
   const [search, setSearch] = useState('')
   const [wilaya, setWilaya] = useState('')
 
-  const handleSearch = () => {
+  const handleSearch = (nextSearch = search, nextWilaya = wilaya) => {
     const params = new URLSearchParams()
-    if (search) params.set('q', search)
-    if (wilaya) params.set('wilaya', wilaya)
+    if (nextSearch) params.set('q', nextSearch)
+    if (nextWilaya) params.set('wilaya', nextWilaya)
     router.push(`/explore?${params.toString()}`)
   }
 
+  const titleWords = t('heroTitle').split(' ')
+  const accentIndex = Math.max(2, titleWords.length - 3)
+  const leadingTitle = titleWords.slice(0, accentIndex).join(' ')
+  const accentTitle = titleWords.slice(accentIndex).join(' ')
+
   return (
-    <section className="relative bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 text-white overflow-hidden">
-      {/* Background pattern */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-10 right-10 w-40 h-40 rounded-full bg-white blur-3xl" />
-        <div className="absolute bottom-10 left-10 w-60 h-60 rounded-full bg-white blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 w-80 h-80 rounded-full bg-white blur-3xl transform -translate-x-1/2 -translate-y-1/2" />
-      </div>
-
-      <div className="relative max-w-4xl mx-auto px-4 py-16 md:py-24 text-center">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-full px-4 py-1.5 text-sm font-medium mb-6">
-          <span>🇩🇿</span>
-          <span>La plateforme algérienne d&apos;événements</span>
+    <section className="eventdz-hero relative border-b border-[rgba(140,108,76,0.14)] bg-[linear-gradient(180deg,rgba(255,250,243,0.92),rgba(255,248,240,0.85))] px-4 pt-5 sm:px-6 sm:pt-8 md:px-10 md:pt-10">
+      <div className="eventdz-hero-grid grid min-h-[420px] gap-4 lg:grid-cols-[0.46fr_0.54fr] lg:gap-0">
+        <div className="eventdz-hero-copy relative z-10 flex items-center py-4 sm:py-8 lg:py-12">
+          <div className="max-w-[28rem]">
+            <h1 className="eventdz-hero-title font-display animate-fade-up text-[clamp(2.35rem,13vw,4.9rem)] leading-[0.94] text-[var(--ink-950)] sm:text-[clamp(3rem,6vw,4.9rem)]">
+              <span>{leadingTitle}</span>{' '}
+              <span>{accentTitle}</span>
+            </h1>
+            <p className="eventdz-hero-subtitle animate-fade-up delay-100 mt-3 max-w-md text-[0.98rem] leading-7 text-[var(--ink-700)] sm:mt-4 sm:text-[1.01rem] sm:leading-8">
+              {t('heroSubtitle')}
+            </p>
+          </div>
         </div>
 
-        {/* Headline */}
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight mb-4">
-          {t('heroTitle')}
-        </h1>
-        <p className="text-lg text-white/80 mb-8 max-w-2xl mx-auto">
-          {t('heroSubtitle')}
-        </p>
+        <div className="eventdz-hero-image relative min-h-[210px] overflow-hidden rounded-[26px] sm:min-h-[300px] lg:rounded-none lg:rounded-tl-[36px]">
+          <Image
+            src="/hero-coastline.png"
+            alt="Ville cotiere au coucher du soleil"
+            fill
+            priority
+            sizes="(max-width: 1023px) 100vw, 54vw"
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(255,248,240,0.35),transparent_32%,rgba(0,0,0,0.06))]" />
+        </div>
+      </div>
 
-        {/* Search bar */}
-        <div className="bg-white rounded-2xl p-2 shadow-2xl flex flex-col sm:flex-row gap-2 max-w-2xl mx-auto">
-          <div className="flex-1 flex items-center gap-2 px-3">
-            <Search className="w-5 h-5 text-gray-400 flex-shrink-0" />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSearch()}
-              placeholder={t('searchPlaceholder')}
-              className="flex-1 text-gray-900 placeholder:text-gray-400 text-sm focus:outline-none py-2"
-            />
-          </div>
-          <div className="flex items-center gap-2 px-3 border-t sm:border-t-0 sm:border-l border-gray-100 pt-2 sm:pt-0">
-            <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0" />
-            <select
-              value={wilaya}
-              onChange={e => setWilaya(e.target.value)}
-              className="text-gray-700 text-sm focus:outline-none bg-transparent py-2 pr-2"
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-[radial-gradient(110%_150px_at_50%_0,transparent_60%,rgba(255,252,247,0.94)_61%)]" />
+
+      <div className="eventdz-hero-search relative z-10 pb-5 sm:-mb-6 sm:translate-y-1/2 sm:pb-6">
+        <div className="mx-auto w-full max-w-[62rem] rounded-[24px] border border-[rgba(140,108,76,0.14)] bg-white/96 p-2 shadow-[0_22px_45px_rgba(69,49,27,0.12)] sm:rounded-[26px]">
+          <div className="eventdz-hero-search-grid grid grid-cols-[minmax(0,1fr)_auto] gap-2 lg:grid-cols-[minmax(0,1fr)_220px_auto]">
+            <div className="eventdz-hero-query order-1 flex items-center gap-3 rounded-[20px] px-4 py-3">
+              <Search className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" />
+              <input
+                type="text"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleSearch()}
+                placeholder={t('searchPlaceholder')}
+                className="w-full bg-transparent text-sm text-[var(--ink-950)] placeholder:text-[var(--ink-500)] focus:outline-none"
+              />
+            </div>
+
+            <button
+              onClick={() => handleSearch()}
+              className="eventdz-hero-submit order-2 inline-flex min-w-[3.25rem] items-center justify-center gap-2 rounded-[20px] bg-[linear-gradient(135deg,var(--brand),#ea9258)] px-4 py-3 text-sm font-semibold text-white shadow-[0_14px_30px_rgba(216,109,56,0.18)] transition-all duration-200 hover:-translate-y-0.5 lg:order-3 lg:px-6"
             >
-              <option value="">Toutes les wilayas</option>
-              {WILAYAS.map(w => (
-                <option key={w.id} value={w.id}>{w.name_fr}</option>
-              ))}
-            </select>
-          </div>
-          <Button onClick={handleSearch} className="rounded-xl">
-            {t('discover')}
-          </Button>
-        </div>
+              <span className="hidden lg:inline">{t('explore')}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
 
-        {/* Quick stats */}
-        <div className="flex items-center justify-center gap-8 mt-10 text-white/80 text-sm">
-          <div className="text-center">
-            <div className="text-2xl font-bold text-white">500+</div>
-            <div>Événements</div>
-          </div>
-          <div className="w-px h-10 bg-white/30" />
-          <div className="text-center">
-            <div className="text-2xl font-bold text-white">58</div>
-            <div>Wilayas</div>
-          </div>
-          <div className="w-px h-10 bg-white/30" />
-          <div className="text-center">
-            <div className="text-2xl font-bold text-white">10k+</div>
-            <div>Participants</div>
+            <div className="eventdz-hero-location order-3 col-span-2 flex items-center gap-3 rounded-[20px] border border-[rgba(140,108,76,0.12)] px-4 py-3 lg:order-2 lg:col-span-1">
+              <MapPin className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" />
+              <select
+                value={wilaya}
+                onChange={e => setWilaya(e.target.value)}
+                className="w-full bg-transparent text-sm text-[var(--ink-800)] focus:outline-none"
+              >
+                <option value="">{t('allWilayas')}</option>
+                {WILAYAS.map(w => (
+                  <option key={w.id} value={w.id}>{w.name_fr}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Wave */}
-      <div className="absolute bottom-0 left-0 right-0">
-        <svg viewBox="0 0 1440 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0 48L1440 48L1440 28C1440 28 1080 0 720 0C360 0 0 28 0 28L0 48Z" fill="rgb(249 250 251)" />
-        </svg>
       </div>
     </section>
   )

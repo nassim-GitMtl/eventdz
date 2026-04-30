@@ -41,7 +41,16 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
     query = query.eq('is_online', filters.is_online)
   }
   if (filters?.verified_only) {
-    query = query.eq('organizer.is_verified', true)
+    const { data: verifiedOrganizers } = await supabase
+      .from('profiles')
+      .select('user_id')
+      .eq('is_verified', true)
+    const ids = (verifiedOrganizers ?? []).map(p => p.user_id)
+    if (ids.length > 0) {
+      query = query.in('organizer_id', ids)
+    } else {
+      return []
+    }
   }
   if (filters?.date_from) {
     query = query.gte('start_date', filters.date_from)
@@ -116,8 +125,9 @@ export async function getEventByIdOrSlug(idOrSlug: string) {
   const { data, error } = await query.single()
   if (error) throw error
 
-  // Increment view count
-  supabase.from('events').update({ views_count: (data.views_count ?? 0) + 1 }).eq('id', data.id)
+  // Fire-and-forget view increment — uses rpc for atomicity
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase.rpc('increment_event_views' as any, { event_id: data.id }).then(() => {})
 
   return data as unknown as Event
 }
@@ -417,20 +427,16 @@ export async function saveEvent(eventId: string, userId: string) {
     .insert({ event_id: eventId, user_id: userId })
   if (error && error.code !== '23505') throw error
 
-  // Increment saves count by fetching current value first
-  const { data: ev } = await supabase.from('events').select('saves_count').eq('id', eventId).single()
-  if (ev) {
-    await supabase.from('events').update({ saves_count: (ev.saves_count ?? 0) + 1 }).eq('id', eventId)
-  }
+  // Atomic increment via rpc
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await supabase.rpc('increment_event_saves' as any, { event_id: eventId })
 }
 
 export async function unsaveEvent(eventId: string, userId: string) {
   const supabase = createSupabaseClient()
-  await supabase
-    .from('saved_events')
-    .delete()
-    .eq('event_id', eventId)
-    .eq('user_id', userId)
+  await supabase.from('saved_events').delete().eq('event_id', eventId).eq('user_id', userId)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await supabase.rpc('decrement_event_saves' as any, { event_id: eventId })
 }
 
 export async function isEventSaved(eventId: string, userId: string): Promise<boolean> {

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Mail, Lock, User, Phone } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, Phone, Sparkles, ArrowRight } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -49,30 +49,21 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!validate()) return
-
     setLoading(true)
     try {
       const { data, error } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
-          data: {
-            full_name: formData.fullName,
-            phone: formData.phone || null,
-          },
+          data: { full_name: formData.fullName, phone: formData.phone || null },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       })
-
       if (error) {
-        if (error.message.includes('already registered')) {
-          toast.error('Cet email est déjà utilisé')
-        } else {
-          toast.error(error.message)
-        }
+        if (error.message.includes('already registered')) toast.error('Cet email est déjà utilisé')
+        else toast.error(error.message)
         return
       }
-
       if (data.user && !data.session) {
         toast.success('Vérifiez votre email pour confirmer votre compte.')
         router.push('/login')
@@ -88,18 +79,27 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="text-3xl">🎉</span>
-            <span className="text-2xl font-bold text-gray-900">Event<span className="text-orange-500">DZ</span></span>
+    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm animate-fade-up">
+
+        {/* Logo */}
+        <div className="mb-7 text-center">
+          <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#cd5e31,#f0ad6e)] text-white shadow-[0_16px_32px_rgba(216,109,56,0.24)]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <span className="font-display text-[2rem] text-[var(--ink-950)]">
+              Event<span className="text-gradient">DZ</span>
+            </span>
           </Link>
-          <h1 className="text-xl font-bold text-gray-900 mt-4">Créez votre compte</h1>
-          <p className="text-gray-500 text-sm mt-1">Rejoignez la communauté EventDZ 🇩🇿</p>
+          <h1 className="font-display text-[2rem] leading-none text-[var(--ink-950)] mb-2">
+            Créez votre compte
+          </h1>
+          <p className="text-sm text-[var(--ink-700)]">Rejoignez la communauté EventDZ 🇩🇿</p>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        {/* Card */}
+        <div className="surface-card rounded-[28px] p-6">
           <form onSubmit={handleRegister} className="space-y-4" noValidate>
             <Input
               label={t('fullName')}
@@ -143,7 +143,7 @@ export default function RegisterPage() {
               placeholder="Minimum 6 caractères"
               leftIcon={<Lock className="w-4 h-4" />}
               rightIcon={
-                <button type="button" onClick={() => setShowPassword(!showPassword)}>
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="transition-colors hover:text-[var(--ink-950)]">
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               }
@@ -162,22 +162,22 @@ export default function RegisterPage() {
               required
             />
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-[var(--ink-700)] leading-relaxed">
               En vous inscrivant, vous acceptez nos{' '}
-              <Link href="/terms" className="text-orange-500 hover:underline">Conditions d&apos;utilisation</Link>
+              <Link href="/terms" className="font-semibold text-[var(--brand-dark)] hover:underline">Conditions d&apos;utilisation</Link>
               {' '}et notre{' '}
-              <Link href="/privacy" className="text-orange-500 hover:underline">Politique de confidentialité</Link>.
+              <Link href="/privacy" className="font-semibold text-[var(--brand-dark)] hover:underline">Politique de confidentialité</Link>.
             </p>
 
             <Button type="submit" fullWidth loading={loading} size="lg">
-              {t('register')}
+              {t('register')} <ArrowRight className="w-4 h-4" />
             </Button>
           </form>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-4">
+        <p className="mt-5 text-center text-sm text-[var(--ink-700)]">
           {t('hasAccount')}{' '}
-          <Link href="/login" className="text-orange-500 font-medium hover:text-orange-600">
+          <Link href="/login" className="font-semibold text-[var(--brand-dark)] hover:text-[var(--brand)] transition-colors">
             {t('login')}
           </Link>
         </p>

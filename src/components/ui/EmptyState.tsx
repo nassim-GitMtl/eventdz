@@ -12,12 +12,12 @@ interface EmptyStateProps {
 
 export function EmptyState({ icon = '🔍', title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <span className="text-5xl mb-4">{icon}</span>
-      <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
-      {description && <p className="text-gray-500 text-sm max-w-xs mb-6">{description}</p>}
+    <div className="surface-panel flex flex-col items-center justify-center rounded-[28px] border border-dashed border-[rgba(117,88,59,0.18)] px-6 py-14 text-center">
+      <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(255,255,255,0.88)] text-3xl shadow-[0_12px_24px_rgba(69,49,27,0.08)]">{icon}</span>
+      <h3 className="font-display text-3xl text-[var(--ink-950)]">{title}</h3>
+      {description && <p className="mt-3 max-w-sm text-sm leading-7 text-[var(--ink-700)]">{description}</p>}
       {action && (
-        <Button onClick={action.onClick}>{action.label}</Button>
+        <Button className="mt-7" onClick={action.onClick}>{action.label}</Button>
       )}
     </div>
   )

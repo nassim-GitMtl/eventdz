@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Camera, Edit2, MapPin, Calendar, Star, Globe } from 'lucide-react'
+import { Camera, Edit2, MapPin, Calendar, Globe } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { uploadFile } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -16,8 +16,7 @@ import { EventCard } from '@/components/events/EventCard'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { WILAYAS } from '@/data/wilayas'
-import { CATEGORIES } from '@/data/categories'
-import { formatDate, validateAlgerianPhone } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { Profile, Event } from '@/types'
 import type { Locale } from '@/lib/i18n'
@@ -37,15 +36,44 @@ export default function ProfilePage() {
   const [savedEvents, setSavedEvents] = useState<Event[]>([])
   const [joinedEvents, setJoinedEvents] = useState<Event[]>([])
   const [formData, setFormData] = useState<Partial<Profile>>({})
-
-  const supabase = createSupabaseClient()
+  const [supabase] = useState(() => createSupabaseClient())
 
   useEffect(() => {
     if (authLoading) return
-    if (!user) { router.push('/login'); return }
-    if (authProfile) setFormData(authProfile)
-    fetchTabData('joined')
-  }, [user, authProfile, authLoading])
+    if (!user) {
+      router.push('/login')
+      return
+    }
+
+    let isActive = true
+
+    const loadJoinedEvents = async () => {
+      setEventsLoading(true)
+      try {
+        const { data } = await supabase
+          .from('event_participants')
+          .select('event:events(*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*))')
+          .eq('user_id', user.id)
+          .in('status', ['approved', 'confirmed', 'checked_in'])
+          .order('created_at', { ascending: false })
+          .limit(12)
+
+        if (isActive) {
+          setJoinedEvents(data?.map(d => d.event as unknown as Event).filter(Boolean) ?? [])
+        }
+      } finally {
+        if (isActive) {
+          setEventsLoading(false)
+        }
+      }
+    }
+
+    void loadJoinedEvents()
+
+    return () => {
+      isActive = false
+    }
+  }, [authLoading, router, supabase, user])
 
   const fetchTabData = async (tab: Tab) => {
     if (!user) return
@@ -83,7 +111,14 @@ export default function ProfilePage() {
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab)
-    fetchTabData(tab)
+    void fetchTabData(tab)
+  }
+
+  const handleOpenEdit = () => {
+    if (authProfile) {
+      setFormData(authProfile)
+    }
+    setEditMode(true)
   }
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -133,7 +168,7 @@ export default function ProfilePage() {
   if (!authProfile) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-gray-500">
       <p>Profil introuvable.</p>
-      <button onClick={() => router.push('/')} className="text-orange-500 underline">Retour à l'accueil</button>
+      <button onClick={() => router.push('/')} className="text-orange-500 underline">Retour à l&apos;accueil</button>
     </div>
   )
 
@@ -143,9 +178,10 @@ export default function ProfilePage() {
     : []
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
+    <div className="app-page">
+      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
       {/* Profile header */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 mb-6">
+      <div className="app-pane p-6 mb-6">
         <div className="flex items-start gap-4">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
@@ -169,7 +205,7 @@ export default function ProfilePage() {
                   </Badge>
                 </div>
               </div>
-              <Button variant="outline" size="sm" onClick={() => setEditMode(true)}>
+              <Button variant="outline" size="sm" onClick={handleOpenEdit}>
                 <Edit2 className="w-3.5 h-3.5" /> Modifier
               </Button>
             </div>
@@ -203,7 +239,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Language switcher */}
-      <div className="bg-white rounded-xl border border-gray-100 p-4 mb-6 flex items-center justify-between">
+      <div className="app-pane-soft mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-gray-700">
           <Globe className="w-4 h-4" />
           <span className="text-sm font-medium">Langue de l&apos;interface</span>
@@ -224,7 +260,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6">
+      <div className="mb-6 flex gap-1 rounded-[24px] border border-[rgba(140,108,76,0.12)] bg-[rgba(255,248,241,0.9)] p-1.5">
         {[
           { key: 'joined' as Tab, label: 'Rejoints' },
           { key: 'created' as Tab, label: 'Créés' },
@@ -265,12 +301,13 @@ export default function ProfilePage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {displayedEvents.map(event => (
             <EventCard key={event.id} event={event} />
           ))}
         </div>
       )}
+      </div>
 
       {/* Edit profile modal */}
       <Modal isOpen={editMode} onClose={() => setEditMode(false)} title="Modifier mon profil" size="lg">

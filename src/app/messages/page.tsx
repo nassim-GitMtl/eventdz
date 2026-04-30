@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Send, Image as ImageIcon, ArrowLeft } from 'lucide-react'
@@ -22,11 +23,12 @@ interface ChatWithMeta extends Chat {
 }
 
 export default function MessagesPage() {
-  const { user, profile, loading: authLoading } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { t, locale } = useLocale()
   const router = useRouter()
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [supabase] = useState(() => createSupabaseClient())
 
   const [chats, setChats] = useState<ChatWithMeta[]>([])
   const [selectedChat, setSelectedChat] = useState<ChatWithMeta | null>(null)
@@ -35,61 +37,69 @@ export default function MessagesPage() {
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
 
-  const supabase = createSupabaseClient()
-
   useEffect(() => {
     if (authLoading) return
-    if (!user) { router.push('/login'); return }
-    fetchChats()
-  }, [user, authLoading])
-
-  useEffect(() => {
-    if (selectedChat) {
-      fetchMessages(selectedChat.id)
-      subscribeToMessages(selectedChat.id)
+    if (!user) {
+      router.push('/login')
+      return
     }
-  }, [selectedChat])
+
+    let isActive = true
+
+    const loadChats = async () => {
+      setLoading(true)
+      try {
+        const { data } = await supabase
+          .from('chat_members')
+          .select(`
+            chat:chats(
+              *,
+              last_message:messages(id, content, created_at, sender_id)
+            )
+          `)
+          .eq('user_id', user.id)
+          .order('joined_at', { ascending: false })
+
+        if (isActive) {
+          setChats((data?.map(d => d.chat) ?? []) as unknown as ChatWithMeta[])
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void loadChats()
+
+    return () => {
+      isActive = false
+    }
+  }, [authLoading, router, supabase, user])
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    const chatId = selectedChat?.id
 
-  const fetchChats = async () => {
-    if (!user) return
-    setLoading(true)
-    try {
+    if (!chatId) return
+
+    let isActive = true
+
+    const loadMessages = async () => {
       const { data } = await supabase
-        .from('chat_members')
+        .from('messages')
         .select(`
-          chat:chats(
-            *,
-            last_message:messages(id, content, created_at, sender_id)
-          )
+          *,
+          sender:profiles(id, full_name, avatar_url)
         `)
-        .eq('user_id', user.id)
-        .order('joined_at', { ascending: false })
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: true })
+        .limit(50)
 
-      setChats((data?.map(d => d.chat) ?? []) as unknown as ChatWithMeta[])
-    } finally {
-      setLoading(false)
+      if (isActive) {
+        setMessages((data as unknown as Message[] | null) ?? [])
+      }
     }
-  }
 
-  const fetchMessages = async (chatId: string) => {
-    const { data } = await supabase
-      .from('messages')
-      .select(`
-        *,
-        sender:profiles(id, full_name, avatar_url)
-      `)
-      .eq('chat_id', chatId)
-      .order('created_at', { ascending: true })
-      .limit(50)
-
-    setMessages(data as unknown as Message[] ?? [])
-  }
-
-  const subscribeToMessages = (chatId: string) => {
     const subscription = supabase
       .channel(`messages:${chatId}`)
       .on('postgres_changes', {
@@ -98,12 +108,23 @@ export default function MessagesPage() {
         table: 'messages',
         filter: `chat_id=eq.${chatId}`,
       }, (payload) => {
-        setMessages(prev => [...prev, payload.new as Message])
+        if (isActive) {
+          setMessages(prev => [...prev, payload.new as Message])
+        }
       })
       .subscribe()
 
-    return () => supabase.removeChannel(subscription)
-  }
+    void loadMessages()
+
+    return () => {
+      isActive = false
+      void supabase.removeChannel(subscription)
+    }
+  }, [selectedChat?.id, supabase])
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
 
   const handleSend = async () => {
     if (!user || !selectedChat || !newMessage.trim()) return
@@ -131,10 +152,11 @@ export default function MessagesPage() {
   if (!user) return null
 
   return (
-    <div className="max-w-4xl mx-auto h-[calc(100vh-8rem)] flex border-x border-gray-100 bg-white">
+    <div className="app-page">
+      <div className="app-frame flex min-h-[calc(100vh-8rem)]">
       {/* Sidebar - Chat list */}
-      <div className={`w-full md:w-72 border-r border-gray-100 flex flex-col ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
-        <div className="p-4 border-b border-gray-100">
+      <div className={`w-full md:w-72 border-r border-[rgba(140,108,76,0.12)] bg-[rgba(255,250,243,0.7)] flex flex-col ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
+        <div className="border-b border-[rgba(140,108,76,0.12)] px-5 py-4">
           <h1 className="font-bold text-gray-900">{t('messages')}</h1>
         </div>
 
@@ -151,9 +173,12 @@ export default function MessagesPage() {
             chats.map(chat => (
               <button
                 key={chat.id}
-                onClick={() => setSelectedChat(chat)}
-                className={`w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 text-left transition-colors ${
-                  selectedChat?.id === chat.id ? 'bg-orange-50' : ''
+                onClick={() => {
+                  setMessages([])
+                  setSelectedChat(chat)
+                }}
+                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/60 ${
+                  selectedChat?.id === chat.id ? 'bg-white/75' : ''
                 }`}
               >
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
@@ -178,9 +203,12 @@ export default function MessagesPage() {
         {selectedChat ? (
           <>
             {/* Chat header */}
-            <div className="flex items-center gap-3 p-4 border-b border-gray-100">
+            <div className="flex items-center gap-3 border-b border-[rgba(140,108,76,0.12)] bg-[rgba(255,250,243,0.68)] p-4">
               <button
-                onClick={() => setSelectedChat(null)}
+                onClick={() => {
+                  setMessages([])
+                  setSelectedChat(null)
+                }}
                 className="md:hidden p-1 text-gray-600"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -197,7 +225,7 @@ export default function MessagesPage() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto bg-[rgba(255,255,255,0.5)] p-4 space-y-3">
               {messages.map(msg => {
                 const isMe = msg.sender_id === user.id
                 return (
@@ -214,12 +242,18 @@ export default function MessagesPage() {
                         <p className="text-xs text-gray-500 px-1">{msg.sender?.full_name}</p>
                       )}
                       {msg.image_url ? (
-                        <img src={msg.image_url} alt="Image" className="max-w-48 rounded-xl" />
+                        <Image
+                          src={msg.image_url}
+                          alt="Image"
+                          width={192}
+                          height={192}
+                          className="max-h-48 w-auto rounded-xl object-cover"
+                        />
                       ) : (
                         <div className={`px-4 py-2 rounded-2xl text-sm ${
                           isMe
-                            ? 'bg-orange-500 text-white rounded-br-sm'
-                            : 'bg-gray-100 text-gray-900 rounded-bl-sm'
+                            ? 'bg-[linear-gradient(135deg,var(--brand),#ea9258)] text-white rounded-br-sm'
+                            : 'bg-[rgba(255,248,241,0.92)] text-gray-900 rounded-bl-sm border border-[rgba(140,108,76,0.1)]'
                         }`}>
                           {msg.content}
                         </div>
@@ -235,7 +269,7 @@ export default function MessagesPage() {
             </div>
 
             {/* Message input */}
-            <div className="p-4 border-t border-gray-100">
+            <div className="border-t border-[rgba(140,108,76,0.12)] bg-[rgba(255,250,243,0.7)] p-4">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => fileRef.current?.click()}
@@ -250,7 +284,7 @@ export default function MessagesPage() {
                   onChange={e => setNewMessage(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend()}
                   placeholder="Votre message..."
-                  className="flex-1 text-sm border border-gray-200 rounded-xl px-4 py-2.5 focus:outline-none focus:border-orange-400"
+                  className="flex-1 rounded-xl border border-[rgba(140,108,76,0.12)] bg-white/92 px-4 py-2.5 text-sm focus:outline-none focus:border-orange-400"
                 />
                 <Button
                   onClick={handleSend}
@@ -272,6 +306,7 @@ export default function MessagesPage() {
             />
           </div>
         )}
+      </div>
       </div>
     </div>
   )

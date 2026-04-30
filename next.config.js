@@ -1,6 +1,5 @@
-import type { NextConfig } from 'next'
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   images: {
     remotePatterns: [
       {
@@ -24,7 +23,6 @@ const nextConfig: NextConfig = {
       allowedOrigins: ['localhost:3000', 'event-dz.com'],
     },
   },
-  // Security headers
   async headers() {
     return [
       {
@@ -40,4 +38,4 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default nextConfig
+module.exports = nextConfig

@@ -35,24 +35,26 @@ export function Modal({ isOpen, onClose, title, children, size = 'md', showClose
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-[var(--ink-950)]/40 backdrop-blur-md" onClick={onClose} />
       <div className={cn(
-        'relative w-full bg-white shadow-xl z-10',
-        'rounded-t-2xl sm:rounded-2xl',
+        'relative w-full z-10',
+        'surface-card',
+        'rounded-t-[28px] sm:rounded-[28px]',
         'max-h-[90vh] overflow-y-auto',
+        'animate-scale-in',
         sizes[size]
       )}>
         {(title || showClose) && (
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
-            {title && <h2 className="font-semibold text-gray-900 text-lg">{title}</h2>}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--line)]">
+            {title && <h2 className="font-display text-[1.4rem] leading-none text-[var(--ink-950)]">{title}</h2>}
             {showClose && (
-              <button onClick={onClose} className="ml-auto p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
-                <X className="w-5 h-5" />
+              <button onClick={onClose} className="ml-auto p-2 rounded-xl hover:bg-[var(--bg-muted)] text-[var(--ink-500)] transition-colors">
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
         )}
-        <div className="p-4">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>
   )
@@ -77,7 +79,7 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
-      <p className="text-gray-600 mb-4">{message}</p>
+      <p className="text-[var(--ink-700)] text-sm leading-relaxed mb-5">{message}</p>
       <div className="flex gap-3 justify-end">
         <Button variant="ghost" onClick={onClose}>{cancelLabel}</Button>
         <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={loading}>

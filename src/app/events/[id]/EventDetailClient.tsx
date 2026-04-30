@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -14,7 +14,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Modal, ConfirmModal } from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
-import { joinEvent, saveEvent, unsaveEvent, reportEvent } from '@/services/events'
+import { joinEvent, saveEvent, unsaveEvent, reportEvent, isEventSaved } from '@/services/events'
 import { formatDate, formatPrice, getWhatsAppShareUrl, getFacebookShareUrl } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { Event } from '@/types'
@@ -36,6 +36,11 @@ export function EventDetailClient({ event }: Props) {
   const [reportReason, setReportReason] = useState('')
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
+  useEffect(() => {
+    if (!user) return
+    isEventSaved(event.id, user.id).then(setSaved)
+  }, [event.id, user])
+
   const images = event.images ?? []
   const coverImage = images.find(i => i.is_cover) ?? images[0]
   const remaining = event.max_participants != null
@@ -43,7 +48,9 @@ export function EventDetailClient({ event }: Props) {
     : null
   const isFull = remaining != null && remaining <= 0
   const isOwner = user?.id === event.organizer_id
-  const eventUrl = typeof window !== 'undefined' ? window.location.href : ''
+  const organizerHref = event.organizer?.username ? `/profile/${event.organizer.username}` : null
+  const categoryLabel = event.category?.[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category?.name_fr
+  const locationLabel = event.city?.name_fr ?? event.wilaya?.name_fr ?? 'Algérie'
 
   const handleSave = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
@@ -95,332 +102,377 @@ export function EventDetailClient({ event }: Props) {
   }
 
   const handleShare = (platform: string) => {
-    if (platform === 'whatsapp') window.open(getWhatsAppShareUrl(event, eventUrl.split('/events')[0]))
-    if (platform === 'facebook') window.open(getFacebookShareUrl(eventUrl))
+    const currentUrl = window.location.href
+    if (platform === 'whatsapp') window.open(getWhatsAppShareUrl(event, currentUrl.split('/events')[0]))
+    if (platform === 'facebook') window.open(getFacebookShareUrl(currentUrl))
     if (platform === 'copy') {
-      navigator.clipboard.writeText(eventUrl)
+      navigator.clipboard.writeText(currentUrl)
       toast.success('Lien copié !')
     }
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="app-page">
+      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
       {/* Back button */}
-      <div className="px-4 pt-4">
-        <Link href="/explore" className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-700 text-sm">
-          <ChevronLeft className="w-4 h-4" />
-          Retour aux événements
-        </Link>
-      </div>
+      <Link
+        href="/explore"
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-[rgba(140,108,76,0.12)] bg-white/72 px-4 py-2 text-sm font-medium text-[var(--ink-700)] shadow-[0_16px_32px_rgba(84,58,31,0.08)] transition-colors hover:text-[var(--ink-950)]"
+      >
+        <ChevronLeft className="w-4 h-4" />
+        Retour aux événements
+      </Link>
 
-      {/* Image carousel */}
-      <div className="relative h-64 sm:h-96 bg-gradient-to-br from-orange-100 to-orange-200 mt-3 sm:mx-4 sm:rounded-2xl overflow-hidden">
-        {coverImage ? (
-          <Image
-            src={images[currentImageIndex]?.url ?? coverImage.url}
-            alt={event.title}
-            fill
-            className="object-cover"
-            priority
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-6xl">
-            {event.category?.icon ?? '🎉'}
-          </div>
-        )}
-        {images.length > 1 && (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setCurrentImageIndex(i)}
-                className={`w-2 h-2 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-5' : 'bg-white/60'}`}
-              />
-            ))}
-          </div>
-        )}
-        {/* Action buttons */}
-        <div className="absolute top-3 right-3 flex gap-2">
-          <button
-            onClick={handleSave}
-            className="w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm"
-          >
-            <Heart className={`w-4 h-4 ${saved ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
-          </button>
-          <button
-            onClick={() => setShowShareModal(true)}
-            className="w-9 h-9 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-sm"
-          >
-            <Share2 className="w-4 h-4 text-gray-600" />
-          </button>
-        </div>
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1">
-          {event.is_featured && <FeaturedBadge />}
-          {event.is_women_only && <WomenOnlyBadge />}
-          {event.is_family_friendly && <FamilyBadge />}
-        </div>
-      </div>
-
-      {/* Main content */}
-      <div className="px-4 py-6 grid md:grid-cols-3 gap-6">
-        {/* Left: event info */}
-        <div className="md:col-span-2 space-y-6">
-          {/* Title & category */}
-          <div>
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <h1 className="text-2xl font-bold text-gray-900 leading-tight">{event.title}</h1>
-              <button
-                onClick={() => setShowReportModal(true)}
-                className="p-2 text-gray-400 hover:text-red-400 flex-shrink-0"
-                title="Signaler"
-              >
-                <Flag className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {event.category && (
-                <Badge variant="default" size="md">
-                  {event.category.icon} {event.category.name_fr}
-                </Badge>
-              )}
-              {event.pricing_type === 'free' && <FreeBadge />}
-            </div>
-          </div>
-
-          {/* Key info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex items-center gap-3 bg-orange-50 rounded-xl p-3">
-              <Calendar className="w-5 h-5 text-orange-500 flex-shrink-0" />
-              <div>
-                <p className="text-xs text-orange-600 font-medium">Date de début</p>
-                <p className="text-sm font-semibold text-gray-900">
-                  {formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}
-                </p>
-                <p className="text-xs text-gray-500">{formatDate(event.start_date, locale, 'HH:mm')}</p>
-              </div>
-            </div>
-            {(event.wilaya || event.city || event.address) && (
-              <div className="flex items-center gap-3 bg-blue-50 rounded-xl p-3">
-                <MapPin className="w-5 h-5 text-blue-500 flex-shrink-0" />
-                <div>
-                  <p className="text-xs text-blue-600 font-medium">Lieu</p>
-                  <p className="text-sm font-semibold text-gray-900">
-                    {event.city?.name_fr ?? event.wilaya?.name_fr}
+      <div className="overflow-hidden rounded-[32px] border border-[rgba(140,108,76,0.14)] bg-[rgba(255,252,247,0.96)] shadow-[0_28px_64px_rgba(69,49,27,0.1)]">
+        {/* Hero image */}
+        <div className="relative h-[18rem] overflow-hidden bg-gradient-to-br from-[rgba(243,226,205,0.9)] via-[rgba(241,232,218,0.95)] to-[rgba(225,244,240,0.7)] sm:h-[28rem]">
+          {coverImage ? (
+            <Image
+              src={images[currentImageIndex]?.url ?? coverImage.url}
+              alt={event.title}
+              fill
+              sizes="(max-width: 639px) 100vw, 1200px"
+              className="object-cover"
+              priority
+            />
+          ) : (
+            <>
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.82),transparent_38%),radial-gradient(circle_at_bottom_right,rgba(216,109,56,0.18),transparent_30%)]" />
+              <div className="absolute -left-12 top-10 h-40 w-40 rounded-full bg-white/45 blur-3xl" />
+              <div className="absolute bottom-0 right-0 h-48 w-48 rounded-full bg-[rgba(216,109,56,0.24)] blur-3xl" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
+                <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-white/45 bg-white/55 text-5xl shadow-[0_20px_50px_rgba(94,63,36,0.12)] backdrop-blur-md">
+                  {event.category?.icon ?? '🎉'}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[rgba(84,58,31,0.52)]">
+                    {categoryLabel ?? 'EventDZ'}
                   </p>
-                  {event.address && <p className="text-xs text-gray-500 truncate">{event.address}</p>}
-                </div>
-              </div>
-            )}
-            {remaining != null && (
-              <div className="flex items-center gap-3 bg-green-50 rounded-xl p-3">
-                <Users className="w-5 h-5 text-green-500 flex-shrink-0" />
-                <div>
-                  <p className="text-xs text-green-600 font-medium">Capacité</p>
-                  <p className="text-sm font-semibold text-gray-900">
-                    {event.current_participants}/{event.max_participants} participants
+                  <p className="mx-auto max-w-md text-sm leading-relaxed text-[rgba(46,37,24,0.74)]">
+                    Une sortie pensée pour {locationLabel}, avec tous les détails utiles réunis au même endroit.
                   </p>
-                  <p className="text-xs text-gray-500">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</p>
                 </div>
               </div>
-            )}
-            {event.is_online && (
-              <div className="flex items-center gap-3 bg-purple-50 rounded-xl p-3">
-                <span className="text-xl">🌐</span>
-                <div>
-                  <p className="text-xs text-purple-600 font-medium">Format</p>
-                  <p className="text-sm font-semibold text-gray-900">Événement en ligne</p>
-                </div>
-              </div>
-            )}
+            </>
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+
+          {/* Dot indicators */}
+          {images.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+              {images.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setCurrentImageIndex(i)}
+                  className={`h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-6' : 'bg-white/50 w-1.5'}`}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Top overlays */}
+          <div className="absolute top-4 left-4 flex flex-wrap gap-1.5">
+            {event.is_featured && <FeaturedBadge />}
+            {event.is_women_only && <WomenOnlyBadge />}
+            {event.is_family_friendly && <FamilyBadge />}
           </div>
-
-          {/* Description */}
-          {event.description && (
-            <div>
-              <h2 className="font-bold text-gray-900 mb-3">Description</h2>
-              <p className="text-gray-600 text-sm leading-relaxed whitespace-pre-wrap">{event.description}</p>
-            </div>
-          )}
-
-          {/* Agenda */}
-          {event.agenda && event.agenda.length > 0 && (
-            <div>
-              <h2 className="font-bold text-gray-900 mb-3">Programme</h2>
-              <div className="space-y-2">
-                {event.agenda.map(item => (
-                  <div key={item.id} className="flex gap-3 p-3 bg-gray-50 rounded-xl">
-                    <div className="flex items-center gap-1 text-xs text-orange-500 font-medium w-16 flex-shrink-0">
-                      <Clock className="w-3 h-3" />
-                      {item.start_time}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{item.title}</p>
-                      {item.description && <p className="text-xs text-gray-500 mt-0.5">{item.description}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* What's included / What to bring */}
-          <div className="grid sm:grid-cols-2 gap-4">
-            {event.what_is_included && (
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-green-500" /> Ce qui est inclus
-                </h3>
-                <p className="text-sm text-gray-600 whitespace-pre-wrap">{event.what_is_included}</p>
-              </div>
-            )}
-            {event.what_to_bring && (
-              <div>
-                <h3 className="font-semibold text-gray-900 mb-2">🎒 Quoi apporter</h3>
-                <p className="text-sm text-gray-600 whitespace-pre-wrap">{event.what_to_bring}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Rules */}
-          {event.rules && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-              <h3 className="font-semibold text-amber-800 mb-2">📋 Règles</h3>
-              <p className="text-sm text-amber-700 whitespace-pre-wrap">{event.rules}</p>
-            </div>
-          )}
-
-          {/* Safety notes */}
-          {event.safety_notes && (
-            <div className="bg-red-50 border border-red-200 rounded-xl p-4">
-              <h3 className="font-semibold text-red-700 mb-2">⚠️ Notes de sécurité</h3>
-              <p className="text-sm text-red-600 whitespace-pre-wrap">{event.safety_notes}</p>
-            </div>
-          )}
-
-          {/* Cancellation policy */}
-          {event.cancellation_policy && (
-            <div>
-              <h3 className="font-semibold text-gray-900 mb-2">❌ Politique d&apos;annulation</h3>
-              <p className="text-sm text-gray-600">{event.cancellation_policy}</p>
-            </div>
-          )}
-
-          {/* Maps link */}
-          {event.maps_link && (
-            <a
-              href={event.maps_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-blue-600 hover:text-blue-700 text-sm font-medium"
+          <div className="absolute top-4 right-4 flex gap-2">
+            <button
+              onClick={handleSave}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/30 backdrop-blur-sm transition-colors hover:bg-black/50"
             >
-              <ExternalLink className="w-4 h-4" />
-              Voir sur Google Maps
-            </a>
-          )}
+              <Heart className={`w-4 h-4 ${saved ? 'fill-red-400 text-red-400' : 'text-white/80'}`} />
+            </button>
+            <button
+              onClick={() => setShowShareModal(true)}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/30 backdrop-blur-sm transition-colors hover:bg-black/50"
+            >
+              <Share2 className="w-4 h-4 text-white/80" />
+            </button>
+          </div>
         </div>
 
-        {/* Right: join card */}
-        <div className="md:col-span-1">
-          <div className="sticky top-20 bg-white rounded-2xl border border-gray-100 shadow-md p-5 space-y-4">
-            {/* Price */}
-            <div className="text-center py-2">
-              {event.pricing_type === 'free' ? (
-                <div>
-                  <FreeBadge />
-                  <p className="text-sm text-gray-500 mt-1">Entrée gratuite</p>
+        {/* Content */}
+        <div className="px-5 py-6 md:px-8 grid md:grid-cols-3 gap-6">
+          {/* Left: event info */}
+          <div className="md:col-span-2 space-y-6">
+            {/* Title */}
+            <div>
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <h1 className="font-display text-[2rem] leading-tight text-[var(--ink-950)]">{event.title}</h1>
+                <button
+                  onClick={() => setShowReportModal(true)}
+                  className="p-2 rounded-xl text-[var(--ink-500)] hover:text-[#bf442d] hover:bg-[rgba(252,228,223,0.5)] transition-colors flex-shrink-0"
+                  title="Signaler"
+                >
+                  <Flag className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {event.category && (
+                  <Badge variant="default" size="md">
+                    {event.category.icon}{' '}
+                    {event.category[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category.name_fr}
+                  </Badge>
+                )}
+                {event.pricing_type === 'free' && <FreeBadge />}
+              </div>
+            </div>
+
+            {/* Key info grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(247,210,176,0.25)] border border-[rgba(216,109,56,0.12)] p-4">
+                <div className="w-10 h-10 rounded-[14px] bg-[rgba(216,109,56,0.12)] flex items-center justify-center flex-shrink-0">
+                  <Calendar className="w-5 h-5 text-[var(--brand)]" />
                 </div>
-              ) : (
                 <div>
-                  <p className="text-2xl font-bold text-gray-900">
-                    {formatPrice(event.price, 'DZD', locale)}
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand)]">Date</p>
+                  <p className="text-sm font-bold text-[var(--ink-950)]">
+                    {formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}
                   </p>
-                  {(event.deposit_amount ?? 0) > 0 && (
-                    <p className="text-xs text-gray-500">
-                      Acompte: {formatPrice(event.deposit_amount ?? 0, 'DZD', locale)}
+                  <p className="text-xs text-[var(--ink-700)]">{formatDate(event.start_date, locale, 'HH:mm')}</p>
+                </div>
+              </div>
+
+              {(event.wilaya || event.city || event.address) && (
+                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(215,238,232,0.3)] border border-[rgba(27,123,115,0.12)] p-4">
+                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(27,123,115,0.1)] flex items-center justify-center flex-shrink-0">
+                    <MapPin className="w-5 h-5 text-[var(--accent)]" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Lieu</p>
+                    <p className="text-sm font-bold text-[var(--ink-950)]">
+                      {event.city?.name_fr ?? event.wilaya?.name_fr}
                     </p>
-                  )}
-                  {event.payment_methods?.length > 0 && (
-                    <div className="flex flex-wrap gap-1 justify-center mt-2">
-                      {event.payment_methods.map(m => (
-                        <Badge key={m} variant="default">
-                          {m === 'cash' ? '💵 Espèces' : m === 'baridimob' ? '📱 BaridiMob' : m === 'ccp' ? '🏦 CCP' : m}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
+                    {event.address && <p className="text-xs text-[var(--ink-700)] truncate">{event.address}</p>}
+                  </div>
+                </div>
+              )}
+
+              {remaining != null && (
+                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(215,238,232,0.3)] border border-[rgba(27,123,115,0.12)] p-4">
+                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(27,123,115,0.1)] flex items-center justify-center flex-shrink-0">
+                    <Users className="w-5 h-5 text-[var(--accent)]" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Participants</p>
+                    <p className="text-sm font-bold text-[var(--ink-950)]">
+                      {event.current_participants}/{event.max_participants}
+                    </p>
+                    <p className="text-xs text-[var(--ink-700)]">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</p>
+                  </div>
+                </div>
+              )}
+
+              {event.is_online && (
+                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(224,237,247,0.4)] border border-[rgba(49,111,156,0.12)] p-4">
+                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(49,111,156,0.1)] flex items-center justify-center flex-shrink-0 text-lg">
+                    🌐
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2e6385]">Format</p>
+                    <p className="text-sm font-bold text-[var(--ink-950)]">Événement en ligne</p>
+                  </div>
                 </div>
               )}
             </div>
 
-            {/* Organizer */}
-            {event.organizer && (
-              <Link href={`/profile/${event.organizer.username}`} className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors">
-                <Avatar src={event.organizer.avatar_url} name={event.organizer.full_name} size="md" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">{event.organizer.full_name}</p>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    {event.organizer.is_verified && <VerifiedBadge />}
-                    {(event.organizer.organizer_profile?.average_rating ?? 0) > 0 && (
-                      <span className="text-xs text-gray-500 flex items-center gap-0.5">
-                        <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                        {event.organizer.organizer_profile?.average_rating?.toFixed(1)}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <MessageSquare className="w-4 h-4 text-gray-400" />
-              </Link>
+            {/* Description */}
+            {event.description && (
+              <div>
+                <h2 className="font-display text-[1.4rem] leading-none text-[var(--ink-950)] mb-3">Description</h2>
+                <p className="text-[var(--ink-700)] text-sm leading-relaxed whitespace-pre-wrap">{event.description}</p>
+              </div>
             )}
 
-            {/* Restrictions */}
-            <div className="space-y-1">
-              {event.is_women_only && (
-                <p className="text-xs text-pink-600 flex items-center gap-1">👩 Réservé aux femmes</p>
+            {/* Agenda */}
+            {event.agenda && event.agenda.length > 0 && (
+              <div>
+                <h2 className="font-display text-[1.4rem] leading-none text-[var(--ink-950)] mb-3">Programme</h2>
+                <div className="space-y-2">
+                  {event.agenda.map(item => (
+                    <div key={item.id} className="flex gap-3 p-4 rounded-[18px] bg-white/80 border border-[var(--line)]">
+                      <div className="flex items-center gap-1 text-xs text-[var(--brand)] font-semibold w-16 flex-shrink-0">
+                        <Clock className="w-3 h-3" />
+                        {item.start_time}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-[var(--ink-950)]">{item.title}</p>
+                        {item.description && <p className="text-xs text-[var(--ink-700)] mt-0.5">{item.description}</p>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* What's included / What to bring */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              {event.what_is_included && (
+                <div className="rounded-[20px] bg-[rgba(215,238,232,0.4)] border border-[rgba(27,123,115,0.12)] p-4">
+                  <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm">
+                    <CheckCircle className="w-4 h-4 text-[var(--accent)]" /> Ce qui est inclus
+                  </h3>
+                  <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_is_included}</p>
+                </div>
               )}
-              {event.min_age && (
-                <p className="text-xs text-gray-500">Âge minimum: {event.min_age} ans</p>
-              )}
-              {event.requires_approval && (
-                <p className="text-xs text-amber-600 flex items-center gap-1">⏳ Approbation requise</p>
-              )}
-              {event.requires_emergency_contact && (
-                <p className="text-xs text-gray-500 flex items-center gap-1">📞 Contact d&apos;urgence requis</p>
+              {event.what_to_bring && (
+                <div className="rounded-[20px] bg-[rgba(247,223,202,0.35)] border border-[rgba(216,109,56,0.12)] p-4">
+                  <h3 className="font-semibold text-[var(--ink-950)] mb-2 text-sm">🎒 Quoi apporter</h3>
+                  <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_to_bring}</p>
+                </div>
               )}
             </div>
 
-            {/* CTA */}
-            {!isOwner && (
-              <>
-                {joined ? (
-                  <div className="text-center py-2">
-                    <CheckCircle className="w-8 h-8 text-green-500 mx-auto mb-1" />
-                    <p className="text-sm font-medium text-green-700">
-                      {event.requires_approval ? t('requestSent') : 'Inscrit !'}
-                    </p>
-                  </div>
-                ) : isFull && !event.waitlist_enabled ? (
-                  <div className="text-center">
-                    <Badge variant="danger" size="md">{t('eventFull')}</Badge>
+            {/* Rules */}
+            {event.rules && (
+              <div className="rounded-[20px] bg-[rgba(247,223,202,0.4)] border border-[rgba(216,109,56,0.16)] p-4">
+                <h3 className="font-semibold text-[var(--brand-dark)] mb-2 text-sm">📋 Règles</h3>
+                <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.rules}</p>
+              </div>
+            )}
+
+            {/* Safety notes */}
+            {event.safety_notes && (
+              <div className="rounded-[20px] bg-[rgba(252,228,223,0.5)] border border-[rgba(216,89,63,0.16)] p-4">
+                <h3 className="font-semibold text-[#bf442d] mb-2 text-sm">⚠️ Notes de sécurité</h3>
+                <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.safety_notes}</p>
+              </div>
+            )}
+
+            {/* Cancellation policy */}
+            {event.cancellation_policy && (
+              <div>
+                <h3 className="font-semibold text-[var(--ink-950)] mb-2 text-sm">❌ Politique d&apos;annulation</h3>
+                <p className="text-sm text-[var(--ink-700)]">{event.cancellation_policy}</p>
+              </div>
+            )}
+
+            {/* Maps link */}
+            {event.maps_link && (
+              <a
+                href={event.maps_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-[var(--accent)] hover:text-[var(--brand-dark)] text-sm font-semibold transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Voir sur Google Maps
+              </a>
+            )}
+          </div>
+
+          {/* Right: join card */}
+          <div className="md:col-span-1">
+            <div className="sticky top-24 rounded-[28px] border border-[rgba(140,108,76,0.14)] bg-[rgba(255,248,241,0.94)] p-5 shadow-[0_22px_44px_rgba(83,57,31,0.1)] backdrop-blur-md space-y-4">
+              {/* Price */}
+              <div className="text-center py-3 border-b border-[var(--line)]">
+                {event.pricing_type === 'free' ? (
+                  <div>
+                    <FreeBadge />
+                    <p className="text-xs text-[var(--ink-700)] mt-1.5">Entrée gratuite</p>
                   </div>
                 ) : (
-                  <Button
-                    fullWidth
-                    size="lg"
-                    onClick={() => user ? setShowJoinModal(true) : toast.error(t('loginRequired'))}
-                  >
-                    {isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')}
-                  </Button>
+                  <div>
+                    <p className="font-display text-[2.2rem] leading-none text-[var(--ink-950)]">
+                      {formatPrice(event.price, 'DZD', locale)}
+                    </p>
+                    {(event.deposit_amount ?? 0) > 0 && (
+                      <p className="text-xs text-[var(--ink-700)] mt-1">
+                        Acompte: {formatPrice(event.deposit_amount ?? 0, 'DZD', locale)}
+                      </p>
+                    )}
+                    {event.payment_methods?.length > 0 && (
+                      <div className="flex flex-wrap gap-1 justify-center mt-3">
+                        {event.payment_methods.map(m => (
+                          <Badge key={m} variant="default" size="sm">
+                            {m === 'cash' ? '💵 Espèces' : m === 'baridimob' ? '📱 BaridiMob' : m === 'ccp' ? '🏦 CCP' : m}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 )}
-              </>
-            )}
-            {isOwner && (
-              <Link href={`/dashboard?event=${event.id}`}>
-                <Button variant="secondary" fullWidth>Gérer mon événement</Button>
-              </Link>
-            )}
+              </div>
+
+              {/* Organizer */}
+              {event.organizer && (
+                <div className="flex items-center gap-3 rounded-[18px] bg-[rgba(255,255,255,0.7)] border border-[var(--line)] p-3">
+                  <Avatar src={event.organizer.avatar_url} name={event.organizer.full_name} size="md" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-[var(--ink-950)] truncate">{event.organizer.full_name}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      {event.organizer.is_verified && <VerifiedBadge />}
+                      {(event.organizer.organizer_profile?.average_rating ?? 0) > 0 && (
+                        <span className="text-xs text-[var(--ink-700)] flex items-center gap-0.5">
+                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          {event.organizer.organizer_profile?.average_rating?.toFixed(1)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {organizerHref ? (
+                    <Link
+                      href={organizerHref}
+                      className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[var(--ink-700)] transition-colors hover:bg-white hover:text-[var(--ink-950)]"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Profil
+                    </Link>
+                  ) : null}
+                </div>
+              )}
+
+              {/* Restrictions */}
+              <div className="space-y-1.5">
+                {event.is_women_only && (
+                  <p className="text-xs text-[#b84e73] flex items-center gap-1.5">👩 Réservé aux femmes</p>
+                )}
+                {event.min_age && (
+                  <p className="text-xs text-[var(--ink-700)]">Âge minimum: {event.min_age} ans</p>
+                )}
+                {event.requires_approval && (
+                  <p className="text-xs text-[#8a5628] flex items-center gap-1.5">⏳ Approbation requise</p>
+                )}
+                {event.requires_emergency_contact && (
+                  <p className="text-xs text-[var(--ink-700)] flex items-center gap-1.5">📞 Contact d&apos;urgence requis</p>
+                )}
+              </div>
+
+              {/* CTA */}
+              {!isOwner && (
+                <>
+                  {joined ? (
+                    <div className="text-center py-3">
+                      <CheckCircle className="w-9 h-9 text-[var(--accent)] mx-auto mb-2" />
+                      <p className="text-sm font-semibold text-[var(--accent)]">
+                        {event.requires_approval ? t('requestSent') : 'Inscrit !'}
+                      </p>
+                    </div>
+                  ) : isFull && !event.waitlist_enabled ? (
+                    <div className="text-center">
+                      <Badge variant="danger" size="md">{t('eventFull')}</Badge>
+                    </div>
+                  ) : (
+                    <Button
+                      fullWidth
+                      size="lg"
+                      onClick={() => user ? setShowJoinModal(true) : toast.error(t('loginRequired'))}
+                    >
+                      {isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')}
+                    </Button>
+                  )}
+                </>
+              )}
+              {isOwner && (
+                <Link href={`/dashboard?event=${event.id}`}>
+                  <Button variant="secondary" fullWidth>Gérer mon événement</Button>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Join confirmation modal */}
@@ -428,62 +480,52 @@ export function EventDetailClient({ event }: Props) {
         isOpen={showJoinModal}
         onClose={() => setShowJoinModal(false)}
         onConfirm={handleJoin}
-        title={event.requires_approval ? "Envoyer une demande" : "Confirmer l'inscription"}
+        title={event.requires_approval ? 'Envoyer une demande' : "Confirmer l'inscription"}
         message={event.pricing_type !== 'free'
           ? `Prix: ${formatPrice(event.price, 'DZD', locale)}. Vous devrez ensuite effectuer le paiement.`
           : `Vous allez rejoindre "${event.title}".`
         }
-        confirmLabel={event.requires_approval ? "Envoyer la demande" : "Confirmer"}
+        confirmLabel={event.requires_approval ? 'Envoyer la demande' : 'Confirmer'}
         loading={joining}
       />
 
       {/* Share modal */}
       <Modal isOpen={showShareModal} onClose={() => setShowShareModal(false)} title="Partager l'événement" size="sm">
-        <div className="space-y-3">
-          <button
-            onClick={() => { handleShare('whatsapp'); setShowShareModal(false) }}
-            className="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-green-50 transition-colors"
-          >
-            <span className="text-2xl">💬</span>
-            <span className="font-medium text-gray-700">WhatsApp</span>
-          </button>
-          <button
-            onClick={() => { handleShare('facebook'); setShowShareModal(false) }}
-            className="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-blue-50 transition-colors"
-          >
-            <span className="text-2xl">📘</span>
-            <span className="font-medium text-gray-700">Facebook</span>
-          </button>
-          <button
-            onClick={() => { handleShare('copy'); setShowShareModal(false) }}
-            className="flex items-center gap-3 w-full p-3 rounded-xl hover:bg-gray-50 transition-colors"
-          >
-            <span className="text-2xl">🔗</span>
-            <span className="font-medium text-gray-700">Copier le lien</span>
-          </button>
+        <div className="space-y-2">
+          {[
+            { platform: 'whatsapp', icon: '💬', label: 'WhatsApp', hover: 'hover:bg-[rgba(37,211,102,0.08)]' },
+            { platform: 'facebook', icon: '📘', label: 'Facebook', hover: 'hover:bg-[rgba(24,119,242,0.08)]' },
+            { platform: 'copy', icon: '🔗', label: 'Copier le lien', hover: 'hover:bg-[var(--bg-muted)]' },
+          ].map(item => (
+            <button
+              key={item.platform}
+              onClick={() => { handleShare(item.platform); setShowShareModal(false) }}
+              className={`flex items-center gap-3 w-full p-3.5 rounded-[18px] transition-colors ${item.hover}`}
+            >
+              <span className="text-2xl">{item.icon}</span>
+              <span className="font-semibold text-[var(--ink-800)] text-sm">{item.label}</span>
+            </button>
+          ))}
         </div>
       </Modal>
 
       {/* Report modal */}
       <Modal isOpen={showReportModal} onClose={() => setShowReportModal(false)} title="Signaler l'événement" size="sm">
-        <div className="space-y-3">
+        <div className="space-y-2">
           {['Contenu inapproprié', 'Arnaque ou fraude', 'Événement dangereux', 'Informations incorrectes', 'Autre'].map(reason => (
             <button
               key={reason}
               onClick={() => setReportReason(reason)}
-              className={`w-full p-3 rounded-xl text-left text-sm transition-colors ${
-                reportReason === reason ? 'bg-red-50 border-red-300 border text-red-700' : 'hover:bg-gray-50 border border-gray-100'
+              className={`w-full p-3.5 rounded-[18px] text-left text-sm font-medium transition-colors ${
+                reportReason === reason
+                  ? 'bg-[rgba(252,228,223,0.8)] border border-[rgba(216,89,63,0.2)] text-[#bf442d]'
+                  : 'hover:bg-[var(--bg-muted)] border border-[var(--line)] text-[var(--ink-800)]'
               }`}
             >
               {reason}
             </button>
           ))}
-          <Button
-            fullWidth
-            variant="danger"
-            onClick={handleReport}
-            disabled={!reportReason}
-          >
+          <Button fullWidth variant="danger" onClick={handleReport} disabled={!reportReason} className="mt-2">
             Envoyer le signalement
           </Button>
         </div>

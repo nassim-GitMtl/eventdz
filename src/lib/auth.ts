@@ -31,9 +31,9 @@ export async function getProfile(): Promise<Profile | null> {
 }
 
 export async function requireAuth() {
-  const session = await getSession()
-  if (!session) redirect('/login')
-  return session
+  const user = await getUser()
+  if (!user) redirect('/login')
+  return user
 }
 
 export async function requireAdmin() {

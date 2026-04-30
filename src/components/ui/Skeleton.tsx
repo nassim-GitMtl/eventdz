@@ -6,24 +6,24 @@ interface SkeletonProps {
 
 export function Skeleton({ className }: SkeletonProps) {
   return (
-    <div className={cn('animate-pulse bg-gray-200 rounded-lg', className)} />
+    <div className={cn('animate-pulse rounded-[14px] bg-[rgba(200,174,148,0.28)]', className)} />
   )
 }
 
 export function EventCardSkeleton() {
   return (
-    <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm">
-      <Skeleton className="h-48 w-full rounded-none" />
-      <div className="p-4 space-y-3">
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
+    <div className="surface-card overflow-hidden rounded-[30px]">
+      <Skeleton className="h-60 w-full rounded-none" />
+      <div className="p-5 space-y-3">
+        <Skeleton className="h-4 w-3/4 rounded-full" />
+        <Skeleton className="h-3 w-1/2 rounded-full" />
         <div className="flex gap-2">
           <Skeleton className="h-6 w-16 rounded-full" />
-          <Skeleton className="h-6 w-16 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-full" />
         </div>
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-8 w-20 rounded-xl" />
+        <div className="flex justify-between items-center pt-2 border-t border-[rgba(117,88,59,0.08)]">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-7 w-20 rounded-full" />
         </div>
       </div>
     </div>
@@ -46,9 +46,9 @@ export function ProfileSkeleton() {
       <div className="flex items-center gap-4">
         <Skeleton className="w-20 h-20 rounded-full" />
         <div className="space-y-2 flex-1">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-4 w-28" />
-          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-5 w-40 rounded-full" />
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-4 w-24 rounded-full" />
         </div>
       </div>
       <Skeleton className="h-20 w-full" />
