@@ -21,7 +21,7 @@ export default function ResetPasswordPage() {
     const supabase = createSupabaseClient()
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/update-password`,
+        redirectTo: `${window.location.origin}/auth/recovery`,
       })
       if (error) throw error
       setSent(true)
@@ -46,8 +46,8 @@ export default function ResetPasswordPage() {
         {sent ? (
           <div className="bg-green-50 border border-green-200 rounded-2xl p-6 text-center">
             <span className="text-3xl">📨</span>
-            <h2 className="font-semibold text-green-800 mt-3 mb-2">Email envoyé !</h2>
-            <p className="text-green-700 text-sm">Vérifiez votre boîte mail et cliquez sur le lien.</p>
+            <h2 className="font-semibold text-green-800 mt-3 mb-2">Demande envoyée</h2>
+            <p className="text-green-700 text-sm">Si cette adresse correspond à un compte, vous recevrez un lien. Vérifiez aussi les courriers indésirables.</p>
             <Link href="/login" className="mt-4 inline-block text-orange-500 text-sm font-medium hover:underline">
               Retour à la connexion
             </Link>

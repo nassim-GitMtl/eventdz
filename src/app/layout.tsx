@@ -5,6 +5,8 @@ import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { LocaleProvider } from '@/contexts/LocaleContext'
+import { ActivityProvider } from '@/contexts/ActivityContext'
+import { AppMain } from '@/components/layout/AppMain'
 import './globals.css'
 
 const uiFont = Manrope({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
@@ -12,9 +14,9 @@ const displayFont = Fraunces({ subsets: ['latin'], variable: '--font-display', d
 const arabicFont = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-arabic', display: 'swap' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://event-dz.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app'),
   title: 'Event DZ — Découvrez des événements en Algérie',
-  description: 'La plateforme algérienne pour découvrir, créer et rejoindre des événements, sorties, randonnées, voyages et activités communautaires.',
+  description: 'Découvrez les événements publiés en Algérie et demandez à participer. Création réservée aux organisateurs approuvés, publication après modération.',
   keywords: 'événements algérie, sorties alger, randonnée algérie, activités oran, meetup algérie',
   authors: [{ name: 'Event DZ' }],
   creator: 'Event DZ',
@@ -23,7 +25,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fr_DZ',
-    url: 'https://event-dz.com',
+    url: process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app',
     title: 'Event DZ — Événements en Algérie',
     description: 'Découvrez des événements, sorties et activités partout en Algérie.',
     siteName: 'Event DZ',
@@ -42,8 +44,7 @@ export const viewport: Viewport = {
   themeColor: '#d86d38',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  userScalable: true,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -61,10 +62,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       >
         <LocaleProvider>
           <AuthProvider>
+            <ActivityProvider>
             <TopNav />
-            <main className="min-h-screen pt-[4.5rem] pb-[6.5rem] sm:pt-20 md:pb-10" suppressHydrationWarning>
+            <AppMain>
               {children}
-            </main>
+            </AppMain>
             <BottomNav />
             <Toaster
               position="top-center"
@@ -83,6 +85,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 error: { iconTheme: { primary: '#d8593f', secondary: '#fff' } },
               }}
             />
+            </ActivityProvider>
           </AuthProvider>
         </LocaleProvider>
       </body>

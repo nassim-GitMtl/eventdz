@@ -1,4 +1,5 @@
 import { Button } from './Button'
+import { Search, CalendarDays, Heart, MessageSquare, Bell, Star, Inbox } from 'lucide-react'
 
 interface EmptyStateProps {
   icon?: string
@@ -11,13 +12,22 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({ icon = '🔍', title, description, action }: EmptyStateProps) {
+  const Icon = icon.includes('💬') ? MessageSquare : icon.includes('🔔') ? Bell : icon.includes('❤️') ? Heart : icon.includes('⭐') ? Star : icon.includes('📅') || icon.includes('🎉') ? CalendarDays : icon.includes('🔍') ? Search : Inbox
   return (
-    <div className="surface-panel flex flex-col items-center justify-center rounded-[28px] border border-dashed border-[rgba(117,88,59,0.18)] px-6 py-14 text-center">
-      <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[rgba(255,255,255,0.88)] text-3xl shadow-[0_12px_24px_rgba(69,49,27,0.08)]">{icon}</span>
-      <h3 className="font-display text-3xl text-[var(--ink-950)]">{title}</h3>
-      {description && <p className="mt-3 max-w-sm text-sm leading-7 text-[var(--ink-700)]">{description}</p>}
+    <div className="flex flex-col items-center justify-center rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white px-6 py-12 text-center">
+      <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--bg-muted)] text-[var(--brand-dark)]">
+        <Icon className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+      </span>
+      <h3 className="font-display text-[1.5rem] leading-tight text-[var(--ink-950)]">{title}</h3>
+      {description && (
+        <p className="mt-3 max-w-[22rem] text-[0.875rem] leading-[1.7] text-[var(--ink-700)]">
+          {description}
+        </p>
+      )}
       {action && (
-        <Button className="mt-7" onClick={action.onClick}>{action.label}</Button>
+        <Button className="mt-6" onClick={action.onClick} variant="outline">
+          {action.label}
+        </Button>
       )}
     </div>
   )

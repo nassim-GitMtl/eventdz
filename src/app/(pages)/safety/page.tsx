@@ -1,5 +1,6 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
+import { serviceCopy } from '@/lib/service-copy'
 
 export const metadata: Metadata = { title: 'Sécurité — Event DZ' }
 
@@ -7,7 +8,7 @@ const safetyTips = [
   {
     icon: '✅',
     title: 'Vérifiez l\'organisateur',
-    desc: 'Privilégiez les organisateurs avec le badge de vérification ✅. Consultez leurs avis et événements précédents.',
+    desc: 'L’accès organisateur nécessite une approbation administrative après contact. Le badge de vérification est distinct de cet accès ; consultez aussi le profil et les informations de l’événement.',
   },
   {
     icon: '📍',
@@ -21,8 +22,8 @@ const safetyTips = [
   },
   {
     icon: '💰',
-    title: 'Payez via la plateforme',
-    desc: 'Effectuez vos paiements via EventDZ pour bénéficier des protections. Évitez les paiements en dehors de la plateforme.',
+    title: 'Vérifiez les instructions de paiement',
+    desc: serviceCopy.payment,
   },
   {
     icon: '🚫',
@@ -32,7 +33,7 @@ const safetyTips = [
   {
     icon: '👩',
     title: 'Événements femmes uniquement',
-    desc: 'Les événements marqués "Femmes" sont réservés et contrôlés. L\'organisatrice est vérifiée par notre équipe.',
+    desc: 'La mention "Femmes" indique une restriction de participation déclarée pour l’événement. Elle ne garantit pas une vérification particulière de l’organisatrice.',
   },
   {
     icon: '🎒',
@@ -42,7 +43,7 @@ const safetyTips = [
   {
     icon: '🆘',
     title: 'En cas d\'urgence',
-    desc: 'Numéro d\'urgence Algérie : 14 (SAMU), 17 (Police), 1021 (Gendarmerie). Restez toujours avec le groupe.',
+    desc: 'Contactez les services d’urgence de votre région et prévenez un proche. EventDZ n’est pas un service d’urgence.',
   },
 ]
 
@@ -68,15 +69,15 @@ export default function SafetyPage() {
       </div>
 
       <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-        <h2 className="font-bold text-red-800 text-lg mb-2">🆘 Besoin d&apos;aide urgente ?</h2>
+        <h2 className="font-bold text-red-800 text-lg mb-2">Avant de participer</h2>
         <p className="text-red-700 text-sm mb-4">
-          En cas d&apos;urgence ou d&apos;incident sur un événement, contactez-nous immédiatement.
+          {serviceCopy.refunds} {serviceCopy.support}
         </p>
         <Link
           href="/contact"
           className="inline-block bg-red-600 hover:bg-red-700 text-white font-medium px-6 py-2.5 rounded-xl transition-colors"
         >
-          Contacter le support
+          Consulter les options de contact
         </Link>
       </div>
     </div>

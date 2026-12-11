@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Mail, Lock, User, Phone, Sparkles, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, Phone, Compass, ArrowRight } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -80,26 +80,26 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm animate-fade-up">
+      <div className="w-full max-w-[22rem] animate-fade-up">
 
-        {/* Logo */}
+        {/* Brand mark */}
         <div className="mb-7 text-center">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#cd5e31,#f0ad6e)] text-white shadow-[0_16px_32px_rgba(216,109,56,0.24)]">
-              <Sparkles className="h-5 w-5" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--brand-dark)] bg-[image:var(--brand-gradient)] text-white shadow-[var(--shadow-brand)]">
+              <Compass className="h-5 w-5" strokeWidth={1.5} />
             </div>
-            <span className="font-display text-[2rem] text-[var(--ink-950)]">
+            <span className="font-display text-[1.75rem] tracking-tight text-[var(--ink-950)]">
               Event<span className="text-gradient">DZ</span>
             </span>
           </Link>
-          <h1 className="font-display text-[2rem] leading-none text-[var(--ink-950)] mb-2">
+          <h1 className="font-display text-[1.85rem] leading-[1.05] tracking-[-0.03em] text-[var(--ink-950)]">
             Créez votre compte
           </h1>
-          <p className="text-sm text-[var(--ink-700)]">Rejoignez la communauté EventDZ 🇩🇿</p>
+          <p className="mt-2 text-[0.875rem] text-[var(--ink-700)]">Rejoignez la communauté EventDZ</p>
         </div>
 
-        {/* Card */}
-        <div className="surface-card rounded-[28px] p-6">
+        {/* Form card */}
+        <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white/95 p-6 shadow-[var(--shadow-card)]">
           <form onSubmit={handleRegister} className="space-y-4" noValidate>
             <Input
               label={t('fullName')}
@@ -143,7 +143,12 @@ export default function RegisterPage() {
               placeholder="Minimum 6 caractères"
               leftIcon={<Lock className="w-4 h-4" />}
               rightIcon={
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="transition-colors hover:text-[var(--ink-950)]">
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="transition-colors hover:text-[var(--ink-950)]"
+                  aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               }
@@ -162,22 +167,29 @@ export default function RegisterPage() {
               required
             />
 
-            <p className="text-xs text-[var(--ink-700)] leading-relaxed">
+            <p className="text-[0.75rem] leading-[1.65] text-[var(--ink-700)]">
               En vous inscrivant, vous acceptez nos{' '}
-              <Link href="/terms" className="font-semibold text-[var(--brand-dark)] hover:underline">Conditions d&apos;utilisation</Link>
+              <Link href="/terms" className="font-semibold text-[var(--brand-dark)] hover:underline">
+                Conditions d&apos;utilisation
+              </Link>
               {' '}et notre{' '}
-              <Link href="/privacy" className="font-semibold text-[var(--brand-dark)] hover:underline">Politique de confidentialité</Link>.
+              <Link href="/privacy" className="font-semibold text-[var(--brand-dark)] hover:underline">
+                Politique de confidentialité
+              </Link>.
             </p>
 
             <Button type="submit" fullWidth loading={loading} size="lg">
-              {t('register')} <ArrowRight className="w-4 h-4" />
+              {t('register')} <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
             </Button>
           </form>
         </div>
 
-        <p className="mt-5 text-center text-sm text-[var(--ink-700)]">
+        <p className="mt-5 text-center text-[0.875rem] text-[var(--ink-700)]">
           {t('hasAccount')}{' '}
-          <Link href="/login" className="font-semibold text-[var(--brand-dark)] hover:text-[var(--brand)] transition-colors">
+          <Link
+            href="/login"
+            className="font-semibold text-[var(--brand-dark)] transition-colors hover:text-[var(--brand)]"
+          >
             {t('login')}
           </Link>
         </p>

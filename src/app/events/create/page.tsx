@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronRight, ChevronLeft, Check } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { CreateEventFormData, Language, PricingType, PaymentMethod, Gender } from '@/types'
 import { uploadFile } from '@/lib/supabase'
+import { eventMediaErrors, socialLink } from '@/lib/event-media'
 
 const STEPS = [
   { label: 'Infos', icon: '📝' },
@@ -33,6 +34,8 @@ const defaultFormData: CreateEventFormData = {
   category_id: 1,
   description: '',
   images: [],
+  existing_images: [],
+  social_links: [],
   is_public: true,
   language: 'fr',
   start_date: '',
@@ -68,7 +71,7 @@ const defaultFormData: CreateEventFormData = {
   what_is_included: '',
 }
 
-export default function CreateEventPage() {
+function CreateEventContent() {
   const { user, profile } = useAuth()
   const { t } = useLocale()
   const router = useRouter()
@@ -105,6 +108,8 @@ export default function CreateEventPage() {
           category_id: (d.category_id as number) ?? 1,
           description: (d.description as string) ?? '',
           images: [],
+          existing_images: (d.images as CreateEventFormData['existing_images']) ?? [],
+          social_links: (d.social_links as string[]) ?? [],
           is_public: (d.is_public as boolean) ?? true,
           language: ((d.language as string) ?? 'fr') as Language,
           start_date: (d.start_date as string) ?? '',
@@ -112,7 +117,7 @@ export default function CreateEventPage() {
           is_recurring: (d.is_recurring as boolean) ?? false,
           recurrence_rule: (d.recurrence_rule as string) ?? '',
           agenda: agendaRaw.map((a, i) => ({
-            time: (a.time as string) ?? '',
+            time: (a.start_time as string) ?? '',
             title: (a.title as string) ?? '',
             description: (a.description as string) ?? '',
             order_index: (a.order_index as number) ?? i,
@@ -183,6 +188,7 @@ export default function CreateEventPage() {
       if (!formData.title.trim()) newErrors.title = 'Titre requis'
       if (!formData.category_id) newErrors.category_id = 'Catégorie requise'
       if (!formData.description.trim()) newErrors.description = 'Description requise'
+      Object.assign(newErrors, eventMediaErrors(formData.images, formData.existing_images?.length ?? 0, formData.social_links ?? []))
     }
     if (step === 1) {
       if (!formData.start_date) newErrors.start_date = 'Date de début requise'
@@ -203,6 +209,13 @@ export default function CreateEventPage() {
   }
 
   const handleSubmit = async (isDraft = false) => {
+    if (loading) return
+    const mediaErrors = eventMediaErrors(formData.images, formData.existing_images?.length ?? 0, formData.social_links ?? [], !isDraft)
+    if (Object.keys(mediaErrors).length) {
+      setErrors(mediaErrors)
+      setStep(0)
+      return
+    }
     setLoading(true)
     try {
       const supabase = createSupabaseClient()
@@ -223,6 +236,7 @@ export default function CreateEventPage() {
           title: formData.title,
           category_id: formData.category_id,
           description: formData.description,
+          social_links: (formData.social_links ?? []).map(link => socialLink(link)?.url).filter((link): link is string => !!link),
           language: formData.language,
           start_date: formData.start_date,
           end_date: formData.end_date,
@@ -254,58 +268,80 @@ export default function CreateEventPage() {
           cancellation_policy: formData.cancellation_policy || null,
           safety_notes: formData.safety_notes || null,
           what_is_included: formData.what_is_included || null,
-          status: isDraft ? 'draft' : 'pending_approval',
+          status: 'draft',
         })
         eventId = editEventId
       } else {
-        const event = await createEvent(formData, user.id, isDraft)
+        const event = await createEvent({ ...formData, social_links: (formData.social_links ?? []).map(link => socialLink(link)?.url).filter((link): link is string => !!link) }, user.id, true)
         eventId = event.id
+        setEditEventId(eventId)
       }
 
       // ── 3. Save images ─────────────────────────────────────────────────
+      const retained = [...(formData.existing_images ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.order_index - b.order_index)
+      const { data: currentImages, error: currentError } = await supabase.from('event_images').select('id').eq('event_id', eventId)
+      if (currentError) throw currentError
+      const removedIds = (currentImages ?? []).filter(image => !retained.some(keep => keep.id === image.id)).map(image => image.id)
+      if (removedIds.length) {
+        const { error } = await supabase.from('event_images').delete().eq('event_id', eventId).in('id', removedIds)
+        if (error) throw error
+      }
+      for (let i = 0; i < retained.length; i++) {
+        const { error } = await supabase.from('event_images').update({ is_cover: i === 0, order_index: i }).eq('event_id', eventId).eq('id', retained[i].id)
+        if (error) throw error
+      }
       if (uploadedImages.length > 0) {
         // On update: existing images stay; we just add new ones
         // Get current max order_index to append after
-        const { data: existingImgs } = await supabase
+        const { data: existingImgs, error: existingError } = await supabase
           .from('event_images')
           .select('order_index')
           .eq('event_id', eventId)
           .order('order_index', { ascending: false })
           .limit(1)
+        if (existingError) throw existingError
         const baseIndex = existingImgs?.[0]?.order_index != null
           ? existingImgs[0].order_index + 1
           : 0
 
-        await supabase.from('event_images').insert(
-          uploadedImages.map(({ url, path }, i) => ({
+        const { error: imageError } = await supabase.from('event_images').insert(
+          uploadedImages.map(({ url }, i) => ({
             event_id: eventId,
             url,
-            storage_path: path,
-            is_cover: baseIndex === 0 && i === 0, // only first image of brand-new event is cover
+            is_cover: baseIndex === 0 && i === 0,
             order_index: baseIndex + i,
           }))
         )
+        if (imageError) throw imageError
+        const { data: savedImages, error: savedError } = await supabase.from('event_images').select('*').eq('event_id', eventId)
+        if (savedError) throw savedError
+        setFormData(prev => ({ ...prev, images: [], existing_images: savedImages ?? [] }))
       }
 
       // ── 4. Save agenda items ───────────────────────────────────────────
-      if (formData.agenda && formData.agenda.length > 0) {
+      if (formData.agenda) {
         // Delete existing agenda items then reinsert
-        await supabase.from('event_agenda_items').delete().eq('event_id', eventId)
-        await supabase.from('event_agenda_items').insert(
+        const { error: deleteError } = await supabase.from('event_agenda_items').delete().eq('event_id', eventId)
+        if (deleteError) throw deleteError
+        const { error: agendaError } = formData.agenda.length ? await supabase.from('event_agenda_items').insert(
           formData.agenda.map((item, i) => ({
             event_id: eventId,
-            time: item.time,
+            start_time: item.time,
             title: item.title,
             description: item.description || null,
             order_index: i,
           }))
-        )
+        ) : { error: null }
+        if (agendaError) throw agendaError
       }
 
-      toast.success(isDraft ? '💾 Brouillon sauvegardé !' : '🎉 Événement créé avec succès !')
+      if (!isDraft) await updateEvent(eventId, { status: 'pending_approval' })
+      toast.success(isDraft ? '💾 Brouillon sauvegardé !' : 'Événement soumis à modération !')
       router.push(isDraft ? '/dashboard' : `/events/${eventId}`)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('somethingWentWrong'))
+      const message = err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+        ? err.message : t('somethingWentWrong')
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -314,14 +350,14 @@ export default function CreateEventPage() {
   const stepProps = { formData, update, errors }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="mx-auto max-w-3xl px-4 py-4">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">
-          {editEventId ? '✏️ Modifier l\'événement' : t('createEvent')}
+        <h1 className="section-title mb-3">
+          {editEventId ? 'Modifier l\'événement' : t('createEvent')}
         </h1>
         <p className="text-gray-500 text-sm">
-          {editEventId ? 'Modifiez et republiez votre événement.' : 'Partagez votre événement avec la communauté 🇩🇿'}
+          {editEventId ? 'Modifiez et soumettez votre événement à la modération.' : 'Préparez votre sortie, puis soumettez-la à la modération.'}
         </p>
       </div>
 
@@ -333,14 +369,14 @@ export default function CreateEventPage() {
               onClick={() => i < step && setStep(i)}
               disabled={i > step}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all',
-                i === step ? 'bg-orange-500 text-white shadow-sm' :
-                i < step ? 'bg-orange-100 text-orange-700 cursor-pointer hover:bg-orange-200' :
-                'bg-gray-100 text-gray-400'
+                'flex min-h-10 items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors',
+                i === step ? 'bg-[var(--ink-950)] text-white' :
+                i < step ? 'bg-[var(--bg-muted)] text-[var(--ink-800)] cursor-pointer' :
+                'bg-white text-[var(--ink-500)]'
               )}
             >
-              {i < step ? <Check className="w-3 h-3" /> : <span>{s.icon}</span>}
-              <span className="hidden sm:block">{s.label}</span>
+              {i < step ? <Check className="w-3 h-3" /> : <span>{i + 1}</span>}
+              <span>{s.label}</span>
             </button>
             {i < STEPS.length - 1 && (
               <ChevronRight className={`w-3 h-3 flex-shrink-0 ${i < step ? 'text-orange-400' : 'text-gray-200'}`} />
@@ -380,5 +416,13 @@ export default function CreateEventPage() {
         )}
       </div>
     </div>
+  )
+}
+
+export default function CreateEventPage() {
+  return (
+    <Suspense fallback={<div className="app-page"><div className="app-frame p-10 text-center text-[var(--ink-700)]">Chargement…</div></div>}>
+      <CreateEventContent />
+    </Suspense>
   )
 }

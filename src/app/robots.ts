@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/admin/', '/dashboard/', '/api/', '/auth/'],
     },
-    sitemap: 'https://event-dz.com/sitemap.xml',
+    sitemap: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app'}/sitemap.xml`,
   }
 }

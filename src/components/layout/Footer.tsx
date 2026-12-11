@@ -2,50 +2,40 @@
 
 import Link from 'next/link'
 import { WILAYAS } from '@/data/wilayas'
+import { useAuth } from '@/hooks/useAuth'
+import { Compass } from 'lucide-react'
 
 export function Footer() {
-  const popularWilayas = ['Alger', 'Oran', 'Constantine', 'Annaba', 'Béjaïa', 'Tizi Ouzou']
+  const { isOrganizer } = useAuth()
+  const selectedWilayas = ['Alger', 'Oran', 'Constantine', 'Annaba', 'Béjaïa', 'Tizi Ouzou']
     .map(name => WILAYAS.find(w => w.name_fr === name))
     .filter(Boolean)
 
   return (
-    <footer className="mt-6 bg-[#17242a] text-[#e8dcc9]">
+    <footer className="mt-8 bg-[#16202a] text-[#e2d5c0]">
       <div className="page-shell py-14">
-        <div className="grid gap-10 md:grid-cols-[1.1fr_0.8fr_0.8fr_0.8fr]">
+        <div className="grid gap-10 md:grid-cols-[1.15fr_0.75fr_0.75fr_0.75fr]">
+
+          {/* Brand column */}
           <div>
-            <Link href="/" className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#cd5e31,#f0ad6e)] text-white shadow-[0_16px_32px_rgba(216,109,56,0.24)]">
-                ✦
-              </div>
-              <span className="font-display text-[1.65rem] text-white">Event<span className="text-[#f1a55d]">DZ</span></span>
+            <Link href="/" className="inline-flex items-center gap-3 mb-5">
+              <Compass className="h-7 w-7 text-[#e0ad8b]" strokeWidth={1.5} />
+              <span className="font-display text-[1.6rem] text-white tracking-tight">
+                Event<span className="text-[#e88c52]">DZ</span>
+              </span>
             </Link>
-            <p className="mt-4 max-w-sm text-sm leading-7 text-[#bba998]">
-              La plateforme algérienne pour découvrir, créer et rejoindre des événements avec plus de chaleur, de clarté et de confiance.
+            <p className="text-[0.875rem] leading-[1.75] text-[#a89882] max-w-[18rem]">
+              Découvrez les événements publiés en Algérie et demandez à participer. La création est réservée aux organisateurs approuvés.
             </p>
-            <div className="mt-6 flex gap-2">
-              {[
-                { icon: '📘', label: 'Facebook' },
-                { icon: '📷', label: 'Instagram' },
-                { icon: '💬', label: 'WhatsApp' },
-                { icon: '🐦', label: 'Twitter' },
-              ].map(({ icon, label }) => (
-                <button
-                  key={label}
-                  aria-label={label}
-                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/8 bg-white/6 text-sm transition-all hover:-translate-y-0.5 hover:bg-white/10"
-                >
-                  {icon}
-                </button>
-              ))}
-            </div>
           </div>
 
+          {/* Platform */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#f5ecdf]">Plateforme</h4>
-            <ul className="mt-4 space-y-3 text-sm text-[#bba998]">
+            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Plateforme</h4>
+            <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
               {[
                 { href: '/explore', label: 'Explorer les événements' },
-                { href: '/events/create', label: 'Créer un événement' },
+                { href: isOrganizer ? '/events/create' : '/organizer-access', label: isOrganizer ? 'Créer un événement' : 'Devenir organisateur' },
                 { href: '/dashboard', label: 'Mon dashboard' },
                 { href: '/profile', label: 'Mon profil' },
               ].map(({ href, label }) => (
@@ -58,13 +48,14 @@ export function Footer() {
             </ul>
           </div>
 
+          {/* Legal */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#f5ecdf]">Aide & Légal</h4>
-            <ul className="mt-4 space-y-3 text-sm text-[#bba998]">
+            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Aide & Légal</h4>
+            <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
               {[
                 { href: '/safety', label: 'Sécurité' },
                 { href: '/contact', label: 'Contact' },
-                { href: '/terms', label: 'Conditions d\'utilisation' },
+                { href: '/terms', label: "Conditions d'utilisation" },
                 { href: '/privacy', label: 'Confidentialité' },
               ].map(({ href, label }) => (
                 <li key={href}>
@@ -76,10 +67,11 @@ export function Footer() {
             </ul>
           </div>
 
+          {/* Popular wilayas */}
           <div>
-            <h4 className="text-sm font-semibold uppercase tracking-[0.18em] text-[#f5ecdf]">Wilayas populaires</h4>
-            <ul className="mt-4 space-y-3 text-sm text-[#bba998]">
-              {popularWilayas.map(w => (
+            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Explorer par wilaya</h4>
+            <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
+              {selectedWilayas.map(w => (
                 <li key={w!.id}>
                   <Link href={`/explore?wilaya=${w!.id}`} className="transition-colors hover:text-white">
                     {w!.name_fr}
@@ -88,18 +80,19 @@ export function Footer() {
               ))}
             </ul>
           </div>
+
         </div>
       </div>
 
       <div className="border-t border-white/8">
-        <div className="page-shell flex flex-col items-center justify-between gap-3 py-5 sm:flex-row">
-          <p className="text-sm text-[#8f8174]">
-            © 2025 Event DZ — Fait avec ❤️ en Algérie 🇩🇿
+        <div className="page-shell flex flex-col items-center justify-between gap-2 py-5 sm:flex-row">
+          <p className="text-[0.8125rem] text-[#b5ada4]">
+            © EventDZ · Des événements en Algérie
           </p>
-          <div className="flex items-center gap-4 text-sm text-[#8f8174]">
-            <Link href="/terms" className="transition-colors hover:text-[#f5ecdf]">Conditions</Link>
-            <span className="text-white/14">·</span>
-            <Link href="/privacy" className="transition-colors hover:text-[#f5ecdf]">Confidentialité</Link>
+          <div className="flex items-center gap-4 text-[0.8125rem] text-[#b5ada4]">
+            <Link href="/terms" className="transition-colors hover:text-[#e8dcc9]">Conditions</Link>
+            <span className="opacity-30">·</span>
+            <Link href="/privacy" className="transition-colors hover:text-[#e8dcc9]">Confidentialité</Link>
           </div>
         </div>
       </div>

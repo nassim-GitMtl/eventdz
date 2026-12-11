@@ -3,15 +3,17 @@ import type { NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 
 // Routes that require authentication
-const PROTECTED_ROUTES = ['/dashboard', '/profile', '/messages', '/notifications']
+const PROTECTED_ROUTES = ['/dashboard', '/messages', '/notifications', '/events/create', '/setup-profile', '/organizer-access']
 const ADMIN_ROUTES = ['/admin']
 const AUTH_ROUTES = ['/login', '/register', '/reset-password']
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Skip auth check entirely for purely public routes — saves ~400ms per request
-  const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r)) || ADMIN_ROUTES.some(r => pathname.startsWith(r))
+  const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`)
+  const isAdminRoute = ADMIN_ROUTES.some(matches)
+  const isProtected = PROTECTED_ROUTES.some(matches) || isAdminRoute || pathname === '/profile' || /^\/events\/[^/]+\/payment\/?$/.test(pathname)
   const isAuthRoute = AUTH_ROUTES.some(r => pathname.startsWith(r))
 
   if (!isProtected && !isAuthRoute) {
@@ -19,7 +21,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Create Supabase client for proxy
-  const response = NextResponse.next({ request })
+  let response = NextResponse.next({ request })
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,6 +35,7 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
+          response = NextResponse.next({ request })
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           )
@@ -43,34 +46,41 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
+  const redirectWithCookies = (url: URL) => {
+    const redirect = NextResponse.redirect(url)
+    response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    return redirect
+  }
+
   // Redirect unauthenticated users from protected routes
   if (!user) {
-    const isProtected =
-      PROTECTED_ROUTES.some(r => pathname.startsWith(r)) ||
-      ADMIN_ROUTES.some(r => pathname.startsWith(r))
     if (isProtected) {
       const url = request.nextUrl.clone()
       url.pathname = '/login'
-      url.searchParams.set('redirectTo', pathname)
-      return NextResponse.redirect(url)
+      url.search = ''
+      url.searchParams.set('redirectTo', pathname + request.nextUrl.search)
+      return redirectWithCookies(url)
     }
   }
 
   // Redirect authenticated users away from auth pages
   if (user && AUTH_ROUTES.some(r => pathname.startsWith(r))) {
-    return NextResponse.redirect(new URL('/', request.url))
+    return redirectWithCookies(new URL('/', request.url))
   }
 
   // Check admin access
-  if (user && ADMIN_ROUTES.some(r => pathname.startsWith(r))) {
+  if (user && isProtected) {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, is_banned')
       .eq('user_id', user.id)
       .single()
 
-    if (profile?.role !== 'admin') {
-      return NextResponse.redirect(new URL('/', request.url))
+    if (!profile || profile.is_banned || (isAdminRoute && profile.role !== 'admin')) {
+      return redirectWithCookies(new URL('/', request.url))
+    }
+    if (matches('/events/create') && !['organizer', 'verified_organizer', 'admin'].includes(profile.role)) {
+      return redirectWithCookies(new URL('/organizer-access', request.url))
     }
   }
 

@@ -7,6 +7,8 @@ import { CATEGORIES } from '@/data/categories'
 import { WILAYAS } from '@/data/wilayas'
 import { formatDate } from '@/lib/utils'
 import type { CreateEventFormData } from '@/types'
+import { PhotoPreview } from './Step1BasicInfo'
+import { socialLink } from '@/lib/event-media'
 
 interface Props {
   formData: CreateEventFormData
@@ -17,6 +19,7 @@ interface Props {
 export function Step6Publish({ formData, onDraft, loading }: Props) {
   const category = CATEGORIES.find(c => c.id === formData.category_id)
   const wilaya = WILAYAS.find(w => w.id === formData.wilaya_id)
+  const existingCover = formData.existing_images?.find(image => image.is_cover) ?? formData.existing_images?.[0]
 
   return (
     <div className="space-y-5">
@@ -27,13 +30,12 @@ export function Step6Publish({ formData, onDraft, loading }: Props) {
 
       {/* Preview card */}
       <div className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-4 space-y-3">
-        {formData.images.length > 0 && (
-          <img
-            src={URL.createObjectURL(formData.images[0])}
-            alt="Cover"
-            className="w-full h-40 object-cover rounded-xl"
-          />
-        )}
+        {existingCover ? <img src={existingCover.url} alt="Photo principale" className="w-full h-40 object-cover rounded-xl" /> : formData.images[0] ? <div className="h-40 overflow-hidden rounded-xl"><PhotoPreview file={formData.images[0]} /></div> : null}
+        <p className="text-xs text-gray-500">{(formData.existing_images?.length ?? 0) + formData.images.length} / 3 photos</p>
+        <div className="flex flex-wrap gap-2">{(formData.social_links ?? []).map((link, i) => {
+          const safe = socialLink(link)
+          return safe ? <a key={i} href={safe.url} target="_blank" rel="noopener noreferrer" className="text-sm underline">{safe.label}</a> : null
+        })}</div>
 
         <h3 className="text-lg font-bold text-gray-900">{formData.title || 'Titre de l\'événement'}</h3>
 
@@ -79,7 +81,7 @@ export function Step6Publish({ formData, onDraft, loading }: Props) {
           <li>• Votre événement sera soumis à modération avant publication.</li>
           <li>• Une fois approuvé, il sera visible par tous les utilisateurs.</li>
           <li>• Vous pouvez modifier votre événement après publication.</li>
-          <li>• Les organisateurs vérifiés publient directement sans attente.</li>
+          <li>• La création est réservée aux organisateurs approuvés par notre équipe.</li>
         </ul>
       </div>
 

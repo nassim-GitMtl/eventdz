@@ -15,16 +15,18 @@ import { Badge } from '@/components/ui/Badge'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDate, formatPrice, downloadCSV, getEventStatusColor } from '@/lib/utils'
-import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, createAnnouncement } from '@/services/events'
+import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement } from '@/services/events'
+import { getPaymentProofUrl } from '@/services/payments'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea, Input } from '@/components/ui/Input'
 import toast from 'react-hot-toast'
 import type { Event, EventParticipant } from '@/types'
+import { RefundRequests } from '@/components/admin/RefundRequests'
 
 type Tab = 'events' | 'drafts' | 'participants' | 'revenue' | 'reviews' | 'analytics'
 
 export default function DashboardPage() {
-  const { user, profile, loading: authLoading } = useAuth()
+  const { user, profile, isOrganizer, loading: authLoading } = useAuth()
   const { t, locale } = useLocale()
   const router = useRouter()
 
@@ -37,6 +39,8 @@ export default function DashboardPage() {
   const [announcementModal, setAnnouncementModal] = useState(false)
   const [announcement, setAnnouncement] = useState({ title: '', content: '' })
   const [searchParticipant, setSearchParticipant] = useState('')
+  const [proofReview, setProofReview] = useState<{ participantId: string; url: string } | null>(null)
+  const [reviewBusy, setReviewBusy] = useState(false)
 
   const supabase = createSupabaseClient()
 
@@ -54,12 +58,14 @@ export default function DashboardPage() {
     if (!user) return
     setLoading(true)
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('events')
         .select(`*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*)`)
         .eq('organizer_id', user.id)
         .order('created_at', { ascending: false })
+      if (error) throw error
       setEvents((data as unknown as Event[]) ?? [])
+    } catch { toast.error('Impossible de charger vos événements. Réessayez en actualisant la page.')
     } finally {
       setLoading(false)
     }
@@ -70,6 +76,7 @@ export default function DashboardPage() {
     try {
       const data = await getEventParticipants(eventId)
       setParticipants(data)
+    } catch { toast.error('Impossible de charger les participants.')
     } finally {
       setParticipantsLoading(false)
     }
@@ -107,8 +114,22 @@ export default function DashboardPage() {
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleConfirmPayment = async (id: string) => {
-    try { await confirmPayment(id); toast.success('Paiement confirmé'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    if (reviewBusy) return
+    setReviewBusy(true)
+    try { await confirmPayment(id); setProofReview(null); toast.success('Paiement confirmé'); if (selectedEvent) loadParticipants(selectedEvent.id) }
     catch { toast.error(t('somethingWentWrong')) }
+    finally { setReviewBusy(false) }
+  }
+  const handleRejectPayment = async (id: string) => {
+    if (reviewBusy) return
+    setReviewBusy(true)
+    try { await rejectPayment(id); setProofReview(null); toast.success('Preuve refusée'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    catch { toast.error(t('somethingWentWrong')) }
+    finally { setReviewBusy(false) }
+  }
+  const handleReviewProof = async (id: string) => {
+    try { setProofReview({ participantId: id, url: await getPaymentProofUrl(id) }) }
+    catch { toast.error('Impossible de charger la preuve de paiement.') }
   }
 
   const handleExportCSV = () => {
@@ -137,7 +158,7 @@ export default function DashboardPage() {
       const insertData = {
         organizer_id: event.organizer_id, category_id: event.category_id,
         title: `${event.title} (copie)`, slug: `${event.slug}-copy-${Date.now()}`,
-        description: event.description, short_description: event.short_description,
+        description: event.description,
         language: event.language, status: 'draft' as const,
         is_featured: false, is_sponsored: false, is_online: event.is_online,
         online_link: event.online_link, wilaya_id: event.wilaya_id, city_id: event.city_id,
@@ -185,32 +206,34 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="font-display text-[2.2rem] leading-none text-[var(--ink-950)]">Mon Dashboard</h1>
+          <h1 className="section-title">Tableau de bord</h1>
           <p className="text-sm text-[var(--ink-700)] mt-1.5">
             {profile?.role === 'verified_organizer'
-              ? <span className="inline-flex items-center gap-1.5 text-[var(--accent)] font-semibold">✅ Organisateur vérifié</span>
-              : `Bonjour, ${profile?.full_name}`
+              ? <span className="inline-flex items-center gap-1.5 text-[var(--accent)] font-semibold">Organisateur vérifié</span>
+              : 'Vos sorties et vos participants, au même endroit'
             }
           </p>
         </div>
-        <Link href="/events/create">
+        <Link href={isOrganizer ? '/events/create' : '/organizer-access'}>
           <Button>
             <PlusCircle className="w-4 h-4" />
-            {t('createEvent')}
+            {isOrganizer ? t('createEvent') : 'Demander un accès'}
           </Button>
         </Link>
       </div>
 
       {/* Stats */}
+      {isOrganizer && <div className="mb-5"><Link href="/dashboard/check-in" className="inline-flex rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-sm font-semibold">Scanner les billets QR</Link></div>}
+      {isOrganizer && <RefundRequests />}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: 'Événements publiés', value: publishedEvents.length, icon: '📅', accent: 'rgba(216,109,56,0.1)' },
-          { label: 'Participants', value: totalParticipants, icon: '👥', accent: 'rgba(27,123,115,0.1)' },
-          { label: 'Revenus estimés', value: `${totalRevenue.toLocaleString()} DA`, icon: '💰', accent: 'rgba(27,123,115,0.1)' },
-          { label: 'En attente', value: drafts.length, icon: '⏳', accent: 'rgba(216,109,56,0.1)' },
+          { label: 'Événements publiés', value: publishedEvents.length, icon: <Calendar className="h-4 w-4" /> },
+          { label: 'Participants', value: totalParticipants, icon: <Users className="h-4 w-4" /> },
+          { label: 'Revenus estimés', value: `${totalRevenue.toLocaleString()} DA`, icon: <DollarSign className="h-4 w-4" /> },
+          { label: 'Brouillons et demandes', value: drafts.length, icon: <Edit className="h-4 w-4" /> },
         ].map((stat, i) => (
           <div key={i} className="surface-card rounded-[22px] p-4">
-            <div className="w-10 h-10 rounded-[14px] flex items-center justify-center text-xl mb-3" style={{ background: stat.accent }}>
+            <div className="mb-4 flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[var(--ink-700)]">
               {stat.icon}
             </div>
             <p className="font-display text-[1.8rem] leading-none text-[var(--ink-950)]">{stat.value}</p>
@@ -391,7 +414,7 @@ export default function DashboardPage() {
                           </>
                         )}
                         {p.payment_status === 'proof_uploaded' && (
-                          <Button size="sm" onClick={() => handleConfirmPayment(p.id)}>💳 Confirmer</Button>
+                          <Button size="sm" onClick={() => handleReviewProof(p.id)}>Vérifier la preuve</Button>
                         )}
                         {(p.status === 'approved' || p.status === 'confirmed') && (
                           <Button size="sm" variant="secondary" onClick={() => handleCheckIn(p.id)}>
@@ -459,6 +482,16 @@ export default function DashboardPage() {
       )}
 
       {/* Announcement modal */}
+      <Modal isOpen={!!proofReview} onClose={() => { if (!reviewBusy) setProofReview(null) }} title="Vérifier le paiement" size="md">
+        {proofReview && <div className="space-y-5">
+          <p className="text-sm text-[var(--ink-700)]">Comparez le justificatif avec le paiement reçu avant de confirmer. Le lien privé expire après cinq minutes.</p>
+          <a href={proofReview.url} target="_blank" rel="noopener noreferrer" className="inline-flex font-semibold text-[var(--brand-dark)] underline">Ouvrir le justificatif</a>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" disabled={reviewBusy} onClick={() => handleRejectPayment(proofReview.participantId)}>Refuser la preuve</Button>
+            <Button loading={reviewBusy} disabled={reviewBusy} onClick={() => handleConfirmPayment(proofReview.participantId)}>Confirmer le paiement</Button>
+          </div>
+        </div>}
+      </Modal>
       <Modal isOpen={announcementModal} onClose={() => setAnnouncementModal(false)} title="📢 Envoyer une annonce" size="md">
         <div className="space-y-3">
           <Input

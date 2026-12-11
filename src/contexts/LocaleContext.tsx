@@ -17,7 +17,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('fr')
 
   useEffect(() => {
-    const saved = localStorage.getItem('locale') as Locale | null
+    let saved: Locale | null = null
+    try { saved = localStorage.getItem('locale') as Locale | null } catch { /* Storage can be unavailable in private browsing. */ }
     if (saved && ['fr', 'ar', 'en'].includes(saved)) {
       setLocaleState(saved)
       document.documentElement.lang = saved
@@ -27,7 +28,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((newLocale: Locale) => {
     setLocaleState(newLocale)
-    localStorage.setItem('locale', newLocale)
+    try { localStorage.setItem('locale', newLocale) } catch { /* Keep the locale usable without persistent storage. */ }
     document.documentElement.lang = newLocale
     document.documentElement.dir = getDir(newLocale)
   }, [])

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "eventdz",
+  "auth": {
+    "email": {
+      "enable_confirmations": false
+    },
+    "site_url": "https://eventdz-khaki.vercel.app",
+    "additional_redirect_urls": [
+      "https://eventdz-khaki.vercel.app/auth/callback",
+      "http://localhost:3000/auth/callback",
+      "http://127.0.0.1:3000/auth/callback",
+      "https://eventdz-khaki.vercel.app/auth/recovery",
+      "http://localhost:3000/auth/recovery",
+      "http://127.0.0.1:3000/auth/recovery"
+    ]
+  }
+}

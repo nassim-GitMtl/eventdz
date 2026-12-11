@@ -1,5 +1,7 @@
 import { createSupabaseClient } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
+import { getPublicProfiles } from '@/lib/public-profiles'
+import { eventDateBoundary } from '@/lib/event-filters'
 import type { Event, CreateEventFormData, FilterState, EventParticipant } from '@/types'
 
 export async function getEvents(filters?: Partial<FilterState>, limit = 20, offset = 0) {
@@ -11,13 +13,11 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
       category:event_categories(*),
       wilaya:wilayas(*),
       city:cities(*),
-      images:event_images(*),
-      organizer:profiles!organizer_id(
-        id, full_name, username, avatar_url, is_verified, role,
-        organizer_profile:organizer_profiles(*)
-      )
+      images:event_images(*)
     `)
-    .in('status', ['published', 'pending_approval'])
+    .eq('status', 'published')
+    .eq('is_public', true)
+    .gte('end_date', new Date().toISOString())
 
   if (filters?.search) {
     query = query.ilike('title', `%${filters.search}%`)
@@ -33,6 +33,8 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
   }
   if (filters?.is_free === true) {
     query = query.eq('pricing_type', 'free')
+  } else if (filters?.is_free === false) {
+    query = query.neq('pricing_type', 'free')
   }
   if (filters?.is_family_friendly) {
     query = query.eq('is_family_friendly', true)
@@ -41,10 +43,11 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
     query = query.eq('is_online', filters.is_online)
   }
   if (filters?.verified_only) {
-    const { data: verifiedOrganizers } = await supabase
-      .from('profiles')
+    const { data: verifiedOrganizers, error: verifiedError } = await supabase
+      .from('public_profiles')
       .select('user_id')
       .eq('is_verified', true)
+    if (verifiedError) throw verifiedError
     const ids = (verifiedOrganizers ?? []).map(p => p.user_id)
     if (ids.length > 0) {
       query = query.in('organizer_id', ids)
@@ -53,10 +56,10 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
     }
   }
   if (filters?.date_from) {
-    query = query.gte('start_date', filters.date_from)
+    query = query.gte('start_date', eventDateBoundary(filters.date_from))
   }
   if (filters?.date_to) {
-    query = query.lte('start_date', filters.date_to)
+    query = query.lte('start_date', eventDateBoundary(filters.date_to, true))
   }
   if (filters?.gender) {
     query = query.in('gender_restriction', [filters.gender, 'any'])
@@ -72,7 +75,8 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
 
   const { data, error } = await query
   if (error) throw error
-  return data as unknown as Event[]
+  const profiles = await getPublicProfiles(supabase, data.map(event => event.organizer_id))
+  return data.map(event => ({ ...event, organizer: profiles.get(event.organizer_id) })) as unknown as Event[]
 }
 
 export async function getFeaturedEvents(limit = 6) {
@@ -83,18 +87,18 @@ export async function getFeaturedEvents(limit = 6) {
       *,
       category:event_categories(*),
       wilaya:wilayas(*),
-      images:event_images(*),
-      organizer:profiles!organizer_id(
-        id, full_name, username, avatar_url, is_verified, role,
-        organizer_profile:organizer_profiles(is_verified, average_rating)
-      )
+      images:event_images(*)
     `)
-    .in('status', ['published', 'pending_approval'])
+    .eq('status', 'published')
+    .eq('is_public', true)
+    .eq('is_featured', true)
+    .gte('end_date', new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(limit)
 
   if (error) throw error
-  return data as unknown as Event[]
+  const profiles = await getPublicProfiles(supabase, data.map(event => event.organizer_id))
+  return data.map(event => ({ ...event, organizer: profiles.get(event.organizer_id) })) as unknown as Event[]
 }
 
 export async function getEventByIdOrSlug(idOrSlug: string) {
@@ -107,11 +111,7 @@ export async function getEventByIdOrSlug(idOrSlug: string) {
       wilaya:wilayas(*),
       city:cities(*),
       images:event_images(*),
-      agenda:event_agenda_items(*),
-      organizer:profiles!organizer_id(
-        id, full_name, username, avatar_url, bio, is_verified, role,
-        organizer_profile:organizer_profiles(*)
-      )
+      agenda:event_agenda_items(*, time:start_time)
     `)
 
   // Try UUID first, then slug
@@ -129,7 +129,8 @@ export async function getEventByIdOrSlug(idOrSlug: string) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase.rpc('increment_event_views' as any, { event_id: data.id }).then(() => {})
 
-  return data as unknown as Event
+  const profiles = await getPublicProfiles(supabase, [data.organizer_id])
+  return { ...data, organizer: profiles.get(data.organizer_id) } as unknown as Event
 }
 
 export async function createEvent(formData: Partial<CreateEventFormData>, organizerId: string, isDraft = false) {
@@ -141,6 +142,7 @@ export async function createEvent(formData: Partial<CreateEventFormData>, organi
     title: formData.title ?? '',
     slug: generateSlug(formData.title ?? 'event'),
     description: formData.description ?? '',
+    social_links: (formData.social_links ?? []).filter(link => link.trim()),
     language: formData.language ?? 'fr',
     start_date: formData.start_date ?? new Date().toISOString(),
     end_date: formData.end_date ?? new Date().toISOString(),
@@ -172,6 +174,7 @@ export async function createEvent(formData: Partial<CreateEventFormData>, organi
     cancellation_policy: formData.cancellation_policy || null,
     safety_notes: formData.safety_notes || null,
     what_is_included: formData.what_is_included || null,
+    is_public: formData.is_public ?? true,
     status: isDraft ? 'draft' : 'pending_approval',
     current_participants: 0,
     views_count: 0,
@@ -193,11 +196,11 @@ export async function updateEvent(eventId: string, updates: Record<string, unkno
   // Strip joined/computed fields — they are handled separately (images, agenda, etc.)
   const {
     category, wilaya, city, images, agenda, organizer,
-    organizer_profile, is_public,  // non-DB or computed fields
+    organizer_profile,
     ...dbUpdates
   } = updates as Record<string, unknown>
   void category; void wilaya; void city; void images; void agenda
-  void organizer; void organizer_profile; void is_public
+  void organizer; void organizer_profile
   const { data, error } = await supabase
     .from('events')
     .update({ ...dbUpdates, updated_at: new Date().toISOString() })
@@ -243,21 +246,15 @@ export async function joinEvent(eventId: string, userId: string, options?: {
       payment_status: paymentStatus ?? undefined,
       payment_method: event.pricing_type === 'free' ? 'free' : null,
       notes: options?.notes ?? null,
+      emergency_contact_name: options?.emergencyContactName ?? null,
+      emergency_contact_phone: options?.emergencyContactPhone ?? null,
     })
     .select()
     .single()
 
   if (error) {
     if (error.code === '23505') throw new Error('Already joined')
-    throw error
-  }
-
-  // Update participant count if approved
-  if (status === 'approved') {
-    await supabase
-      .from('events')
-      .update({ current_participants: event.current_participants + 1 })
-      .eq('id', eventId)
+    throw new Error(error.message)
   }
 
   return data
@@ -299,12 +296,6 @@ export async function approveParticipant(participantId: string) {
     .select()
     .single()
   if (error) throw error
-
-  // Increment event participant count
-  await supabase
-    .from('events')
-    .update({ current_participants: (eventData?.current_participants ?? 0) + 1 })
-    .eq('id', participant.event_id)
 
   // Send notification
   await createNotification(participant.user_id, 'join_request_approved', {
@@ -359,39 +350,24 @@ export async function checkInParticipant(participantId: string) {
 
 export async function confirmPayment(participantId: string) {
   const supabase = createSupabaseClient()
-  const { data: participant } = await supabase
-    .from('event_participants')
-    .select('*')
-    .eq('id', participantId)
-    .single()
-
-  if (!participant) throw new Error('Participant not found')
-
-  const { data, error } = await supabase
-    .from('event_participants')
-    .update({ status: 'confirmed', payment_status: 'confirmed', updated_at: new Date().toISOString() })
-    .eq('id', participantId)
-    .select()
-    .single()
-  if (error) throw error
-
-  await createNotification(participant.user_id, 'payment_confirmed', {
-    event_id: participant.event_id,
+  const { data, error } = await supabase.rpc('review_payment', {
+    registration_id: participantId, accepted: true,
   })
+  if (error) throw error
+  return data
+}
 
+export async function rejectPayment(participantId: string) {
+  const { data, error } = await createSupabaseClient().rpc('review_payment', {
+    registration_id: participantId, accepted: false,
+  })
+  if (error) throw error
   return data
 }
 
 export async function getEventParticipants(eventId: string): Promise<EventParticipant[]> {
   const supabase = createSupabaseClient()
-  const { data, error } = await supabase
-    .from('event_participants')
-    .select(`
-      *,
-      profile:profiles(id, full_name, username, avatar_url, phone, email)
-    `)
-    .eq('event_id', eventId)
-    .order('created_at', { ascending: false })
+  const { data, error } = await supabase.rpc('get_event_participants', { target_event: eventId })
 
   if (error) throw error
   return data as unknown as EventParticipant[]
@@ -405,10 +381,11 @@ export async function getSimilarEvents(eventId: string, categoryId: number, wila
       *,
       category:event_categories(*),
       wilaya:wilayas(*),
-      images:event_images(*),
-      organizer:profiles!organizer_id(id, full_name, avatar_url, is_verified)
+      images:event_images(*)
     `)
     .eq('status', 'published')
+    .eq('is_public', true)
+    .gte('end_date', new Date().toISOString())
     .eq('category_id', categoryId)
     .neq('id', eventId)
     .limit(limit)
@@ -417,7 +394,8 @@ export async function getSimilarEvents(eventId: string, categoryId: number, wila
 
   const { data, error } = await query
   if (error) throw error
-  return data as unknown as Event[]
+  const profiles = await getPublicProfiles(supabase, data.map(event => event.organizer_id))
+  return data.map(event => ({ ...event, organizer: profiles.get(event.organizer_id) })) as unknown as Event[]
 }
 
 export async function saveEvent(eventId: string, userId: string) {
@@ -434,19 +412,21 @@ export async function saveEvent(eventId: string, userId: string) {
 
 export async function unsaveEvent(eventId: string, userId: string) {
   const supabase = createSupabaseClient()
-  await supabase.from('saved_events').delete().eq('event_id', eventId).eq('user_id', userId)
+  const { error } = await supabase.from('saved_events').delete().eq('event_id', eventId).eq('user_id', userId)
+  if (error) throw error
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await supabase.rpc('decrement_event_saves' as any, { event_id: eventId })
 }
 
 export async function isEventSaved(eventId: string, userId: string): Promise<boolean> {
   const supabase = createSupabaseClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('saved_events')
     .select('id')
     .eq('event_id', eventId)
     .eq('user_id', userId)
-    .single()
+    .maybeSingle()
+  if (error) throw error
   return !!data
 }
 
@@ -510,23 +490,6 @@ export async function submitReview(
     .select()
     .single()
   if (error) throw error
-
-  // Update organizer average rating
-  if (isOrganizerReview) {
-    const { data: reviews } = await supabase
-      .from('reviews')
-      .select('rating')
-      .eq('reviewee_id', revieweeId)
-      .eq('is_organizer_review', true)
-
-    if (reviews) {
-      const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-      await supabase
-        .from('organizer_profiles')
-        .update({ average_rating: avg, total_reviews: reviews.length })
-        .eq('user_id', revieweeId)
-    }
-  }
 
   return data
 }

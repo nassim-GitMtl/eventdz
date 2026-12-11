@@ -8,9 +8,9 @@ import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { EventCard } from '@/components/events/EventCard'
 import { formatDate } from '@/lib/utils'
 import { useLocale } from '@/hooks/useLocale'
-import type { Profile, Event } from '@/types'
+import type { PublicProfile, Event } from '@/types'
 
-interface Props { profile: Profile & { organizer_profile?: { average_rating: number; total_events: number; total_reviews: number }; wilaya?: { name_fr: string } } }
+interface Props { profile: PublicProfile }
 
 export function PublicProfileClient({ profile }: Props) {
   const { locale } = useLocale()
@@ -25,6 +25,7 @@ export function PublicProfileClient({ profile }: Props) {
       .select('*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*)')
       .eq('organizer_id', profile.user_id)
       .eq('status', 'published')
+      .eq('is_public', true)
       .limit(6)
       .then(({ data }) => {
         if (isActive) {

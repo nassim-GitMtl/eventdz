@@ -59,30 +59,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase, fetchProfile])
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    try {
+      if ('serviceWorker' in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        const subscription = await registration?.pushManager.getSubscription()
+        if (subscription) {
+          await supabase.from('push_subscriptions').delete().eq('endpoint',subscription.endpoint)
+          await subscription.unsubscribe()
+        }
+      }
+    } catch { /* Signing out remains available even when the browser push service fails. */ }
+    const { error } = await supabase.auth.signOut()
+    if (error) throw error
   }, [supabase])
 
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (user) {
-        const profile = await fetchProfile(user.id)
-        setState(buildState(user, profile))
-      } else {
-        setState(prev => ({ ...prev, loading: false }))
+    let active = true
+    let version = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const load = async (user: User | null) => {
+      const request = ++version
+      try {
+        const profile = user ? await fetchProfile(user.id) : null
+        if (active && request === version) setState(buildState(user, profile))
+      } catch {
+        if (active && request === version) setState(buildState(null, null))
       }
+    }
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (active && version === 0) void load(user)
+    }).catch(() => { if (active && version === 0) void load(null) })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      // Supabase holds the auth lock while dispatching this callback.
+      // Defer database requests until the callback has returned.
+      version++
+      clearTimeout(timer)
+      timer = setTimeout(() => { if (active) void load(session?.user ?? null) }, 0)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_, session) => {
-      if (session?.user) {
-        const profile = await fetchProfile(session.user.id)
-        setState(buildState(session.user, profile))
-      } else {
-        setState({ user: null, profile: null, loading: false, isAdmin: false, isOrganizer: false, isVerifiedOrganizer: false })
-      }
-    })
-
-    return () => subscription.unsubscribe()
-  }, [])
+    return () => { active = false; clearTimeout(timer); subscription.unsubscribe() }
+  }, [supabase, fetchProfile])
 
   return (
     <AuthContext.Provider value={{ ...state, signOut, refreshProfile }}>

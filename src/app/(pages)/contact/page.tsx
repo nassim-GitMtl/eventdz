@@ -1,86 +1,35 @@
-'use client'
-
-import { useState } from 'react'
-import { Mail, MessageSquare, AlertTriangle } from 'lucide-react'
-import { Input, Textarea, Select } from '@/components/ui/Input'
-import { Button } from '@/components/ui/Button'
-import toast from 'react-hot-toast'
+import Link from 'next/link'
+import { Mail, ShieldCheck, CalendarDays } from 'lucide-react'
+import { serviceCopy, supportEmail } from '@/lib/service-copy'
 
 export default function ContactPage() {
-  const [loading, setLoading] = useState(false)
-  const [sent, setSent] = useState(false)
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!form.name || !form.email || !form.message) {
-      toast.error('Remplissez tous les champs requis')
-      return
-    }
-    setLoading(true)
-    // Simulate sending
-    await new Promise(r => setTimeout(r, 1000))
-    setSent(true)
-    setLoading(false)
-    toast.success('Message envoyé ! Nous répondrons sous 24h.')
-  }
-
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10">
-      <div className="text-center mb-8">
-        <span className="text-4xl">💬</span>
-        <h1 className="text-2xl font-bold text-gray-900 mt-3 mb-2">Contactez-nous</h1>
-        <p className="text-gray-500">Notre équipe vous répond sous 24 heures.</p>
+    <div className="mx-auto max-w-2xl px-4 py-10">
+      <h1 className="font-display text-3xl text-[var(--ink-950)]">Aide et contact</h1>
+      <p className="mt-3 text-sm leading-relaxed text-[var(--ink-700)]">{serviceCopy.support}</p>
+      <div className="mt-8 space-y-4">
+        <section className="surface-card rounded-[24px] p-6">
+          <Mail className="mb-3 h-6 w-6 text-[var(--brand-dark)]" aria-hidden="true" />
+          <h2 className="font-semibold">Contacter l&apos;équipe</h2>
+          {supportEmail ? <>
+            <p className="mt-2 text-sm leading-relaxed">Écrivez-nous depuis votre messagerie. Le lien ci-dessous prépare un email ; il ne l&apos;envoie pas automatiquement.</p>
+            <a href={`mailto:${supportEmail}`} className="mt-3 inline-block break-all font-semibold text-[var(--brand-dark)] underline">{supportEmail}</a>
+          </> : <p className="mt-2 text-sm leading-relaxed text-[var(--ink-700)]">Le contact direct avec l&apos;équipe n&apos;est pas encore configuré. Aucun formulaire de cette page n&apos;envoie de message.</p>}
+        </section>
+        <section className="surface-card rounded-[24px] p-6">
+          <ShieldCheck className="mb-3 h-6 w-6 text-[var(--brand-dark)]" aria-hidden="true" />
+          <h2 className="font-semibold">Demander un accès organisateur</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-700)]">{serviceCopy.organizerAccess}</p>
+          <Link href="/organizer-access" className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Envoyer une demande d&apos;accès</Link>
+        </section>
+        <section className="surface-card rounded-[24px] p-6">
+          <CalendarDays className="mb-3 h-6 w-6 text-[var(--brand-dark)]" aria-hidden="true" />
+          <h2 className="font-semibold">Une question sur un événement ?</h2>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-700)]">Consultez sa fiche et les informations de son organisateur. Pour un contenu suspect, utilisez le bouton de signalement sur la fiche de l&apos;événement.</p>
+          <Link href="/explore" className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Consulter les événements</Link>
+        </section>
+        <p className="text-sm leading-relaxed text-[var(--ink-700)]">En cas d&apos;urgence, contactez les services d&apos;urgence de votre région, pas la plateforme.</p>
       </div>
-
-      <div className="grid sm:grid-cols-3 gap-4 mb-8">
-        {[
-          { icon: <Mail className="w-5 h-5" />, label: 'Email', value: 'support@event-dz.com' },
-          { icon: <MessageSquare className="w-5 h-5" />, label: 'WhatsApp', value: '+213 555 000 000' },
-          { icon: <AlertTriangle className="w-5 h-5" />, label: 'Urgence', value: 'urgence@event-dz.com' },
-        ].map((c, i) => (
-          <div key={i} className="bg-white rounded-xl border border-gray-100 p-4 text-center">
-            <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center text-orange-500 mx-auto mb-2">
-              {c.icon}
-            </div>
-            <p className="text-xs text-gray-500 mb-1">{c.label}</p>
-            <p className="text-sm font-medium text-gray-900">{c.value}</p>
-          </div>
-        ))}
-      </div>
-
-      {sent ? (
-        <div className="bg-green-50 border border-green-200 rounded-2xl p-8 text-center">
-          <span className="text-4xl">✅</span>
-          <h2 className="font-bold text-green-800 mt-3 mb-2">Message envoyé !</h2>
-          <p className="text-green-700 text-sm">Nous vous répondrons dans les 24 heures.</p>
-          <Button className="mt-4" onClick={() => setSent(false)}>Envoyer un autre message</Button>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
-              <Input label="Nom" value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} required />
-              <Input label="Email" type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} required />
-            </div>
-            <Select
-              label="Sujet"
-              value={form.subject}
-              onChange={e => setForm(p => ({ ...p, subject: e.target.value }))}
-              options={[
-                { value: 'support', label: '🛠 Support technique' },
-                { value: 'report', label: '🚨 Signaler un problème' },
-                { value: 'organizer', label: '🎫 Devenir organisateur' },
-                { value: 'partnership', label: '🤝 Partenariat' },
-                { value: 'other', label: '💬 Autre' },
-              ]}
-              placeholder="Choisir un sujet"
-            />
-            <Textarea label="Message" value={form.message} onChange={e => setForm(p => ({ ...p, message: e.target.value }))} placeholder="Décrivez votre demande..." rows={5} required />
-            <Button type="submit" fullWidth loading={loading} size="lg">Envoyer le message</Button>
-          </form>
-        </div>
-      )}
     </div>
   )
 }

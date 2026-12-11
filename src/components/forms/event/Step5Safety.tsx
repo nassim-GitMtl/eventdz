@@ -69,7 +69,7 @@ export function Step5Safety({ formData, update, errors }: Props) {
       <div className="space-y-2">
         {[
           { key: 'is_family_friendly', label: '👨‍👩‍👧 Adapté aux familles', desc: 'Convient aux enfants' },
-          { key: 'is_women_only', label: '👩 Réservé aux femmes', desc: 'Espace sécurisé pour femmes' },
+          { key: 'is_women_only', label: '👩 Réservé aux femmes', desc: 'Participation réservée aux femmes' },
           { key: 'requires_approval', label: '✅ Approbation requise', desc: 'Vous validez chaque demande' },
           { key: 'requires_emergency_contact', label: '📞 Contact d\'urgence requis', desc: 'Recommandé pour les sorties nature' },
         ].map(toggle => (

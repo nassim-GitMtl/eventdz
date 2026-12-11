@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 const LANGUAGES = ['Français', 'Arabe', 'Tamazight', 'Anglais']
 
 export default function SetupProfilePage() {
-  const { user, refreshProfile } = useAuth()
+  const { user, refreshProfile, loading: authLoading } = useAuth()
   const router = useRouter()
   const supabase = createSupabaseClient()
 
@@ -32,8 +32,8 @@ export default function SetupProfilePage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    if (!user) router.push('/login')
-  }, [user])
+    if (!authLoading && !user) router.push('/login')
+  }, [user, authLoading, router])
 
   const update = (key: string, value: unknown) => {
     setFormData(prev => ({ ...prev, [key]: value }))
@@ -73,7 +73,7 @@ export default function SetupProfilePage() {
     setLoading(true)
     try {
       const { data: existing } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('id')
         .eq('username', formData.username)
         .neq('user_id', user.id)
@@ -85,8 +85,6 @@ export default function SetupProfilePage() {
         return
       }
 
-      const role = formData.role_intent === 'organizer' ? 'organizer' : 'user'
-
       const { error } = await supabase
         .from('profiles')
         .update({
@@ -96,29 +94,15 @@ export default function SetupProfilePage() {
           bio: formData.bio || null,
           languages: formData.languages,
           interests: CATEGORIES.filter(c => formData.interests.includes(c.id)).map(c => c.slug),
-          role,
           updated_at: new Date().toISOString(),
         })
         .eq('user_id', user.id)
 
       if (error) throw error
 
-      if (role === 'organizer') {
-        await supabase.from('organizer_profiles').upsert({
-          user_id: user.id,
-          is_verified: false,
-          verification_status: 'pending',
-          average_rating: 0,
-          total_events: 0,
-          total_reviews: 0,
-          plan: 'free',
-          commission_rate: 5,
-        })
-      }
-
       await refreshProfile()
       toast.success('Profil complété ! Bienvenue sur EventDZ 🎉')
-      router.push('/')
+      router.push(formData.role_intent === 'organizer' ? '/organizer-access' : '/')
     } catch (err) {
       toast.error('Une erreur est survenue.')
     } finally {
@@ -211,7 +195,7 @@ export default function SetupProfilePage() {
               <div className="space-y-3">
                 {[
                   { value: 'user', label: 'Participer à des événements', icon: '🎉', desc: 'Je veux rejoindre des sorties et activités' },
-                  { value: 'organizer', label: 'Organiser des événements', icon: '🎫', desc: 'Je veux créer et gérer des événements' },
+                  { value: 'organizer', label: 'Demander un accès organisateur', icon: '🎫', desc: 'Notre équipe vous contactera avant de valider votre accès' },
                 ].map(opt => (
                   <label
                     key={opt.value}

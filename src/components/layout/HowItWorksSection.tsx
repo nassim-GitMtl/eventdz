@@ -1,43 +1,82 @@
 'use client'
 
+import { Search, Ticket, Smile, Share2 } from 'lucide-react'
+
 const steps = [
   {
-    icon: '🔎',
+    number: '01',
+    icon: Search,
     title: 'Découvrez',
-    description: 'Trouvez des événements près de chez vous.',
+    description: 'Consultez les événements publiés et filtrez par activité, wilaya ou date. Les disponibilités dépendent des annonces.',
+    color: 'rgba(216, 109, 56, 0.1)',
+    iconColor: 'var(--brand)',
   },
   {
-    icon: '🎟️',
+    number: '02',
+    icon: Ticket,
     title: 'Réservez',
-    description: 'Réservez votre place en quelques clics.',
+    description: 'Demandez à participer. Selon l’événement, une approbation ou une preuve de paiement peut être nécessaire.',
+    color: 'rgba(27, 123, 115, 0.1)',
+    iconColor: 'var(--accent)',
   },
   {
-    icon: '🕺',
+    number: '03',
+    icon: Smile,
     title: 'Participez',
-    description: 'Profitez pleinement de l’événement.',
+    description: 'Vivez pleinement l\'expérience. Rencontrez, explorez, créez des souvenirs.',
+    color: 'rgba(169, 118, 78, 0.12)',
+    iconColor: '#8a6030',
   },
   {
-    icon: '📲',
-    title: 'Partagez',
-    description: 'Partagez vos moments et inspirez les autres.',
+    number: '04',
+    icon: Share2,
+    title: 'Organisez',
+    description: 'Demandez un accès avec votre téléphone. Après contact et approbation par un administrateur, vous pourrez soumettre des événements à la modération.',
+    color: 'rgba(49, 111, 156, 0.1)',
+    iconColor: '#2e6385',
   },
 ]
 
 export function HowItWorksSection() {
   return (
-    <section className="px-6 pb-10 md:px-10">
-      <div className="rounded-[26px] border border-[rgba(140,108,76,0.12)] bg-white/80 p-6 shadow-[0_12px_30px_rgba(69,49,27,0.05)]">
-        <h2 className="mb-6 text-center font-display text-[2rem] leading-none text-[var(--ink-950)]">Comment ça marche</h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {steps.map((step) => (
-            <div key={step.title} className="text-center">
-              <div className="mx-auto mb-4 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[radial-gradient(circle_at_top,rgba(247,210,176,0.9),rgba(255,247,239,0.95))] text-3xl shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-                {step.icon}
+    <section className="px-4 pb-10 sm:px-6 md:px-10">
+      <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white/70 px-6 py-10 shadow-[var(--shadow-xs)] sm:px-8 sm:py-12">
+
+        <div className="mb-10 text-center">
+          <p className="section-eyebrow mb-3">Simple &amp; rapide</p>
+          <h2 className="section-title">Comment ça marche</h2>
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((step, i) => {
+            const Icon = step.icon
+            return (
+              <div key={step.number} className="relative flex flex-col">
+                {/* Connector line (desktop only) */}
+                {i < steps.length - 1 && (
+                  <div className="absolute left-[calc(100%+0px)] top-[22px] hidden h-px w-full max-w-[2rem] border-t border-dashed border-[var(--line-strong)] lg:block" style={{ left: 'calc(100% + 0.5rem)', width: 'calc(100% - 2.5rem)' }} />
+                )}
+
+                <div
+                  className="mb-4 flex h-11 w-11 items-center justify-center rounded-[var(--radius-lg)]"
+                  style={{ backgroundColor: step.color }}
+                >
+                  <Icon className="h-5 w-5" style={{ color: step.iconColor }} strokeWidth={1.75} />
+                </div>
+
+                <div className="mb-2 flex items-baseline gap-2">
+                  <span className="font-display text-[2.5rem] leading-none text-[var(--line-strong)] select-none">
+                    {step.number}
+                  </span>
+                  <h3 className="text-[0.9375rem] font-semibold text-[var(--ink-950)]">{step.title}</h3>
+                </div>
+
+                <p className="text-[0.8125rem] leading-[1.7] text-[var(--ink-700)]">
+                  {step.description}
+                </p>
               </div>
-              <h3 className="text-sm font-semibold text-[var(--ink-950)]">{step.title}</h3>
-              <p className="mx-auto mt-2 max-w-[13rem] text-xs leading-6 text-[var(--ink-700)]">{step.description}</p>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     </section>

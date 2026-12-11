@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { createSupabaseClient } from '@/lib/supabase'
 import {
   Calendar, MapPin, Users, Share2, Heart, Flag,
   CheckCircle, Clock, ChevronLeft, ExternalLink,
@@ -17,7 +19,12 @@ import { useLocale } from '@/hooks/useLocale'
 import { joinEvent, saveEvent, unsaveEvent, reportEvent, isEventSaved } from '@/services/events'
 import { formatDate, formatPrice, getWhatsAppShareUrl, getFacebookShareUrl } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import { buildEventCalendar } from '@/lib/calendar'
+import { RegistrationActions } from '@/components/events/RegistrationActions'
+import { errorMessage } from '@/lib/error-message'
+import { socialLink } from '@/lib/event-media'
 import type { Event } from '@/types'
+import type { EventParticipant } from '@/types'
 
 interface Props {
   event: Event
@@ -26,10 +33,14 @@ interface Props {
 export function EventDetailClient({ event }: Props) {
   const { user, profile } = useAuth()
   const { t, locale } = useLocale()
+  const router = useRouter()
 
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [joining, setJoining] = useState(false)
-  const [joined, setJoined] = useState(false)
+  const [registration, setRegistration] = useState<EventParticipant | null>(null)
+  const [registrationLoading, setRegistrationLoading] = useState(false)
+  const joined = !!registration && !['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
   const [showJoinModal, setShowJoinModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)
@@ -37,11 +48,33 @@ export function EventDetailClient({ event }: Props) {
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
   useEffect(() => {
-    if (!user) return
-    isEventSaved(event.id, user.id).then(setSaved)
+    setSaved(false)
+    setRegistration(null)
+    if (!user) { setRegistrationLoading(false); return }
+    let active = true
+    const load = async () => {
+      setRegistrationLoading(true)
+      try {
+        const [saved, { data, error }] = await Promise.all([
+          isEventSaved(event.id, user.id),
+          createSupabaseClient().from('event_participants').select('*').eq('event_id', event.id).eq('user_id', user.id).maybeSingle(),
+        ])
+        if (error) throw error
+        if (active) {
+          setSaved(saved)
+          setRegistration(data as unknown as EventParticipant | null)
+        }
+      } catch {
+        if (active) toast.error('Impossible de vérifier votre inscription. Réessayez en rechargeant la page.')
+      } finally {
+        if (active) setRegistrationLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
   }, [event.id, user])
 
-  const images = event.images ?? []
+  const images = [...(event.images ?? [])].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.order_index - b.order_index)
   const coverImage = images.find(i => i.is_cover) ?? images[0]
   const remaining = event.max_participants != null
     ? event.max_participants - event.current_participants
@@ -54,6 +87,8 @@ export function EventDetailClient({ event }: Props) {
 
   const handleSave = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
+    if (saving) return
+    setSaving(true)
     try {
       if (saved) {
         await unsaveEvent(event.id, user.id)
@@ -66,6 +101,8 @@ export function EventDetailClient({ event }: Props) {
       }
     } catch {
       toast.error(t('somethingWentWrong'))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -73,13 +110,13 @@ export function EventDetailClient({ event }: Props) {
     if (!user) { toast.error(t('loginRequired')); return }
     setJoining(true)
     try {
-      await joinEvent(event.id, user.id, {
+      const participation = await joinEvent(event.id, user.id, {
         emergencyContactName: profile?.emergency_contact_name ?? undefined,
         emergencyContactPhone: profile?.emergency_contact_phone ?? undefined,
       })
-      setJoined(true)
+      setRegistration(participation as unknown as EventParticipant)
       setShowJoinModal(false)
-      toast.success(event.requires_approval ? t('requestSent') : '🎉 ' + t('join') + ' !')
+      toast.success(participation.status === 'waitlisted' ? 'Ajouté à la liste d’attente' : participation.status === 'pending' ? t('requestSent') : 'Inscription enregistrée !')
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('somethingWentWrong')
       if (msg === 'Already joined') toast.error('Vous avez déjà rejoint cet événement')
@@ -101,14 +138,30 @@ export function EventDetailClient({ event }: Props) {
     }
   }
 
-  const handleShare = (platform: string) => {
+  const handleShare = async (platform: string) => {
     const currentUrl = window.location.href
-    if (platform === 'whatsapp') window.open(getWhatsAppShareUrl(event, currentUrl.split('/events')[0]))
-    if (platform === 'facebook') window.open(getFacebookShareUrl(currentUrl))
-    if (platform === 'copy') {
-      navigator.clipboard.writeText(currentUrl)
-      toast.success('Lien copié !')
-    }
+    try {
+      if (platform === 'whatsapp') window.open(getWhatsAppShareUrl(event, window.location.origin), '_blank', 'noopener,noreferrer')
+      if (platform === 'facebook') window.open(getFacebookShareUrl(currentUrl), '_blank', 'noopener,noreferrer')
+      if (platform === 'copy') {
+        await navigator.clipboard.writeText(currentUrl)
+        toast.success('Lien copié !')
+      }
+    } catch { toast.error('Impossible de partager le lien. Copiez l’adresse depuis votre navigateur.') }
+  }
+
+  const downloadCalendar = () => {
+    try {
+      const content = buildEventCalendar(event, window.location.origin)
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `eventdz-${event.id}.ics`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (error) { toast.error(errorMessage(error)) }
   }
 
   return (
@@ -123,9 +176,9 @@ export function EventDetailClient({ event }: Props) {
         Retour aux événements
       </Link>
 
-      <div className="overflow-hidden rounded-[32px] border border-[rgba(140,108,76,0.14)] bg-[rgba(255,252,247,0.96)] shadow-[0_28px_64px_rgba(69,49,27,0.1)]">
+      <div className="app-frame">
         {/* Hero image */}
-        <div className="relative h-[18rem] overflow-hidden bg-gradient-to-br from-[rgba(243,226,205,0.9)] via-[rgba(241,232,218,0.95)] to-[rgba(225,244,240,0.7)] sm:h-[28rem]">
+        <div className={`relative overflow-hidden bg-[var(--bg-muted)] ${coverImage ? 'h-64 sm:h-96' : 'h-48 sm:h-56'}`}>
           {coverImage ? (
             <Image
               src={images[currentImageIndex]?.url ?? coverImage.url}
@@ -137,15 +190,10 @@ export function EventDetailClient({ event }: Props) {
             />
           ) : (
             <>
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.82),transparent_38%),radial-gradient(circle_at_bottom_right,rgba(216,109,56,0.18),transparent_30%)]" />
-              <div className="absolute -left-12 top-10 h-40 w-40 rounded-full bg-white/45 blur-3xl" />
-              <div className="absolute bottom-0 right-0 h-48 w-48 rounded-full bg-[rgba(216,109,56,0.24)] blur-3xl" />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-white/45 bg-white/55 text-5xl shadow-[0_20px_50px_rgba(94,63,36,0.12)] backdrop-blur-md">
-                  {event.category?.icon ?? '🎉'}
-                </div>
+                <Calendar className="h-10 w-10 text-[var(--ink-500)]" strokeWidth={1} />
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[rgba(84,58,31,0.52)]">
+                  <p className="text-sm font-semibold text-[var(--ink-700)]">
                     {categoryLabel ?? 'EventDZ'}
                   </p>
                   <p className="mx-auto max-w-md text-sm leading-relaxed text-[rgba(46,37,24,0.74)]">
@@ -155,7 +203,7 @@ export function EventDetailClient({ event }: Props) {
               </div>
             </>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+          {coverImage && <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />}
 
           {/* Dot indicators */}
           {images.length > 1 && (
@@ -179,6 +227,9 @@ export function EventDetailClient({ event }: Props) {
           <div className="absolute top-4 right-4 flex gap-2">
             <button
               onClick={handleSave}
+              disabled={saving || registrationLoading}
+              aria-label={saved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              aria-pressed={saved}
               className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/30 backdrop-blur-sm transition-colors hover:bg-black/50"
             >
               <Heart className={`w-4 h-4 ${saved ? 'fill-red-400 text-red-400' : 'text-white/80'}`} />
@@ -196,6 +247,15 @@ export function EventDetailClient({ event }: Props) {
         <div className="px-5 py-6 md:px-8 grid md:grid-cols-3 gap-6">
           {/* Left: event info */}
           <div className="md:col-span-2 space-y-6">
+            {(event.social_links ?? []).some(link => socialLink(link)) && (
+              <section aria-label="Réseaux sociaux" className="flex flex-wrap items-center gap-2">
+                <span className="mr-1 text-sm text-[var(--ink-500)]">Réseaux sociaux</span>
+                {(event.social_links ?? []).map(link => {
+                  const safe = socialLink(link)
+                  return safe ? <a key={safe.url} href={safe.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-3 py-2 text-sm hover:bg-[var(--paper)]">{safe.label}<ExternalLink className="h-3.5 w-3.5" aria-label="Nouvel onglet" /></a> : null
+                })}
+              </section>
+            )}
             {/* Title */}
             <div>
               <div className="flex items-start justify-between gap-3 mb-3">
@@ -364,7 +424,7 @@ export function EventDetailClient({ event }: Props) {
 
           {/* Right: join card */}
           <div className="md:col-span-1">
-            <div className="sticky top-24 rounded-[28px] border border-[rgba(140,108,76,0.14)] bg-[rgba(255,248,241,0.94)] p-5 shadow-[0_22px_44px_rgba(83,57,31,0.1)] backdrop-blur-md space-y-4">
+            <div className="sticky top-24 rounded-2xl border border-[var(--line)] bg-white p-5 space-y-4">
               {/* Price */}
               <div className="text-center py-3 border-b border-[var(--line)]">
                 {event.pricing_type === 'free' ? (
@@ -424,6 +484,9 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {/* Restrictions */}
+              <Button variant="outline" fullWidth onClick={downloadCalendar}>
+                <Calendar className="h-4 w-4" aria-hidden="true" /> {t('addToCalendar')}
+              </Button>
               <div className="space-y-1.5">
                 {event.is_women_only && (
                   <p className="text-xs text-[#b84e73] flex items-center gap-1.5">👩 Réservé aux femmes</p>
@@ -446,9 +509,14 @@ export function EventDetailClient({ event }: Props) {
                     <div className="text-center py-3">
                       <CheckCircle className="w-9 h-9 text-[var(--accent)] mx-auto mb-2" />
                       <p className="text-sm font-semibold text-[var(--accent)]">
-                        {event.requires_approval ? t('requestSent') : 'Inscrit !'}
+                        {registration?.status === 'waitlisted' ? 'Sur liste d’attente' : registration?.status === 'pending' ? t('requestSent') : 'Inscrit !'}
                       </p>
+                      {event.pricing_type !== 'free' && registration && ['approved', 'payment_pending'].includes(registration.status) && (
+                        <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
+                      )}
                     </div>
+                  ) : registration && ['cancelled','rejected','refunded','no_show'].includes(registration.status) ? (
+                    <p className="text-sm text-[var(--ink-700)]">Cette inscription est clôturée. Contactez l’organisateur pour une nouvelle demande.</p>
                   ) : isFull && !event.waitlist_enabled ? (
                     <div className="text-center">
                       <Badge variant="danger" size="md">{t('eventFull')}</Badge>
@@ -457,7 +525,9 @@ export function EventDetailClient({ event }: Props) {
                     <Button
                       fullWidth
                       size="lg"
-                      onClick={() => user ? setShowJoinModal(true) : toast.error(t('loginRequired'))}
+                      disabled={registrationLoading}
+                      loading={registrationLoading}
+                      onClick={() => user ? setShowJoinModal(true) : router.push(`/login?redirectTo=${encodeURIComponent(`/events/${event.id}`)}`)}
                     >
                       {isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')}
                     </Button>
@@ -469,6 +539,7 @@ export function EventDetailClient({ event }: Props) {
                   <Button variant="secondary" fullWidth>Gérer mon événement</Button>
                 </Link>
               )}
+              {!isOwner && registration && <RegistrationActions event={event} registration={registration} onCancel={row => { setRegistration(row); router.refresh() }} />}
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { forwardRef, useId, InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/utils'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -10,46 +10,51 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const baseInput = [
-  'w-full rounded-[18px]',
-  'border border-[var(--line)]',
-  'bg-white/90 px-4 py-3 text-sm',
+  'w-full rounded-[var(--radius-xl)]',
+  'border border-[var(--line-strong)]',
+  'bg-white px-4 py-3 text-[0.875rem]',
   'text-[var(--ink-950)] placeholder:text-[var(--ink-500)]',
-  'focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 focus:border-[var(--brand)]',
+  'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
   'disabled:bg-[var(--bg-muted)] disabled:text-[var(--ink-500)] disabled:cursor-not-allowed',
-  'transition-all duration-200',
+  'transition-colors duration-150',
 ].join(' ')
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, leftIcon, rightIcon, ...props }, ref) => {
+    const generatedId = useId()
+    const id = props.id ?? generatedId
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label className="text-sm font-semibold text-[var(--ink-800)]">
+          <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
             {label}
             {props.required && <span className="text-[#bf442d] ml-1">*</span>}
           </label>
         )}
         <div className="relative">
           {leftIcon && (
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--ink-500)]">{leftIcon}</div>
+            <div className="absolute start-4 top-1/2 -translate-y-1/2 text-[var(--ink-500)]">{leftIcon}</div>
           )}
           <input
+            id={id}
+            aria-invalid={!!error}
+            aria-describedby={error || hint ? `${id}-description` : undefined}
             ref={ref}
             className={cn(
               baseInput,
               error && 'border-[#bf442d] focus:ring-[#bf442d]/30 focus:border-[#bf442d]',
-              leftIcon && 'pl-11',
-              rightIcon && 'pr-11',
+              leftIcon && 'ps-11',
+              rightIcon && 'pe-11',
               className
             )}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--ink-500)]">{rightIcon}</div>
+            <div className="absolute end-4 top-1/2 -translate-y-1/2 text-[var(--ink-500)]">{rightIcon}</div>
           )}
         </div>
-        {error && <p className="text-xs font-medium text-[#bf442d]">{error}</p>}
-        {hint && !error && <p className="text-xs text-[var(--ink-700)]">{hint}</p>}
+        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+        {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
       </div>
     )
   }
@@ -64,29 +69,34 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, label, error, hint, ...props }, ref) => {
+    const generatedId = useId()
+    const id = props.id ?? generatedId
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label className="text-sm font-semibold text-[var(--ink-800)]">
+          <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
             {label}
             {props.required && <span className="text-[#bf442d] ml-1">*</span>}
           </label>
         )}
         <textarea
+          id={id}
+          aria-invalid={!!error}
+          aria-describedby={error || hint ? `${id}-description` : undefined}
           ref={ref}
           className={cn(
-            'w-full rounded-[18px] border border-[var(--line)] bg-white/90 px-4 py-3 text-sm',
+            'w-full rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white px-4 py-3 text-[0.875rem]',
             'text-[var(--ink-950)] placeholder:text-[var(--ink-500)] resize-y min-h-[100px]',
-            'focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 focus:border-[var(--brand)]',
+            'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
             'disabled:bg-[var(--bg-muted)] disabled:text-[var(--ink-500)] disabled:cursor-not-allowed',
             'transition-all duration-200',
-            error && 'border-[#bf442d] focus:ring-[#bf442d]/30 focus:border-[#bf442d]',
+            error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
             className
           )}
           {...props}
         />
-        {error && <p className="text-xs font-medium text-[#bf442d]">{error}</p>}
-        {hint && !error && <p className="text-xs text-[var(--ink-700)]">{hint}</p>}
+        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+        {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
       </div>
     )
   }
@@ -102,22 +112,27 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 }
 
 export function Select({ label, error, hint, options, placeholder, className, ...props }: SelectProps) {
+  const generatedId = useId()
+  const id = props.id ?? generatedId
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label className="text-sm font-semibold text-[var(--ink-800)]">
+        <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
           {label}
           {props.required && <span className="text-[#bf442d] ml-1">*</span>}
         </label>
       )}
       <select
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error || hint ? `${id}-description` : undefined}
         className={cn(
-          'w-full rounded-[18px] border border-[var(--line)] bg-white/90 px-4 py-3 text-sm',
+          'w-full rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white px-4 py-3 text-[0.875rem]',
           'text-[var(--ink-950)]',
-          'focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/40 focus:border-[var(--brand)]',
+          'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
           'disabled:bg-[var(--bg-muted)] disabled:cursor-not-allowed',
           'transition-all duration-200',
-          error && 'border-[#bf442d] focus:ring-[#bf442d]/30 focus:border-[#bf442d]',
+          error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
           className
         )}
         {...props}
@@ -127,8 +142,8 @@ export function Select({ label, error, hint, options, placeholder, className, ..
           <option key={opt.value} value={opt.value}>{opt.label}</option>
         ))}
       </select>
-      {error && <p className="text-xs font-medium text-[#bf442d]">{error}</p>}
-      {hint && !error && <p className="text-xs text-[var(--ink-700)]">{hint}</p>}
+      {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+      {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
     </div>
   )
 }

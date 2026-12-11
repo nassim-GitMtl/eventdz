@@ -38,13 +38,13 @@ export async function requireAuth() {
 
 export async function requireAdmin() {
   const profile = await getProfile()
-  if (!profile || profile.role !== 'admin') redirect('/')
+  if (!profile || profile.is_banned || profile.role !== 'admin') redirect('/')
   return profile
 }
 
 export async function requireOrganizer() {
   const profile = await getProfile()
-  if (!profile || !['organizer', 'verified_organizer', 'admin'].includes(profile.role)) {
+  if (!profile || profile.is_banned || !['organizer', 'verified_organizer', 'admin'].includes(profile.role)) {
     redirect('/')
   }
   return profile

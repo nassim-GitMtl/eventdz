@@ -1,54 +1,87 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { getEvents, getFeaturedEvents } from '@/services/events'
 import type { Event, FilterState } from '@/types'
 
 export function useEvents(filters?: Partial<FilterState>, limit = 20) {
-  const [events, setEvents] = useState<Event[]>([])
+  const { view, ...queryFilters } = filters ?? {}
+  void view
+  const queryKey = JSON.stringify(queryFilters)
+  const requestId = useRef(0)
+  const [revision, setRevision] = useState(0)
+  const [result, setResult] = useState({ key: '', events: [] as Event[], hasMore: false })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [hasMore, setHasMore] = useState(true)
-  const [offset, setOffset] = useState(0)
+  useEffect(() => {
+    const id = ++requestId.current
+    const load = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const events = await getEvents(JSON.parse(queryKey), limit, 0)
+        if (requestId.current === id) setResult({ key: queryKey, events, hasMore: events.length === limit })
+      } catch {
+        if (requestId.current === id) setError('Impossible de charger les événements. Réessayez.')
+      } finally {
+        if (requestId.current === id) setLoading(false)
+      }
+    }
+    void load()
+    return () => { requestId.current++ }
+  }, [queryKey, limit, revision])
 
-  const fetch = useCallback(async (reset = false) => {
+  const loadMore = async () => {
+    if (loading || !result.hasMore || result.key !== queryKey) return
+    const id = ++requestId.current
     setLoading(true)
     setError(null)
     try {
-      const off = reset ? 0 : offset
-      const data = await getEvents(filters, limit, off)
-      if (reset) {
-        setEvents(data)
-        setOffset(limit)
-      } else {
-        setEvents(prev => [...prev, ...data])
-        setOffset(prev => prev + limit)
+      const events = await getEvents(JSON.parse(queryKey), limit, result.events.length)
+      if (requestId.current === id) {
+        setResult(previous => ({
+          key: queryKey,
+          events: [...previous.events, ...events.filter(event => !previous.events.some(item => item.id === event.id))],
+          hasMore: events.length === limit,
+        }))
       }
-      setHasMore(data.length === limit)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load events')
+    } catch {
+      if (requestId.current === id) setError('Impossible de charger les événements. Réessayez.')
     } finally {
-      setLoading(false)
+      if (requestId.current === id) setLoading(false)
     }
-  }, [filters, limit, offset])
+  }
 
-  useEffect(() => {
-    fetch(true)
-  }, [JSON.stringify(filters)])
-
-  return { events, loading, error, hasMore, loadMore: () => fetch(false), refresh: () => fetch(true) }
+  return {
+    events: result.key === queryKey ? result.events : [], loading, error,
+    hasMore: result.key === queryKey && result.hasMore,
+    loadMore, refresh: () => setRevision(value => value + 1),
+  }
 }
 
 export function useFeaturedEvents(limit = 6) {
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
-    getFeaturedEvents(limit)
-      .then(setEvents)
-      .catch((err) => console.error('getFeaturedEvents error:', err?.message ?? err))
-      .finally(() => setLoading(false))
-  }, [limit])
+    let active = true
+    const load = async () => {
+      setLoading(true)
+      setError(false)
+      try {
+        const events = await getFeaturedEvents(limit)
+        if (active) setEvents(events)
+      } catch {
+        if (active) setError(true)
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [limit, revision])
 
-  return { events, loading }
+  return { events, loading, error, refresh: () => setRevision(value => value + 1) }
 }

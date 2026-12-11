@@ -12,8 +12,8 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function EventCardSkeleton() {
   return (
-    <div className="surface-card overflow-hidden rounded-[30px]">
-      <Skeleton className="h-60 w-full rounded-none" />
+    <div className="surface-card overflow-hidden rounded-[var(--radius-2xl)]">
+      <Skeleton className="h-52 w-full rounded-none" />
       <div className="p-5 space-y-3">
         <Skeleton className="h-4 w-3/4 rounded-full" />
         <Skeleton className="h-3 w-1/2 rounded-full" />

@@ -1,9 +1,42 @@
 // Supabase database types
 // Replace with auto-generated: npx supabase gen types typescript --project-id YOUR_PROJECT_ID > src/types/database.ts
 
+export type OrganizerAccessRequest = {
+  id: string
+  user_id: string
+  full_name: string
+  phone: string
+  message: string
+  status: 'pending' | 'approved' | 'rejected'
+  created_at: string
+  updated_at: string
+  reviewed_at: string | null
+  reviewed_by: string | null
+  contacted_at: string | null
+  review_note: string | null
+}
+
+export type NotificationPreferences = { user_id: string; messages: boolean; reminders: boolean; announcements: boolean; push_enabled: boolean }
+export type RefundRequest = { id: string; participant_id: string; event_id: string; user_id: string; status: 'pending' | 'resolved'; resolution_note: string | null; created_at: string; resolved_at: string | null }
+export type RuntimeError = { id: string; reporter: string | null; error_code: string; page: string; bucket: string; occurrences: number; first_seen: string; last_seen: string }
+export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth_key: string; created_at: string }
+export type PushJob = { id: string; notification_id: string; user_id: string; attempts: number; locked_at: string | null; completed_at: string | null; created_at: string }
+type FeatureTable<Row> = { Row: Row; Insert: never; Update: Partial<Row>; Relationships: [] }
+
 export type Database = {
   public: {
     Tables: {
+      notification_preferences: FeatureTable<NotificationPreferences>
+      refund_requests: FeatureTable<RefundRequest>
+      runtime_errors: FeatureTable<RuntimeError>
+      push_subscriptions: FeatureTable<PushSubscriptionRow>
+      push_jobs: FeatureTable<PushJob>
+      organizer_access_requests: {
+        Row: OrganizerAccessRequest
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       profiles: {
         Row: {
           id: string
@@ -214,6 +247,8 @@ export type Database = {
       }
       events: {
         Row: {
+          social_links: string[]
+          is_public: boolean
           id: string
           organizer_id: string
           category_id: number
@@ -265,6 +300,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          is_public?: boolean
           id?: string
           organizer_id: string
           category_id: number
@@ -272,6 +308,7 @@ export type Database = {
           slug?: string
           description: string
           short_description?: string | null
+          social_links?: string[]
           language?: string
           status?: string
           is_featured?: boolean
@@ -316,12 +353,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          is_public?: boolean
           id?: string
           organizer_id?: string
           category_id?: number
           title?: string
           slug?: string
           description?: string
+          social_links?: string[]
           short_description?: string | null
           language?: string
           status?: string
@@ -372,7 +411,6 @@ export type Database = {
           id: string
           event_id: string
           url: string
-          storage_path: string
           is_cover: boolean
           order_index: number
           created_at: string
@@ -381,7 +419,6 @@ export type Database = {
           id?: string
           event_id: string
           url: string
-          storage_path: string
           is_cover?: boolean
           order_index?: number
           created_at?: string
@@ -390,7 +427,6 @@ export type Database = {
           id?: string
           event_id?: string
           url?: string
-          storage_path?: string
           is_cover?: boolean
           order_index?: number
         }
@@ -408,7 +444,7 @@ export type Database = {
         Row: {
           id: string
           event_id: string
-          time: string
+          start_time: string
           title: string
           description: string | null
           order_index: number
@@ -416,7 +452,7 @@ export type Database = {
         Insert: {
           id?: string
           event_id: string
-          time: string
+          start_time: string
           title: string
           description?: string | null
           order_index?: number
@@ -424,7 +460,7 @@ export type Database = {
         Update: {
           id?: string
           event_id?: string
-          time?: string
+          start_time?: string
           title?: string
           description?: string | null
           order_index?: number
@@ -441,6 +477,10 @@ export type Database = {
       }
       event_participants: {
         Row: {
+          ticket_token: string
+          amount_paid: number | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
           id: string
           event_id: string
           user_id: string
@@ -453,6 +493,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
           id?: string
           event_id: string
           user_id: string
@@ -465,6 +507,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
           id?: string
           event_id?: string
           user_id?: string
@@ -480,6 +524,7 @@ export type Database = {
       payments: {
         Row: {
           id: string
+          user_id: string
           event_id: string
           participant_id: string
           amount: number
@@ -495,6 +540,7 @@ export type Database = {
         }
         Insert: {
           id?: string
+          user_id: string
           event_id: string
           participant_id: string
           amount: number
@@ -510,6 +556,7 @@ export type Database = {
         }
         Update: {
           id?: string
+          user_id?: string
           event_id?: string
           participant_id?: string
           amount?: number
@@ -528,31 +575,34 @@ export type Database = {
         Row: {
           id: string
           payment_id: string
-          url: string
-          storage_path: string
+          user_id: string
+          file_url: string
           notes: string | null
           reviewed_by: string | null
           reviewed_at: string | null
+          status: string
           created_at: string
         }
         Insert: {
           id?: string
           payment_id: string
-          url: string
-          storage_path: string
+          user_id: string
+          file_url: string
           notes?: string | null
           reviewed_by?: string | null
           reviewed_at?: string | null
+          status?: string
           created_at?: string
         }
         Update: {
           id?: string
           payment_id?: string
-          url?: string
-          storage_path?: string
+          user_id?: string
+          file_url?: string
           notes?: string | null
           reviewed_by?: string | null
           reviewed_at?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -584,6 +634,7 @@ export type Database = {
           id: string
           chat_id: string
           user_id: string
+          is_muted: boolean
           joined_at: string
           last_read_at: string | null
         }
@@ -591,14 +642,12 @@ export type Database = {
           id?: string
           chat_id: string
           user_id: string
+          is_muted?: boolean
           joined_at?: string
           last_read_at?: string | null
         }
         Update: {
-          id?: string
-          chat_id?: string
-          user_id?: string
-          joined_at?: string
+          is_muted?: boolean
           last_read_at?: string | null
         }
         Relationships: []
@@ -918,8 +967,59 @@ export type Database = {
         Relationships: []
       }
     }
-    Views: Record<string, never>
+    Views: {
+      public_profiles: {
+        Row: Pick<Database['public']['Tables']['profiles']['Row'],
+          'id' | 'user_id' | 'full_name' | 'username' | 'avatar_url' | 'bio' | 'wilaya_id' |
+          'languages' | 'interests' | 'role' | 'is_verified' | 'created_at'>
+        Relationships: []
+      }
+      public_organizer_profiles: {
+        Row: {
+          user_id: string
+          organization_name: string | null
+          description: string | null
+          website: string | null
+          facebook: string | null
+          instagram: string | null
+          is_verified: boolean
+          average_rating: number
+          total_events: number
+          total_reviews: number
+          badge_text: string | null
+        }
+        Relationships: []
+      }
+    }
     Functions: {
+      save_notification_preferences: { Args: { messages_enabled: boolean; reminders_enabled: boolean; announcements_enabled: boolean; enable_push: boolean }; Returns: undefined }
+      cancel_registration: { Args: { registration_id: string; request_refund?: boolean }; Returns: Database['public']['Tables']['event_participants']['Row'] }
+      resolve_refund_request: { Args: { target_request: string; resolution: string }; Returns: undefined }
+      check_in_ticket: { Args: { target_event: string; token: string }; Returns: { participant_id: string; full_name: string; already_checked_in: boolean; checked_in_at: string } }
+      register_push_subscription: { Args: { push_endpoint: string; public_key: string; auth_secret: string }; Returns: undefined }
+      claim_push_jobs: { Args: Record<PropertyKey, never>; Returns: PushJob[] }
+      queue_event_reminders: { Args: Record<PropertyKey, never>; Returns: number }
+      record_runtime_error: { Args: { code: string; page_path: string }; Returns: undefined }
+      request_organizer_access: {
+        Args: { contact_phone: string; request_message: string }
+        Returns: OrganizerAccessRequest
+      }
+      review_organizer_access: {
+        Args: { request_id: string; approve: boolean; contacted: boolean; note?: string }
+        Returns: undefined
+      }
+      get_event_participants: {
+        Args: { target_event: string }
+        Returns: unknown
+      }
+      submit_payment_proof: {
+        Args: { participant_id: string; object_path: string; proof_notes?: string }
+        Returns: string
+      }
+      review_payment: {
+        Args: { registration_id: string; accepted: boolean }
+        Returns: Database['public']['Tables']['event_participants']['Row']
+      }
       is_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

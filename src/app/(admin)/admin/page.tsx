@@ -17,13 +17,15 @@ import { Badge } from '@/components/ui/Badge'
 import { Input } from '@/components/ui/Input'
 import { Modal, ConfirmModal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
+import { OrganizerAccessRequests } from '@/components/admin/OrganizerAccessRequests'
+import { RuntimeErrors } from '@/components/admin/RuntimeErrors'
 import { getEventStatusColor, formatDate, formatPrice } from '@/lib/utils'
 import { WILAYAS, MAJOR_CITIES } from '@/data/wilayas'
 import { featureEvent, verifyOrganizer, createNotification } from '@/services/events'
 import toast from 'react-hot-toast'
 import type { Event, Profile, Report, AdminAction, UserRole } from '@/types'
 
-type Tab = 'overview' | 'events' | 'users' | 'reports' | 'organizers' | 'logs' | 'settings'
+type Tab = 'overview' | 'events' | 'users' | 'reports' | 'organizers' | 'logs' | 'settings' | 'monitoring'
 type EventFilter = 'all' | 'pending_approval' | 'published' | 'archived' | 'draft'
 
 const ROLES: { value: UserRole; label: string; color: string }[] = [
@@ -79,8 +81,11 @@ export default function AdminPage() {
     if (authLoading) return
     if (!user) { router.push('/login'); return }
     if (!isAdmin) { router.push('/'); return }
+    const requested = new URLSearchParams(window.location.search).get('tab')
+    const initial: Tab = requested === 'events' || requested === 'organizers' || requested === 'monitoring' ? requested : 'overview'
+    setActiveTab(initial)
     fetchStats()
-    fetchTabData('overview')
+    fetchTabData(initial)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isAdmin, authLoading])
 
@@ -170,7 +175,7 @@ export default function AdminPage() {
   // ── Event actions ─────────────────────────────────────────────
   const handleApproveEvent = async (ev: Event) => {
     try {
-      await supabase.from('events').update({ status: 'published' }).eq('id', ev.id)
+      await supabase.from('events').update({ status: 'published' }).eq('id', ev.id).select('id').single().throwOnError()
       await logAction('approve_event', 'event', ev.id)
       await createNotification(ev.organizer_id, 'event_approved', { event_id: ev.id, event_title: ev.title })
       toast.success('Événement publié')
@@ -180,7 +185,7 @@ export default function AdminPage() {
 
   const handleRejectEvent = async (ev: Event, reason?: string) => {
     try {
-      await supabase.from('events').update({ status: 'archived', rejection_reason: reason ?? null }).eq('id', ev.id)
+      await supabase.from('events').update({ status: 'archived', rejection_reason: reason ?? null }).eq('id', ev.id).select('id').single().throwOnError()
       await logAction('reject_event', 'event', ev.id, { reason })
       toast.success('Événement rejeté')
       fetchTabData('events'); fetchStats()
@@ -189,7 +194,7 @@ export default function AdminPage() {
 
   const handleCancelEvent = async (ev: Event) => {
     try {
-      await supabase.from('events').update({ status: 'cancelled' }).eq('id', ev.id)
+      await supabase.from('events').update({ status: 'cancelled' }).eq('id', ev.id).select('id').single().throwOnError()
       await logAction('cancel_event', 'event', ev.id)
       toast.success('Événement annulé')
       fetchTabData('events')
@@ -208,7 +213,7 @@ export default function AdminPage() {
   // ── User actions ──────────────────────────────────────────────
   const handleChangeRole = async (u: Profile, role: UserRole) => {
     try {
-      await supabase.from('profiles').update({ role }).eq('user_id', u.user_id)
+      await supabase.from('profiles').update({ role }).eq('user_id', u.user_id).select('user_id').single().throwOnError()
       await logAction('change_role', 'user', u.user_id, { from: u.role, to: role })
       toast.success(`Rôle mis à jour → ${role}`)
       setSelectedUser(prev => prev ? { ...prev, role } : prev)
@@ -218,7 +223,7 @@ export default function AdminPage() {
 
   const handleBanUser = async (u: Profile) => {
     try {
-      await supabase.from('profiles').update({ is_banned: true }).eq('user_id', u.user_id)
+      await supabase.from('profiles').update({ is_banned: true }).eq('user_id', u.user_id).select('user_id').single().throwOnError()
       await logAction('ban_user', 'user', u.user_id)
       await createNotification(u.user_id, 'admin_warning', { reason: 'Compte suspendu par un administrateur.' })
       toast.success('Utilisateur banni')
@@ -229,7 +234,7 @@ export default function AdminPage() {
 
   const handleUnbanUser = async (u: Profile) => {
     try {
-      await supabase.from('profiles').update({ is_banned: false }).eq('user_id', u.user_id)
+      await supabase.from('profiles').update({ is_banned: false }).eq('user_id', u.user_id).select('user_id').single().throwOnError()
       await logAction('unban_user', 'user', u.user_id)
       toast.success('Utilisateur débanni')
       setSelectedUser(prev => prev ? { ...prev, is_banned: false } : prev)
@@ -260,8 +265,8 @@ export default function AdminPage() {
   const handleRejectOrg = async () => {
     if (!rejectOrgOpen) return
     try {
-      await supabase.from('organizer_profiles').update({ verification_status: 'rejected' }).eq('user_id', rejectOrgOpen.user_id)
-      await supabase.from('profiles').update({ role: 'user' }).eq('user_id', rejectOrgOpen.user_id)
+      await supabase.from('organizer_profiles').update({ verification_status: 'rejected' }).eq('user_id', rejectOrgOpen.user_id).select('user_id').single().throwOnError()
+      await supabase.from('profiles').update({ role: 'user' }).eq('user_id', rejectOrgOpen.user_id).select('user_id').single().throwOnError()
       await createNotification(rejectOrgOpen.user_id, 'join_request_rejected', { reason: rejectReason })
       await logAction('reject_organizer', 'organizer', rejectOrgOpen.user_id, { reason: rejectReason })
       toast.success('Demande refusée')
@@ -273,7 +278,7 @@ export default function AdminPage() {
   // ── Reports ───────────────────────────────────────────────────
   const handleDismissReport = async (reportId: string) => {
     try {
-      await supabase.from('reports').update({ status: 'dismissed', reviewed_by: user!.id }).eq('id', reportId)
+      await supabase.from('reports').update({ status: 'dismissed', reviewed_by: user!.id }).eq('id', reportId).select('id').single().throwOnError()
       toast.success('Signalement classé')
       fetchTabData('reports'); fetchStats()
     } catch { toast.error('Erreur') }
@@ -281,7 +286,7 @@ export default function AdminPage() {
 
   const handleResolveReport = async (reportId: string) => {
     try {
-      await supabase.from('reports').update({ status: 'resolved', reviewed_by: user!.id }).eq('id', reportId)
+      await supabase.from('reports').update({ status: 'resolved', reviewed_by: user!.id }).eq('id', reportId).select('id').single().throwOnError()
       toast.success('Signalement résolu')
       fetchTabData('reports'); fetchStats()
     } catch { toast.error('Erreur') }
@@ -309,7 +314,7 @@ export default function AdminPage() {
   // ── Settings update ───────────────────────────────────────────
   const handleUpdateSetting = async (key: string, value: string) => {
     try {
-      await supabase.from('platform_settings').update({ value }).eq('key', key)
+      await supabase.from('platform_settings').update({ value }).eq('key', key).select('key').single().throwOnError()
       toast.success('Paramètre mis à jour')
       fetchTabData('settings')
     } catch { toast.error('Erreur') }
@@ -337,6 +342,7 @@ export default function AdminPage() {
     { key: 'organizers',  label: 'Organisateurs',   icon: <Shield className="w-4 h-4" />, badge: pendingOrgs.length || undefined },
     { key: 'logs',        label: 'Activité',         icon: <Activity className="w-4 h-4" /> },
     { key: 'settings',    label: 'Paramètres',       icon: <Settings className="w-4 h-4" /> },
+    { key: 'monitoring', label: 'Suivi technique', icon: <Activity className="w-4 h-4" /> },
   ]
 
   const statCards = [
@@ -370,6 +376,7 @@ export default function AdminPage() {
       </div>
 
       {/* ── Stats ──────────────────────────────────────────────── */}
+      {activeTab === 'monitoring' && <RuntimeErrors />}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
         {statCards.map((s, i) => (
           <div key={i} className="surface-card rounded-[22px] p-4">
@@ -715,6 +722,7 @@ export default function AdminPage() {
       ══════════════════════════════════════════════════════════ */}
       {activeTab === 'organizers' && (
         <div className="space-y-6">
+          <OrganizerAccessRequests />
           {/* Pending verification */}
           <div>
             <h3 className="font-display text-[1.2rem] text-[var(--ink-950)] mb-3">

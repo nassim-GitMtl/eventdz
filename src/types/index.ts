@@ -54,6 +54,17 @@ export interface OrganizerProfile {
   updated_at: string
 }
 
+export type PublicOrganizerProfile = Pick<OrganizerProfile,
+  'user_id' | 'organization_name' | 'description' | 'website' | 'facebook' | 'instagram' |
+  'is_verified' | 'average_rating' | 'total_events' | 'total_reviews' | 'badge_text'>
+
+export type PublicProfile = Pick<Profile,
+  'id' | 'user_id' | 'full_name' | 'username' | 'avatar_url' | 'bio' | 'wilaya_id' |
+  'languages' | 'interests' | 'role' | 'is_verified' | 'created_at'> & {
+    organizer_profile?: PublicOrganizerProfile
+    wilaya?: { name_fr: string }
+  }
+
 export interface Wilaya {
   id: number
   code: string
@@ -138,11 +149,12 @@ export interface Event {
   created_at: string
   updated_at: string
   // Joined fields
-  organizer?: Profile & { organizer_profile?: OrganizerProfile }
+  organizer?: PublicProfile
   category?: EventCategory
   wilaya?: Wilaya
   city?: City
   images?: EventImage[]
+  social_links?: string[]
   agenda?: AgendaItem[]
 }
 
@@ -150,7 +162,6 @@ export interface EventImage {
   id: string
   event_id: string
   url: string
-  storage_path: string
   is_cover: boolean
   order_index: number
   created_at: string
@@ -170,6 +181,7 @@ export interface AgendaItem {
 }
 
 export interface EventParticipant {
+  ticket_token: string
   id: string
   event_id: string
   user_id: string
@@ -242,7 +254,7 @@ export interface Message {
   read_by: string[]
   created_at: string
   // Joined
-  sender?: Profile
+  sender?: PublicProfile
 }
 
 export interface Notification {
@@ -382,6 +394,8 @@ export interface CreateEventFormData {
   category_id: number
   description: string
   images: File[]
+  existing_images?: EventImage[]
+  social_links?: string[]
   is_public: boolean
   language: Language
   // Step 2

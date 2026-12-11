@@ -2,6 +2,8 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { EventDetailClient } from './EventDetailClient'
+import { getPublicProfiles } from '@/lib/public-profiles'
+import type { Event } from '@/types'
 
 interface Props {
   params: Promise<{ id: string }>
@@ -38,16 +40,13 @@ export default async function EventDetailPage({ params }: Props) {
       wilaya:wilayas(*),
       city:cities(*),
       images:event_images(*),
-      agenda:event_agenda_items(*),
-      organizer:profiles!organizer_id(
-        id, full_name, username, avatar_url, bio, is_verified, role,
-        organizer_profile:organizer_profiles(*)
-      )
+      agenda:event_agenda_items(*, time:start_time)
     `)
     .eq('id', id)
     .single()
 
   if (!event) notFound()
 
-  return <EventDetailClient event={event as never} />
+  const profiles = await getPublicProfiles(supabase, [event.organizer_id])
+  return <EventDetailClient event={{ ...event, organizer: profiles.get(event.organizer_id) } as unknown as Event} />
 }

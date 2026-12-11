@@ -38,7 +38,7 @@ export function PWAInstallBanner() {
         <span className="text-5xl mb-4 block">📱</span>
         <h2 className="text-xl font-bold mb-2">Installer l&apos;app EventDZ</h2>
         <p className="text-white/80 text-sm mb-6">
-          Accédez à tous vos événements directement depuis votre écran d&apos;accueil, même sans connexion.
+          Ajoutez EventDZ à votre écran d&apos;accueil pour y accéder plus facilement. Une connexion reste nécessaire pour utiliser le service.
         </p>
         <div className="flex gap-3 justify-center">
           <Button

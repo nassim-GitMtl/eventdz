@@ -1,4 +1,6 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
+import { serviceCopy } from '@/lib/service-copy'
 
 export const metadata: Metadata = {
   title: "Conditions d'utilisation — Event DZ",
@@ -8,7 +10,7 @@ export default function TermsPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="text-3xl font-bold text-gray-900 mb-2">Conditions d&apos;utilisation</h1>
-      <p className="text-gray-500 text-sm mb-8">Dernière mise à jour : Avril 2025</p>
+      <p className="text-gray-500 text-sm mb-8">Dernière mise à jour : 4 décembre 2026</p>
 
       <div className="prose prose-gray max-w-none space-y-6">
         <section>
@@ -21,7 +23,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-3">2. Description du service</h2>
           <p className="text-gray-600 leading-relaxed">
-            Event DZ est une plateforme algérienne permettant de découvrir, créer, rejoindre et partager des événements, sorties, voyages et activités communautaires en Algérie et dans les communautés algériennes à l&apos;étranger.
+            EventDZ permet de consulter des événements publiés en Algérie et de demander à y participer, selon leurs conditions. La création est réservée aux organisateurs approuvés.
           </p>
         </section>
 
@@ -49,13 +51,14 @@ export default function TermsPage() {
           <h2 className="text-xl font-bold text-gray-900 mb-3">5. Organisateurs d&apos;événements</h2>
           <p className="text-gray-600 leading-relaxed">
             Les organisateurs s&apos;engagent à : fournir des informations exactes, respecter leurs engagements envers les participants, gérer les paiements de manière transparente, et respecter les politiques d&apos;annulation annoncées.
+            {' '}{serviceCopy.organizerAccess} {serviceCopy.eventModeration}
           </p>
         </section>
 
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-3">6. Paiements</h2>
           <p className="text-gray-600 leading-relaxed">
-            Event DZ facilite les paiements entre organisateurs et participants. La plateforme peut prélever une commission sur les événements payants. Les remboursements sont soumis à la politique d&apos;annulation de chaque événement.
+            {serviceCopy.payment} EventDZ permet de transmettre une preuve de paiement ; la plateforme ne traite pas elle-même le transfert d’argent. {serviceCopy.refunds}
           </p>
         </section>
 
@@ -69,7 +72,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-3">8. Contact</h2>
           <p className="text-gray-600">
-            Pour toute question : <a href="mailto:support@event-dz.com" className="text-orange-500 hover:underline">support@event-dz.com</a>
+            Consultez les options disponibles sur la <Link href="/contact" className="text-orange-500 hover:underline">page d’aide et de contact</Link>. {serviceCopy.support}
           </p>
         </section>
       </div>

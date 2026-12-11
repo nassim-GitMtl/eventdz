@@ -29,9 +29,19 @@ export async function uploadFile(
 ): Promise<string> {
   const supabase = createSupabaseClient()
   const { error } = await supabase.storage.from(bucket).upload(path, file, {
-    upsert: true,
+    upsert: bucket !== 'message-images',
     contentType: file.type,
   })
   if (error) throw error
+  if (bucket === 'message-images') return path
   return getStorageUrl(bucket, path)
+}
+
+export async function getPrivateImageUrl(pathOrUrl: string) {
+  const marker = '/storage/v1/object/public/message-images/'
+  const path = pathOrUrl.includes(marker) ? decodeURIComponent(pathOrUrl.split(marker)[1]) : pathOrUrl
+  if (!path || path.includes('..') || path.startsWith('http')) throw new Error('Invalid attachment path')
+  const { data, error } = await createSupabaseClient().storage.from('message-images').createSignedUrl(path, 3600)
+  if (error) throw error
+  return data.signedUrl
 }

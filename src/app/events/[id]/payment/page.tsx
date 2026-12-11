@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
-import { uploadFile } from '@/lib/supabase'
+import { submitPaymentProof } from '@/services/payments'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Input'
@@ -25,18 +25,18 @@ export default function PaymentPage() {
   const [proofFile, setProofFile] = useState<File | null>(null)
   const [notes, setNotes] = useState('')
   const [uploaded, setUploaded] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   useEffect(() => {
     if (authLoading) return
     if (!user) { router.push('/login'); return }
-    fetchData()
-  }, [user, id, authLoading])
-
-  const fetchData = async () => {
-    if (!user) return
-    setLoading(true)
-    try {
-      const [{ data: eventData }, { data: participantData }] = await Promise.all([
+    let active = true
+    const fetchData = async () => {
+      setLoading(true)
+      setLoadError(false)
+      try {
+      const [eventResult, participantResult] = await Promise.all([
         supabase.from('events').select('*').eq('id', id).single(),
         supabase.from('event_participants')
           .select('*')
@@ -44,60 +44,43 @@ export default function PaymentPage() {
           .eq('user_id', user.id)
           .single(),
       ])
-      setEvent(eventData as unknown as Event)
-      setParticipant(participantData as unknown as EventParticipant)
-    } finally {
-      setLoading(false)
+      if (eventResult.error || participantResult.error) throw eventResult.error ?? participantResult.error
+      if (active) {
+        setEvent(eventResult.data as unknown as Event)
+        setParticipant(participantResult.data as unknown as EventParticipant)
+      }
+      } catch {
+        if (active) setLoadError(true)
+      } finally {
+        if (active) setLoading(false)
+      }
     }
-  }
+    void fetchData()
+    return () => { active = false }
+  }, [user, id, authLoading, router, supabase, retry])
 
   const handleUploadProof = async () => {
-    if (!proofFile || !user || !participant) return
-    if (proofFile.size > 10 * 1024 * 1024) {
-      toast.error('Fichier trop volumineux (max 10MB)')
-      return
-    }
+    if (!proofFile || !user || !participant || uploading) return
 
     setUploading(true)
     try {
-      const path = `payment-proofs/${user.id}/${Date.now()}-${proofFile.name}`
-      const url = await uploadFile('payment-proofs', path, proofFile)
-
-      // Create payment record
-      const { data: payment } = await supabase.from('payments').insert({
-        participant_id: participant.id,
-        event_id: id,
-        amount: event?.price ?? 0,
-        currency: 'DZD',
-        payment_method: participant.payment_method ?? 'baridimob',
-        status: 'proof_uploaded',
-      }).select().single()
-
-      if (payment) {
-        await supabase.from('payment_proofs').insert({
-          payment_id: payment.id,
-          url,
-          storage_path: path,
-          notes: notes || null,
-        })
-
-        await supabase.from('event_participants').update({
-          payment_status: 'proof_uploaded',
-          updated_at: new Date().toISOString(),
-        }).eq('id', participant.id)
-      }
-
+      await submitPaymentProof(participant.id, id, proofFile, notes)
       setUploaded(true)
       toast.success('Preuve de paiement envoyée ! L\'organisateur va vérifier.')
-    } catch {
-      toast.error('Erreur lors de l\'envoi. Réessayez.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erreur lors de l\'envoi. Réessayez.')
     } finally {
       setUploading(false)
     }
   }
 
   if (loading) return <div className="text-center py-16 text-[var(--ink-500)]">Chargement...</div>
+  if (loadError) return <div className="page-shell py-16 text-center space-y-4" role="alert"><p>Impossible de charger le paiement.</p><Button onClick={() => setRetry(value => value + 1)}>Réessayer</Button></div>
   if (!event || !participant) return <div className="text-center py-16 text-[var(--ink-500)]">Vous n&apos;êtes pas inscrit à cet événement.</div>
+  if (event.pricing_type === 'free' || ['pending', 'waitlisted', 'cancelled', 'rejected', 'refunded', 'no_show'].includes(participant.status)) {
+    return <div className="page-shell py-16 text-center space-y-4"><p>Aucun paiement requis pour le moment. Votre inscription doit être acceptée avant de payer.</p><Button onClick={() => router.push(`/events/${id}`)}>Retour à l&apos;événement</Button></div>
+  }
+  const amountDue = event.pricing_type === 'deposit' ? event.deposit_amount ?? 0 : event.price
 
   return (
     <div className="page-shell py-8 pb-24 md:pb-8">
@@ -121,7 +104,7 @@ export default function PaymentPage() {
             <p className="text-sm text-[var(--ink-700)] leading-relaxed mb-6">
               {participant.payment_status === 'confirmed'
                 ? 'Votre paiement a été validé par l\'organisateur.'
-                : 'L\'organisateur va vérifier votre preuve de paiement sous 24h.'}
+                : 'Votre preuve a été reçue et attend la vérification de l\'organisateur.'}
             </p>
             <Button onClick={() => router.push(`/events/${id}`)}>
               Retour à l&apos;événement
@@ -129,11 +112,12 @@ export default function PaymentPage() {
           </div>
         ) : (
           <div className="space-y-4">
+            {participant.payment_status === 'rejected' && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Votre preuve a été refusée. Vérifiez les instructions puis envoyez une nouvelle preuve.</p>}
             {/* Payment info */}
             <div className="surface-card rounded-[24px] p-5">
               <div className="flex justify-between items-center mb-3">
                 <span className="text-sm font-semibold text-[var(--ink-700)]">Montant à payer</span>
-                <span className="font-display text-[1.8rem] leading-none text-[var(--brand-dark)]">{event.price.toLocaleString()} <span className="text-base">DZD</span></span>
+                <span className="font-display text-[1.8rem] leading-none text-[var(--brand-dark)]">{amountDue.toLocaleString('fr-DZ')} <span className="text-base">DZD</span></span>
               </div>
               {event.payment_instructions && (
                 <div className="mt-3 rounded-[16px] bg-[var(--bg-muted)] p-4">
@@ -166,7 +150,7 @@ export default function PaymentPage() {
             </div>
 
             {/* Upload proof */}
-            {event.payment_methods?.some(m => m !== 'cash') && (
+            {event.payment_methods?.some(m => ['baridimob', 'ccp', 'bank_transfer'].includes(m)) && (
               <div className="surface-card rounded-[24px] p-5 space-y-4">
                 <h3 className="font-semibold text-[var(--ink-950)]">Preuve de paiement</h3>
                 <p className="text-sm text-[var(--ink-500)]">
@@ -193,7 +177,7 @@ export default function PaymentPage() {
                   )}
                   <input
                     type="file"
-                    accept="image/*,.pdf"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
                     onChange={e => setProofFile(e.target.files?.[0] ?? null)}
                     className="hidden"
                   />
@@ -203,14 +187,14 @@ export default function PaymentPage() {
                   label="Notes (optionnel)"
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  placeholder="Ex: Paiement effectué le 28/04/2025 à 14h30..."
+                  placeholder="Référence du virement ou précision utile…"
                   rows={2}
                 />
 
                 <div className="flex gap-2 rounded-[14px] bg-[rgba(216,109,56,0.08)] p-3">
                   <AlertCircle className="w-4 h-4 text-[var(--brand)] flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-[var(--ink-700)]">
-                    L&apos;organisateur vérifiera votre paiement sous 24h. Vous recevrez une notification de confirmation.
+                    Votre inscription sera confirmée après vérification par l&apos;organisateur. Votre preuve reste privée.
                   </p>
                 </div>
 
