@@ -13,6 +13,11 @@ export function eventDateBoundary(value: string, end = false) {
   return day ? `${day}T${end ? '23:59:59.999' : '00:00:00.000'}+01:00` : value
 }
 
+/** Builds an ILIKE "contains" pattern that matches the search text literally. */
+export function containsPattern(search: string) {
+  return `%${search.replace(/[\\%_]/g, '\\$&')}%`
+}
+
 export function parseEventFilters(params: Pick<URLSearchParams, 'get'>): Partial<FilterState> {
   const sort = params.get('sort')
   const gender = params.get('gender')

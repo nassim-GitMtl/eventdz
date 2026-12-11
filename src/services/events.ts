@@ -1,7 +1,7 @@
 import { createSupabaseClient } from '@/lib/supabase'
 import { generateSlug } from '@/lib/utils'
 import { getPublicProfiles } from '@/lib/public-profiles'
-import { eventDateBoundary } from '@/lib/event-filters'
+import { eventDateBoundary, containsPattern } from '@/lib/event-filters'
 import type { Event, CreateEventFormData, FilterState, EventParticipant } from '@/types'
 
 export async function getEvents(filters?: Partial<FilterState>, limit = 20, offset = 0) {
@@ -20,7 +20,7 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
     .gte('end_date', new Date().toISOString())
 
   if (filters?.search) {
-    query = query.ilike('title', `%${filters.search}%`)
+    query = query.ilike('title', containsPattern(filters.search))
   }
   if (filters?.category_id) {
     query = query.eq('category_id', filters.category_id)
@@ -520,15 +520,23 @@ export async function reportEvent(
 
 export async function verifyOrganizer(userId: string) {
   const supabase = createSupabaseClient()
+  // Supabase reports failures (including RLS-filtered zero-row updates) in the
+  // result rather than by throwing, so require exactly one written row each.
+  // Upsert: organizers promoted by role change may not have this row yet.
   await supabase
     .from('organizer_profiles')
-    .update({ is_verified: true, verification_status: 'approved' })
-    .eq('user_id', userId)
+    .upsert({ user_id: userId, is_verified: true, verification_status: 'approved' }, { onConflict: 'user_id' })
+    .select('user_id')
+    .single()
+    .throwOnError()
 
   await supabase
     .from('profiles')
     .update({ role: 'verified_organizer', is_verified: true })
     .eq('user_id', userId)
+    .select('user_id')
+    .single()
+    .throwOnError()
 }
 
 export async function sendMessage(

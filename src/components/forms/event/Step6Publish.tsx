@@ -1,6 +1,6 @@
 'use client'
 
-import { Calendar, MapPin, Users, Tag } from 'lucide-react'
+import { Calendar, MapPin, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Badge, FreeBadge } from '@/components/ui/Badge'
 import { CATEGORIES } from '@/data/categories'

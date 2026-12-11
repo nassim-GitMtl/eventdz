@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Users, Calendar, Flag, Star, TrendingUp, CheckCircle, XCircle,
+  Users, Calendar, Flag, Star, CheckCircle, XCircle,
   Eye, Ban, Shield, Search, MapPin, Clock, Tag, ExternalLink,
-  UserPlus, ChevronDown, Bell, Settings, Activity, RefreshCw,
+  UserPlus, Bell, Settings, Activity, RefreshCw,
   BarChart2, Zap, AlertTriangle, Mail, ArrowUpRight, Hash,
-  ToggleLeft, ToggleRight, Trash2, Edit3, Crown, BookOpen
+  ToggleRight
 } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -20,7 +20,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { OrganizerAccessRequests } from '@/components/admin/OrganizerAccessRequests'
 import { RuntimeErrors } from '@/components/admin/RuntimeErrors'
 import { getEventStatusColor, formatDate, formatPrice } from '@/lib/utils'
-import { WILAYAS, MAJOR_CITIES } from '@/data/wilayas'
+import { WILAYAS } from '@/data/wilayas'
 import { featureEvent, verifyOrganizer, createNotification } from '@/services/events'
 import toast from 'react-hot-toast'
 import type { Event, Profile, Report, AdminAction, UserRole } from '@/types'
@@ -304,7 +304,7 @@ export default function AdminPage() {
         target_type: 'user',
         target_id: inviteEmail,
         metadata: { email: inviteEmail, full_name: inviteName, role: inviteRole },
-      })
+      }).throwOnError()
       toast.success(`Invitation enregistrée pour ${inviteEmail}. Connectez le backend pour envoyer l'email.`)
       setInviteOpen(false)
       setInviteEmail(''); setInviteName(''); setInviteRole('user')

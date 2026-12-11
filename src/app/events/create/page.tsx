@@ -72,7 +72,7 @@ const defaultFormData: CreateEventFormData = {
 }
 
 function CreateEventContent() {
-  const { user, profile } = useAuth()
+  const { user } = useAuth()
   const { t } = useLocale()
   const router = useRouter()
   const searchParams = useSearchParams()

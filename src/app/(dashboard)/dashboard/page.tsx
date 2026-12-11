@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, formatPrice, downloadCSV, getEventStatusColor } from '@/lib/utils'
+import { formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
 import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement } from '@/services/events'
 import { getPaymentProofUrl } from '@/services/payments'
 import { Modal } from '@/components/ui/Modal'
@@ -178,17 +178,20 @@ export default function DashboardPage() {
         tags: event.tags, current_participants: 0, views_count: 0, saves_count: 0,
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await supabase.from('events').insert(insertData as any).select().single()
+      await supabase.from('events').insert(insertData as any).select('id').single().throwOnError()
       toast.success('Événement dupliqué !')
       fetchEvents()
     } catch { toast.error(t('somethingWentWrong')) }
   }
 
   const handleDeleteEvent = async (eventId: string) => {
-    if (!confirm('Supprimer cet événement ?')) return
+    if (!confirm('Retirer cet événement ? Il ne sera plus visible dans vos brouillons.')) return
     try {
-      await supabase.from('events').delete().eq('id', eventId)
-      toast.success('Événement supprimé')
+      // Only administrators may DELETE events (RLS), so organizers archive instead.
+      // A blocked write returns zero rows rather than an error: require one row back.
+      await supabase.from('events').update({ status: 'archived', updated_at: new Date().toISOString() })
+        .eq('id', eventId).select('id').single().throwOnError()
+      toast.success('Événement retiré')
       fetchEvents()
     } catch { toast.error(t('somethingWentWrong')) }
   }
@@ -337,7 +340,7 @@ export default function DashboardPage() {
                     <Link href={`/events/create?edit=${event.id}`}>
                       <Button size="sm" variant="outline"><Edit className="w-3 h-3" /> Modifier</Button>
                     </Link>
-                    <button onClick={() => handleDeleteEvent(event.id)} className="p-2 text-[#bf442d] hover:bg-[rgba(252,228,223,0.5)] rounded-xl transition-colors">
+                    <button type="button" onClick={() => handleDeleteEvent(event.id)} aria-label={`Retirer ${event.title}`} title="Retirer" className="p-2 text-[#bf442d] hover:bg-[rgba(252,228,223,0.5)] rounded-xl transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>

@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
-import type { CreateEventFormData, AgendaItem } from '@/types'
+import type { CreateEventFormData } from '@/types'
 
 interface Props {
   formData: CreateEventFormData

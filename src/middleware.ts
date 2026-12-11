@@ -14,7 +14,7 @@ export async function middleware(request: NextRequest) {
   const matches = (route: string) => pathname === route || pathname.startsWith(`${route}/`)
   const isAdminRoute = ADMIN_ROUTES.some(matches)
   const isProtected = PROTECTED_ROUTES.some(matches) || isAdminRoute || pathname === '/profile' || /^\/events\/[^/]+\/payment\/?$/.test(pathname)
-  const isAuthRoute = AUTH_ROUTES.some(r => pathname.startsWith(r))
+  const isAuthRoute = AUTH_ROUTES.some(matches)
 
   if (!isProtected && !isAuthRoute) {
     return NextResponse.next({ request })
@@ -64,7 +64,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // Redirect authenticated users away from auth pages
-  if (user && AUTH_ROUTES.some(r => pathname.startsWith(r))) {
+  if (user && isAuthRoute) {
     return redirectWithCookies(new URL('/', request.url))
   }
 

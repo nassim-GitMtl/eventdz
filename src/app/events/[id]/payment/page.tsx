@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { submitPaymentProof } from '@/services/payments'
+import { isUuid } from '@/lib/messaging'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Input'
@@ -35,14 +36,21 @@ export default function PaymentPage() {
     const fetchData = async () => {
       setLoading(true)
       setLoadError(false)
+      if (!isUuid(id)) {
+        // Payment links always use the event UUID; anything else cannot match a registration.
+        if (active) { setEvent(null); setParticipant(null); setLoading(false) }
+        return
+      }
       try {
+      // maybeSingle: a missing event or registration is a normal state rendered
+      // below ("not registered"), not a load failure.
       const [eventResult, participantResult] = await Promise.all([
-        supabase.from('events').select('*').eq('id', id).single(),
+        supabase.from('events').select('*').eq('id', id).maybeSingle(),
         supabase.from('event_participants')
           .select('*')
           .eq('event_id', id)
           .eq('user_id', user.id)
-          .single(),
+          .maybeSingle(),
       ])
       if (eventResult.error || participantResult.error) throw eventResult.error ?? participantResult.error
       if (active) {

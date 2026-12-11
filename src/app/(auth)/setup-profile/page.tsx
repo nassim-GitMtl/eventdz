@@ -9,6 +9,7 @@ import { Input, Select, Textarea } from '@/components/ui/Input'
 import { WILAYAS } from '@/data/wilayas'
 import { CATEGORIES } from '@/data/categories'
 import { validateAlgerianPhone } from '@/lib/utils'
+import { errorMessage } from '@/lib/error-message'
 import toast from 'react-hot-toast'
 
 const LANGUAGES = ['Français', 'Arabe', 'Tamazight', 'Anglais']
@@ -72,12 +73,13 @@ export default function SetupProfilePage() {
     if (!validate() || !user) return
     setLoading(true)
     try {
-      const { data: existing } = await supabase
+      const { data: existing, error: lookupError } = await supabase
         .from('public_profiles')
         .select('id')
         .eq('username', formData.username)
         .neq('user_id', user.id)
-        .single()
+        .maybeSingle()
+      if (lookupError) throw lookupError
 
       if (existing) {
         setErrors({ username: 'Ce nom d\'utilisateur est déjà pris' })
@@ -104,7 +106,13 @@ export default function SetupProfilePage() {
       toast.success('Profil complété ! Bienvenue sur EventDZ 🎉')
       router.push(formData.role_intent === 'organizer' ? '/organizer-access' : '/')
     } catch (err) {
-      toast.error('Une erreur est survenue.')
+      // public_profiles hides banned accounts, so the UNIQUE constraint can still
+      // reject a name the lookup above did not see.
+      if (err && typeof err === 'object' && 'code' in err && err.code === '23505') {
+        setErrors({ username: 'Ce nom d\'utilisateur est déjà pris' })
+      } else {
+        toast.error(errorMessage(err))
+      }
     } finally {
       setLoading(false)
     }
