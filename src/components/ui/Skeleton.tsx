@@ -6,7 +6,7 @@ interface SkeletonProps {
 
 export function Skeleton({ className }: SkeletonProps) {
   return (
-    <div className={cn('animate-pulse rounded-[14px] bg-[rgba(200,174,148,0.28)]', className)} />
+    <div className={cn('motion-safe:animate-pulse rounded-[14px] bg-[rgba(200,174,148,0.28)]', className)} />
   )
 }
 

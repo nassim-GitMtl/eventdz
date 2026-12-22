@@ -1,11 +1,12 @@
 {
+  "id": "/",
   "name": "Event DZ — Événements en Algérie",
   "short_name": "EventDZ",
-  "description": "Découvrez, créez et rejoignez des événements en Algérie",
+  "description": "Découvrez et rejoignez des événements en Algérie",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#f97316",
+  "background_color": "#f7f6f2",
+  "theme_color": "#b84e2b",
   "orientation": "portrait",
   "scope": "/",
   "lang": "fr",
@@ -64,16 +65,41 @@
       "name": "Explorer les événements",
       "short_name": "Explorer",
       "url": "/explore",
-      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     },
     {
-      "name": "Créer un événement",
-      "short_name": "Créer",
-      "url": "/events/create",
-      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96" }]
+      "name": "Mes messages",
+      "short_name": "Messages",
+      "url": "/messages",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "short_name": "Notifications",
+      "url": "/notifications",
+      "icons": [
+        {
+          "src": "/icons/icon-96x96.png",
+          "sizes": "96x96"
+        }
+      ]
     }
   ],
-  "categories": ["social", "entertainment", "lifestyle"],
+  "categories": [
+    "social",
+    "entertainment",
+    "lifestyle"
+  ],
   "screenshots": [
     {
       "src": "/screenshots/home.png",

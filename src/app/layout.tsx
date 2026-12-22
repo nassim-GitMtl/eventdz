@@ -7,6 +7,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { LocaleProvider } from '@/contexts/LocaleContext'
 import { ActivityProvider } from '@/contexts/ActivityContext'
 import { AppMain } from '@/components/layout/AppMain'
+import { ServiceWorkerRegistrar } from '@/components/layout/ServiceWorkerRegistrar'
 import './globals.css'
 
 const uiFont = Manrope({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Event DZ' }],
   creator: 'Event DZ',
   manifest: '/manifest.json',
+  appleWebApp: { capable: true, title: 'EventDZ', statusBarStyle: 'default' },
   icons: { icon: '/icon.png', apple: '/apple-touch-icon.png' },
   openGraph: {
     type: 'website',
@@ -41,7 +43,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#d86d38',
+  themeColor: '#b84e2b',
   width: 'device-width',
   initialScale: 1,
   userScalable: true,
@@ -68,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {children}
             </AppMain>
             <BottomNav />
+            <ServiceWorkerRegistrar />
             <Toaster
               position="top-center"
               toastOptions={{
