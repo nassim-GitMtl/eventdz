@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { Calendar, MapPin, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Badge, FreeBadge } from '@/components/ui/Badge'
@@ -30,7 +31,7 @@ export function Step6Publish({ formData, onDraft, loading }: Props) {
 
       {/* Preview card */}
       <div className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-4 space-y-3">
-        {existingCover ? <img src={existingCover.url} alt="Photo principale" className="w-full h-40 object-cover rounded-xl" /> : formData.images[0] ? <div className="h-40 overflow-hidden rounded-xl"><PhotoPreview file={formData.images[0]} /></div> : null}
+        {existingCover ? <div className="relative h-40 overflow-hidden rounded-xl"><Image src={existingCover.url} alt="Photo principale" fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover" /></div> : formData.images[0] ? <div className="h-40 overflow-hidden rounded-xl"><PhotoPreview file={formData.images[0]} /></div> : null}
         <p className="text-xs text-gray-500">{(formData.existing_images?.length ?? 0) + formData.images.length} / 3 photos</p>
         <div className="flex flex-wrap gap-2">{(formData.social_links ?? []).map((link, i) => {
           const safe = socialLink(link)

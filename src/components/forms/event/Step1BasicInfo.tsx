@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useEffect, useState } from 'react'
+import Image from 'next/image'
 import { Upload, X } from 'lucide-react'
 import { Input, Textarea, Select } from '@/components/ui/Input'
 import { useLocale } from '@/hooks/useLocale'
@@ -12,9 +13,13 @@ export function PhotoPreview({ file }: { file: File }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
     const preview = URL.createObjectURL(file)
+    // The object URL must be created and revoked in the same effect (Strict Mode safe).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setUrl(preview)
     return () => URL.revokeObjectURL(preview)
   }, [file])
+  // Local blob: URLs cannot go through the Next.js image optimizer.
+  // eslint-disable-next-line @next/next/no-img-element
   return <img src={url || undefined} alt="Photo sélectionnée" className="w-full h-full object-cover" />
 }
 
@@ -136,7 +141,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
         <div className="grid grid-cols-3 gap-2">
           {existing.map((image, i) => (
             <div key={image.id} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100">
-              <img src={image.url} alt={`Photo enregistrée ${i + 1}`} className="w-full h-full object-cover" />
+              <Image src={image.url} alt={`Photo enregistrée ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 200px" className="object-cover" />
               <button type="button" aria-label={`Retirer la photo enregistrée ${i + 1}`} onClick={() => update('existing_images', existing.filter(photo => photo.id !== image.id))} className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-4 w-4" /></button>
               <span className="absolute bottom-1 left-1 text-xs bg-black/70 text-white rounded px-2 py-1">{i === 0 ? 'Principale' : 'Enregistrée'}</span>
             </div>

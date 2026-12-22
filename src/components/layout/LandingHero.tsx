@@ -28,7 +28,7 @@ export function LandingHero({ search, wilaya, onSearchChange, onWilayaChange, on
           </p>
         </div>
         <div className="relative hidden h-28 w-52 shrink-0 overflow-hidden rounded-xl lg:block">
-          <Image src="/hero-coastline.png" alt="" fill sizes="208px" className="object-cover" />
+          <Image src="/hero-coastline.jpg" alt="" fill sizes="208px" className="object-cover" />
         </div>
       </div>
 
