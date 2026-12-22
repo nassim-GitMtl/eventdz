@@ -26,7 +26,7 @@ function FilterCheckbox({ checked, onChange }: { checked: boolean; onChange: () 
       checked={checked}
       onChange={onChange}
       className={cn(
-        'flex h-4 w-4 flex-shrink-0 cursor-pointer items-center justify-center rounded-[5px] border transition-all',
+        'flex h-4 w-4 flex-shrink-0 cursor-pointer items-center justify-center rounded-[5px] border transition-colors',
         checked ? 'border-[var(--brand)] bg-[var(--brand)]' : 'border-[var(--line-strong)] bg-white hover:border-[var(--brand)]'
       )}
     />
@@ -40,7 +40,7 @@ function FilterRadio({ checked, onChange }: { checked: boolean; onChange: () => 
       checked={checked}
       onChange={onChange}
       className={cn(
-        'flex h-4 w-4 flex-shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all',
+        'flex h-4 w-4 flex-shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors',
         checked ? 'border-[var(--brand)] bg-[var(--brand)]' : 'border-[var(--line-strong)] bg-white hover:border-[var(--brand)]'
       )}
     />
@@ -49,7 +49,7 @@ function FilterRadio({ checked, onChange }: { checked: boolean; onChange: () => 
 
 function FilterSectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-3 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-[var(--ink-500)]">
+    <h3 className="mb-3 text-xs font-semibold text-[var(--ink-700)]">
       {children}
     </h3>
   )
@@ -335,7 +335,6 @@ function ExploreContent() {
         {/* Top search bar */}
         <div className="border-b border-[var(--line)] px-5 py-6 md:px-8">
           <div className="mb-5">
-            <p className="section-eyebrow mb-2">Explorer</p>
             <h1 className="section-title-lg">
               Trouver votre prochaine sortie
             </h1>
@@ -343,7 +342,7 @@ function ExploreContent() {
 
           {/* Search + wilaya + button */}
           <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_210px_auto]">
-            <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white/90 px-4 py-3 focus-within:border-[var(--brand)] focus-within:ring-2 focus-within:ring-[var(--brand-glow)] transition-all">
+            <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white/90 px-4 py-3 focus-within:border-[var(--brand)] focus-within:ring-2 focus-within:ring-[var(--brand-glow)] transition-colors">
               <Search className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" strokeWidth={2} />
               <input
                 type="text"
@@ -378,7 +377,7 @@ function ExploreContent() {
 
             <button
               onClick={() => updateFilter('search', filters.search)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--brand-dark)] bg-[image:var(--brand-gradient)] px-6 py-3 text-[0.875rem] font-semibold text-white shadow-[var(--shadow-brand)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-brand-lg)] active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--brand-dark)] bg-[image:var(--brand-gradient)] px-6 py-3 text-[0.875rem] font-semibold text-white shadow-[var(--shadow-brand)] transition-colors duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-brand-lg)] active:scale-[0.98]"
             >
               Rechercher
             </button>
@@ -390,7 +389,7 @@ function ExploreContent() {
             <button
               onClick={() => setShowFilters(!showFilters)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-all lg:hidden',
+                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-colors lg:hidden',
                 showFilters
                   ? 'border-[var(--brand)] bg-[rgba(216,109,56,0.08)] text-[var(--brand-dark)]'
                   : 'border-[var(--line-strong)] bg-white/80 text-[var(--ink-800)]'
@@ -410,7 +409,7 @@ function ExploreContent() {
               <button
                 key={chip.key}
                 onClick={() => removeChip(chip.key)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(216,109,56,0.1)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--brand-dark)] transition-all hover:bg-[rgba(216,109,56,0.18)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(216,109,56,0.1)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[rgba(216,109,56,0.18)]"
               >
                 {chip.label}
                 <X className="h-3 w-3" />
@@ -433,7 +432,7 @@ function ExploreContent() {
                 onClick={() => updateFilter('view', 'grid')}
                 aria-label="Vue grille"
                 className={cn(
-                  'rounded-full px-3 py-1.5 transition-all',
+                  'rounded-full px-3 py-1.5 transition-colors',
                   filters.view === 'grid'
                     ? 'bg-white text-[var(--brand-dark)] shadow-sm'
                     : 'text-[var(--ink-500)] hover:text-[var(--ink-800)]'
@@ -445,7 +444,7 @@ function ExploreContent() {
                 onClick={() => updateFilter('view', 'list')}
                 aria-label="Vue liste"
                 className={cn(
-                  'rounded-full px-3 py-1.5 transition-all',
+                  'rounded-full px-3 py-1.5 transition-colors',
                   filters.view === 'list'
                     ? 'bg-white text-[var(--brand-dark)] shadow-sm'
                     : 'text-[var(--ink-500)] hover:text-[var(--ink-800)]'

@@ -12,7 +12,7 @@ export function Footer() {
     .filter(Boolean)
 
   return (
-    <footer className="mt-8 bg-[#16202a] text-[#e2d5c0]">
+    <footer className="mt-8 bg-[var(--ink-950)] text-[#e2d5c0]">
       <div className="page-shell py-14">
         <div className="grid gap-10 md:grid-cols-[1.15fr_0.75fr_0.75fr_0.75fr]">
 
@@ -31,7 +31,7 @@ export function Footer() {
 
           {/* Platform */}
           <div>
-            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Plateforme</h4>
+            <h4 className="mb-4 text-sm font-medium text-[#f3ebe0]">Plateforme</h4>
             <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
               {[
                 { href: '/explore', label: 'Explorer les événements' },
@@ -50,7 +50,7 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Aide & Légal</h4>
+            <h4 className="mb-4 text-sm font-medium text-[#f3ebe0]">Aide & Légal</h4>
             <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
               {[
                 { href: '/safety', label: 'Sécurité' },
@@ -69,7 +69,7 @@ export function Footer() {
 
           {/* Popular wilayas */}
           <div>
-            <h4 className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[#e8dcc9] mb-4">Explorer par wilaya</h4>
+            <h4 className="mb-4 text-sm font-medium text-[#f3ebe0]">Explorer par wilaya</h4>
             <ul className="space-y-3 text-[0.875rem] text-[#a89882]">
               {selectedWilayas.map(w => (
                 <li key={w!.id}>

@@ -8,8 +8,10 @@ import { createSupabaseClient } from '@/lib/supabase'
 import {
   Calendar, MapPin, Users, Share2, Heart, Flag,
   CheckCircle, Clock, ChevronLeft, ExternalLink,
-  MessageSquare, Star
+  MessageSquare, Star, Globe, Backpack, ClipboardList, ShieldAlert,
+  Hourglass, Phone, UserRound, MessageCircle, Link2
 } from 'lucide-react'
+import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { Button } from '@/components/ui/Button'
 import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
 import { Avatar } from '@/components/ui/Avatar'
@@ -80,6 +82,9 @@ export function EventDetailClient({ event }: Props) {
     ? event.max_participants - event.current_participants
     : null
   const isFull = remaining != null && remaining <= 0
+  // Captured once per visit: whether the event is already over.
+  const [loadedAt] = useState(() => Date.now())
+  const hasEnded = new Date(event.end_date).getTime() < loadedAt
   const isOwner = user?.id === event.organizer_id
   const organizerHref = event.organizer?.username ? `/profile/${event.organizer.username}` : null
   const categoryLabel = event.category?.[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category?.name_fr
@@ -145,9 +150,24 @@ export function EventDetailClient({ event }: Props) {
       if (platform === 'facebook') window.open(getFacebookShareUrl(currentUrl), '_blank', 'noopener,noreferrer')
       if (platform === 'copy') {
         await navigator.clipboard.writeText(currentUrl)
-        toast.success('Lien copié !')
+        toast.success('Lien copié')
       }
     } catch { toast.error('Impossible de partager le lien. Copiez l’adresse depuis votre navigateur.') }
+  }
+
+  // Phones get the native share sheet (WhatsApp, Messenger, SMS…); the
+  // preview card comes from the page's Open Graph metadata.
+  const openShare = async () => {
+    const url = `${window.location.origin}/events/${event.id}`
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: event.title, text: `${event.title} · ${locationLabel}`, url })
+        return
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+      }
+    }
+    setShowShareModal(true)
   }
 
   const downloadCalendar = () => {
@@ -196,8 +216,8 @@ export function EventDetailClient({ event }: Props) {
                   <p className="text-sm font-semibold text-[var(--ink-700)]">
                     {categoryLabel ?? 'EventDZ'}
                   </p>
-                  <p className="mx-auto max-w-md text-sm leading-relaxed text-[rgba(46,37,24,0.74)]">
-                    Une sortie pensée pour {locationLabel}, avec tous les détails utiles réunis au même endroit.
+                  <p className="flex items-center justify-center gap-1.5 text-sm text-[var(--ink-700)]">
+                    <MapPin className="h-4 w-4" aria-hidden="true" /> {locationLabel}
                   </p>
                 </div>
               </div>
@@ -212,7 +232,7 @@ export function EventDetailClient({ event }: Props) {
                 <button
                   key={i}
                   onClick={() => setCurrentImageIndex(i)}
-                  className={`h-1.5 rounded-full transition-all ${i === currentImageIndex ? 'bg-white w-6' : 'bg-white/50 w-1.5'}`}
+                  className={`h-1.5 rounded-full transition-colors ${i === currentImageIndex ? 'bg-white w-6' : 'bg-white/50 w-1.5'}`}
                 />
               ))}
             </div>
@@ -230,15 +250,16 @@ export function EventDetailClient({ event }: Props) {
               disabled={saving || registrationLoading}
               aria-label={saved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               aria-pressed={saved}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/30 backdrop-blur-sm transition-colors hover:bg-black/50"
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${coverImage ? 'border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'border border-[var(--line-strong)] bg-white text-[var(--ink-700)] hover:bg-[var(--bg-muted)]'}`}
             >
-              <Heart className={`w-4 h-4 ${saved ? 'fill-red-400 text-red-400' : 'text-white/80'}`} />
+              <Heart className={`w-4 h-4 ${saved ? 'fill-[var(--brand)] text-[var(--brand)]' : ''}`} />
             </button>
             <button
-              onClick={() => setShowShareModal(true)}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/30 backdrop-blur-sm transition-colors hover:bg-black/50"
+              onClick={openShare}
+              aria-label="Partager l'événement"
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${coverImage ? 'border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'border border-[var(--line-strong)] bg-white text-[var(--ink-700)] hover:bg-[var(--bg-muted)]'}`}
             >
-              <Share2 className="w-4 h-4 text-white/80" />
+              <Share2 className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -271,7 +292,7 @@ export function EventDetailClient({ event }: Props) {
               <div className="flex flex-wrap gap-2">
                 {event.category && (
                   <Badge variant="default" size="md">
-                    {event.category.icon}{' '}
+                    <CategoryIcon slug={event.category.slug} className="h-3.5 w-3.5" />{' '}
                     {event.category[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category.name_fr}
                   </Badge>
                 )}
@@ -281,13 +302,13 @@ export function EventDetailClient({ event }: Props) {
 
             {/* Key info grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(247,210,176,0.25)] border border-[rgba(216,109,56,0.12)] p-4">
-                <div className="w-10 h-10 rounded-[14px] bg-[rgba(216,109,56,0.12)] flex items-center justify-center flex-shrink-0">
-                  <Calendar className="w-5 h-5 text-[var(--brand)]" />
+              <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
+                  <Calendar className="h-[18px] w-[18px]" strokeWidth={1.5} />
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand)]">Date</p>
-                  <p className="text-sm font-bold text-[var(--ink-950)]">
+                  <p className="text-xs text-[var(--ink-500)]">Date</p>
+                  <p className="text-sm font-semibold text-[var(--ink-950)]">
                     {formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}
                   </p>
                   <p className="text-xs text-[var(--ink-700)]">{formatDate(event.start_date, locale, 'HH:mm')}</p>
@@ -295,13 +316,13 @@ export function EventDetailClient({ event }: Props) {
               </div>
 
               {(event.wilaya || event.city || event.address) && (
-                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(215,238,232,0.3)] border border-[rgba(27,123,115,0.12)] p-4">
-                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(27,123,115,0.1)] flex items-center justify-center flex-shrink-0">
-                    <MapPin className="w-5 h-5 text-[var(--accent)]" />
+                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
+                    <MapPin className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Lieu</p>
-                    <p className="text-sm font-bold text-[var(--ink-950)]">
+                    <p className="text-xs text-[var(--ink-500)]">Lieu</p>
+                    <p className="text-sm font-semibold text-[var(--ink-950)]">
                       {event.city?.name_fr ?? event.wilaya?.name_fr}
                     </p>
                     {event.address && <p className="text-xs text-[var(--ink-700)] truncate">{event.address}</p>}
@@ -310,13 +331,13 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {remaining != null && (
-                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(215,238,232,0.3)] border border-[rgba(27,123,115,0.12)] p-4">
-                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(27,123,115,0.1)] flex items-center justify-center flex-shrink-0">
-                    <Users className="w-5 h-5 text-[var(--accent)]" />
+                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
+                    <Users className="h-[18px] w-[18px]" strokeWidth={1.5} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">Participants</p>
-                    <p className="text-sm font-bold text-[var(--ink-950)]">
+                    <p className="text-xs text-[var(--ink-500)]">Participants</p>
+                    <p className="text-sm font-semibold text-[var(--ink-950)]">
                       {event.current_participants}/{event.max_participants}
                     </p>
                     <p className="text-xs text-[var(--ink-700)]">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</p>
@@ -325,13 +346,13 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {event.is_online && (
-                <div className="flex items-center gap-3 rounded-[20px] bg-[rgba(224,237,247,0.4)] border border-[rgba(49,111,156,0.12)] p-4">
-                  <div className="w-10 h-10 rounded-[14px] bg-[rgba(49,111,156,0.1)] flex items-center justify-center flex-shrink-0 text-lg">
-                    🌐
+                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
+                    <Globe className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2e6385]">Format</p>
-                    <p className="text-sm font-bold text-[var(--ink-950)]">Événement en ligne</p>
+                    <p className="text-xs text-[var(--ink-500)]">Format</p>
+                    <p className="text-sm font-semibold text-[var(--ink-950)]">Événement en ligne</p>
                   </div>
                 </div>
               )}
@@ -369,16 +390,16 @@ export function EventDetailClient({ event }: Props) {
             {/* What's included / What to bring */}
             <div className="grid sm:grid-cols-2 gap-4">
               {event.what_is_included && (
-                <div className="rounded-[20px] bg-[rgba(215,238,232,0.4)] border border-[rgba(27,123,115,0.12)] p-4">
+                <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
                   <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm">
-                    <CheckCircle className="w-4 h-4 text-[var(--accent)]" /> Ce qui est inclus
+                    <CheckCircle className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Ce qui est inclus
                   </h3>
                   <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_is_included}</p>
                 </div>
               )}
               {event.what_to_bring && (
-                <div className="rounded-[20px] bg-[rgba(247,223,202,0.35)] border border-[rgba(216,109,56,0.12)] p-4">
-                  <h3 className="font-semibold text-[var(--ink-950)] mb-2 text-sm">🎒 Quoi apporter</h3>
+                <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                  <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm"><Backpack className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Quoi apporter</h3>
                   <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_to_bring}</p>
                 </div>
               )}
@@ -386,16 +407,16 @@ export function EventDetailClient({ event }: Props) {
 
             {/* Rules */}
             {event.rules && (
-              <div className="rounded-[20px] bg-[rgba(247,223,202,0.4)] border border-[rgba(216,109,56,0.16)] p-4">
-                <h3 className="font-semibold text-[var(--brand-dark)] mb-2 text-sm">📋 Règles</h3>
+              <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm"><ClipboardList className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Règles</h3>
                 <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.rules}</p>
               </div>
             )}
 
             {/* Safety notes */}
             {event.safety_notes && (
-              <div className="rounded-[20px] bg-[rgba(252,228,223,0.5)] border border-[rgba(216,89,63,0.16)] p-4">
-                <h3 className="font-semibold text-[#bf442d] mb-2 text-sm">⚠️ Notes de sécurité</h3>
+              <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                <h3 className="font-semibold text-[var(--brand-dark)] mb-2 flex items-center gap-2 text-sm"><ShieldAlert className="w-4 h-4" aria-hidden="true" /> Notes de sécurité</h3>
                 <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.safety_notes}</p>
               </div>
             )}
@@ -444,9 +465,9 @@ export function EventDetailClient({ event }: Props) {
                     )}
                     {event.payment_methods?.length > 0 && (
                       <div className="flex flex-wrap gap-1 justify-center mt-3">
-                        {event.payment_methods.map(m => (
+                        {event.payment_methods.filter(m => m !== 'free').map(m => (
                           <Badge key={m} variant="default" size="sm">
-                            {m === 'cash' ? '💵 Espèces' : m === 'baridimob' ? '📱 BaridiMob' : m === 'ccp' ? '🏦 CCP' : m}
+                            {({ cash: 'Espèces', baridimob: 'BaridiMob', ccp: 'CCP', bank_transfer: 'Virement' } as Record<string, string>)[m] ?? m}
                           </Badge>
                         ))}
                       </div>
@@ -489,16 +510,16 @@ export function EventDetailClient({ event }: Props) {
               </Button>
               <div className="space-y-1.5">
                 {event.is_women_only && (
-                  <p className="text-xs text-[#b84e73] flex items-center gap-1.5">👩 Réservé aux femmes</p>
+                  <p className="text-xs text-[var(--ink-700)] flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" aria-hidden="true" /> Réservé aux femmes</p>
                 )}
                 {event.min_age && (
                   <p className="text-xs text-[var(--ink-700)]">Âge minimum: {event.min_age} ans</p>
                 )}
                 {event.requires_approval && (
-                  <p className="text-xs text-[#8a5628] flex items-center gap-1.5">⏳ Approbation requise</p>
+                  <p className="text-xs text-[var(--ink-700)] flex items-center gap-1.5"><Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> Approbation requise</p>
                 )}
                 {event.requires_emergency_contact && (
-                  <p className="text-xs text-[var(--ink-700)] flex items-center gap-1.5">📞 Contact d&apos;urgence requis</p>
+                  <p className="text-xs text-[var(--ink-700)] flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" aria-hidden="true" /> Contact d&apos;urgence requis</p>
                 )}
               </div>
 
@@ -509,7 +530,7 @@ export function EventDetailClient({ event }: Props) {
                     <div className="text-center py-3">
                       <CheckCircle className="w-9 h-9 text-[var(--accent)] mx-auto mb-2" />
                       <p className="text-sm font-semibold text-[var(--accent)]">
-                        {registration?.status === 'waitlisted' ? 'Sur liste d’attente' : registration?.status === 'pending' ? t('requestSent') : 'Inscrit !'}
+                        {registration?.status === 'waitlisted' ? 'Sur liste d’attente' : registration?.status === 'pending' ? t('requestSent') : 'Inscrit'}
                       </p>
                       {event.pricing_type !== 'free' && registration && ['approved', 'payment_pending'].includes(registration.status) && (
                         <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
@@ -517,6 +538,8 @@ export function EventDetailClient({ event }: Props) {
                     </div>
                   ) : registration && ['cancelled','rejected','refunded','no_show'].includes(registration.status) ? (
                     <p className="text-sm text-[var(--ink-700)]">Cette inscription est clôturée. Contactez l’organisateur pour une nouvelle demande.</p>
+                  ) : hasEnded ? (
+                    <p className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">Cette sortie est terminée. Les inscriptions sont fermées.</p>
                   ) : isFull && !event.waitlist_enabled ? (
                     <div className="text-center">
                       <Badge variant="danger" size="md">{t('eventFull')}</Badge>
@@ -564,16 +587,16 @@ export function EventDetailClient({ event }: Props) {
       <Modal isOpen={showShareModal} onClose={() => setShowShareModal(false)} title="Partager l'événement" size="sm">
         <div className="space-y-2">
           {[
-            { platform: 'whatsapp', icon: '💬', label: 'WhatsApp', hover: 'hover:bg-[rgba(37,211,102,0.08)]' },
-            { platform: 'facebook', icon: '📘', label: 'Facebook', hover: 'hover:bg-[rgba(24,119,242,0.08)]' },
-            { platform: 'copy', icon: '🔗', label: 'Copier le lien', hover: 'hover:bg-[var(--bg-muted)]' },
+            { platform: 'whatsapp', icon: MessageCircle, label: 'WhatsApp' },
+            { platform: 'facebook', icon: Share2, label: 'Facebook' },
+            { platform: 'copy', icon: Link2, label: 'Copier le lien' },
           ].map(item => (
             <button
               key={item.platform}
               onClick={() => { handleShare(item.platform); setShowShareModal(false) }}
-              className={`flex items-center gap-3 w-full p-3.5 rounded-[18px] transition-colors ${item.hover}`}
+              className="flex items-center gap-3 w-full p-3.5 rounded-[var(--radius-md)] transition-colors hover:bg-[var(--bg-muted)]"
             >
-              <span className="text-2xl">{item.icon}</span>
+              <item.icon className="h-[18px] w-[18px] text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
               <span className="font-semibold text-[var(--ink-800)] text-sm">{item.label}</span>
             </button>
           ))}

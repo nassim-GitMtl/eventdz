@@ -119,7 +119,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
               key={String(opt.value)}
               type="button"
               onClick={() => update('is_public', opt.value)}
-              className={`p-3 rounded-xl border-2 text-left transition-all ${
+              className={`p-3 rounded-xl border-2 text-left transition-colors ${
                 formData.is_public === opt.value
                   ? 'border-orange-400 bg-orange-50'
                   : 'border-gray-200 hover:border-gray-300'

@@ -89,7 +89,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             'text-[var(--ink-950)] placeholder:text-[var(--ink-500)] resize-y min-h-[100px]',
             'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
             'disabled:bg-[var(--bg-muted)] disabled:text-[var(--ink-500)] disabled:cursor-not-allowed',
-            'transition-all duration-200',
+            'transition-colors duration-200',
             error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
             className
           )}
@@ -131,7 +131,7 @@ export function Select({ label, error, hint, options, placeholder, className, ..
           'text-[var(--ink-950)]',
           'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
           'disabled:bg-[var(--bg-muted)] disabled:cursor-not-allowed',
-          'transition-all duration-200',
+          'transition-colors duration-200',
           error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
           className
         )}

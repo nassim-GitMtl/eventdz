@@ -373,7 +373,7 @@ export default function AdminPage() {
       {/* ── Header ─────────────────────────────────────────────── */}
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ink-500)]">Administration</p>
+          <p className="text-sm font-medium text-[var(--ink-500)]">Administration</p>
           <h1 className="font-display text-[clamp(2rem,4vw,3rem)] leading-none text-[var(--ink-950)]">
             Centre de contrôle
           </h1>
@@ -409,7 +409,7 @@ export default function AdminPage() {
           <button
             key={tab.key}
             onClick={() => handleTabChange(tab.key)}
-            className={`relative flex flex-shrink-0 items-center gap-1.5 rounded-[14px] px-3 py-2 text-xs font-semibold transition-all sm:text-sm ${
+            className={`relative flex flex-shrink-0 items-center gap-1.5 rounded-[14px] px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
               activeTab === tab.key
                 ? 'bg-white text-[var(--brand-dark)] shadow-[0_4px_12px_rgba(69,49,27,0.08)]'
                 : 'text-[var(--ink-500)] hover:text-[var(--ink-800)]'
@@ -493,7 +493,7 @@ export default function AdminPage() {
                 <button
                   key={i}
                   onClick={a.onClick}
-                  className="flex flex-col items-start gap-3 rounded-[18px] bg-[var(--bg-muted)] p-4 text-left transition-all hover:scale-[1.02] active:scale-[0.98]"
+                  className="flex flex-col items-start gap-3 rounded-[18px] bg-[var(--bg-muted)] p-4 text-left transition-colors hover:scale-[1.02] active:scale-[0.98]"
                 >
                   <span className="text-2xl">{a.icon}</span>
                   <span className="text-xs font-semibold text-[var(--ink-800)]">{a.label}</span>
@@ -526,7 +526,7 @@ export default function AdminPage() {
                 <button
                   key={f}
                   onClick={() => setEventFilter(f)}
-                  className={`flex-shrink-0 rounded-[12px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`flex-shrink-0 rounded-[12px] px-3 py-1.5 text-xs font-semibold transition-colors ${
                     eventFilter === f
                       ? 'bg-[var(--brand)] text-white'
                       : 'bg-[var(--bg-muted)] text-[var(--ink-700)] hover:bg-[var(--line)]'
@@ -998,7 +998,7 @@ export default function AdminPage() {
                   <button
                     key={r.value}
                     onClick={() => handleChangeRole(selectedUser, r.value)}
-                    className={`rounded-[12px] border px-3 py-2 text-sm font-medium transition-all ${
+                    className={`rounded-[12px] border px-3 py-2 text-sm font-medium transition-colors ${
                       selectedUser.role === r.value
                         ? 'border-[var(--brand)] bg-[rgba(216,109,56,0.08)] text-[var(--brand-dark)]'
                         : 'border-[var(--line)] text-[var(--ink-700)] hover:bg-[var(--bg-muted)]'

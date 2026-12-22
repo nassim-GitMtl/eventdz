@@ -30,7 +30,7 @@ export function Step5Safety({ formData, update }: Props) {
               key={opt.value}
               type="button"
               onClick={() => update('gender_restriction', opt.value)}
-              className={`p-3 rounded-xl border-2 text-center text-sm transition-all ${
+              className={`p-3 rounded-xl border-2 text-center text-sm transition-colors ${
                 formData.gender_restriction === opt.value
                   ? 'border-orange-400 bg-orange-50 text-orange-700 font-medium'
                   : 'border-gray-200 text-gray-700 hover:border-gray-300'

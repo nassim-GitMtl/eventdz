@@ -238,7 +238,7 @@ export default function ProfilePage() {
             <button
               key={lang}
               onClick={() => setLocale(lang)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
                 locale === lang ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >

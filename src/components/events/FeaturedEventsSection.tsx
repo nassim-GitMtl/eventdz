@@ -21,7 +21,7 @@ export function FeaturedEventsSection() {
         </div>
         <Link
           href="/explore"
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-white/70 px-4 py-2 text-[0.8125rem] font-semibold text-[var(--ink-800)] transition-all duration-200 hover:border-[var(--brand)] hover:bg-white hover:text-[var(--brand-dark)]"
+          className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-white/70 px-4 py-2 text-[0.8125rem] font-semibold text-[var(--ink-800)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-white hover:text-[var(--brand-dark)]"
         >
           {t('seeAll')}
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} />

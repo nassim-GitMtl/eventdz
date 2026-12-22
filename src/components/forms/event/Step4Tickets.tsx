@@ -48,7 +48,7 @@ export function Step4Tickets({ formData, update }: Props) {
                 update('pricing_type', opt.value)
                 if (opt.value === 'free') update('payment_methods', ['free'])
               }}
-              className={`p-3 rounded-xl border-2 text-center transition-all ${
+              className={`p-3 rounded-xl border-2 text-center transition-colors ${
                 formData.pricing_type === opt.value
                   ? 'border-orange-400 bg-orange-50'
                   : 'border-gray-200 hover:border-gray-300'
@@ -93,7 +93,7 @@ export function Step4Tickets({ formData, update }: Props) {
               {PAYMENT_METHODS.map(method => (
                 <label
                   key={method.value}
-                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                     formData.payment_methods?.includes(method.value)
                       ? 'border-orange-400 bg-orange-50'
                       : 'border-gray-200 hover:border-gray-300'

@@ -264,7 +264,7 @@ export default function DashboardPage() {
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
+            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
               activeTab === tab.key
                 ? 'bg-white text-[var(--brand-dark)] shadow-[0_8px_20px_rgba(69,49,27,0.08)]'
                 : 'text-[var(--ink-700)] hover:text-[var(--ink-950)]'

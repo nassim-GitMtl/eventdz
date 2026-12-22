@@ -165,7 +165,7 @@ export default function PaymentPage() {
                   Après avoir effectué le paiement, uploadez une capture d&apos;écran ou photo de la confirmation.
                 </p>
 
-                <label className={`flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-[18px] cursor-pointer transition-all ${
+                <label className={`flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-[18px] cursor-pointer transition-colors ${
                   proofFile
                     ? 'border-[#22c55e] bg-[rgba(34,197,94,0.06)]'
                     : 'border-[var(--line)] hover:border-[var(--brand)] hover:bg-[rgba(216,109,56,0.04)]'

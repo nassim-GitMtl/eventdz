@@ -130,7 +130,7 @@ export default function SetupProfilePage() {
           <p className="text-gray-500 text-sm">Quelques infos pour personnaliser votre expérience.</p>
           <div className="flex justify-center gap-2 mt-4">
             {[0, 1, 2].map(i => (
-              <div key={i} className={`h-1.5 w-12 rounded-full transition-all ${i <= step ? 'bg-orange-500' : 'bg-gray-200'}`} />
+              <div key={i} className={`h-1.5 w-12 rounded-full transition-colors ${i <= step ? 'bg-orange-500' : 'bg-gray-200'}`} />
             ))}
           </div>
         </div>
@@ -182,7 +182,7 @@ export default function SetupProfilePage() {
                   <button
                     key={cat.id}
                     onClick={() => toggleInterest(cat.id)}
-                    className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-all ${
+                    className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-colors ${
                       formData.interests.includes(cat.id)
                         ? 'border-orange-400 bg-orange-50'
                         : 'border-gray-200 hover:border-gray-300'
@@ -207,7 +207,7 @@ export default function SetupProfilePage() {
                 ].map(opt => (
                   <label
                     key={opt.value}
-                    className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                    className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
                       formData.role_intent === opt.value ? 'border-orange-400 bg-orange-50' : 'border-gray-200'
                     }`}
                   >
@@ -235,7 +235,7 @@ export default function SetupProfilePage() {
                     <button
                       key={lang}
                       onClick={() => toggleLanguage(lang)}
-                      className={`px-3 py-1.5 rounded-full text-sm border-2 transition-all ${
+                      className={`px-3 py-1.5 rounded-full text-sm border-2 transition-colors ${
                         formData.languages.includes(lang)
                           ? 'border-orange-400 bg-orange-50 text-orange-700 font-medium'
                           : 'border-gray-200 text-gray-600'

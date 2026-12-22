@@ -19,19 +19,18 @@ export function CategoriesSection() {
     <section className="px-4 pb-8 sm:px-6 md:px-10">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
-          <p className="section-eyebrow mb-2">Explorez par thème</p>
           <h2 className="section-title">{t('popularCategories')}</h2>
         </div>
         <Link
           href="/explore"
-          className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-white/70 px-4 py-2 text-[0.8125rem] font-semibold text-[var(--ink-800)] transition-all duration-200 hover:border-[var(--brand)] hover:bg-white hover:text-[var(--brand-dark)]"
+          className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-white/70 px-4 py-2 text-[0.8125rem] font-semibold text-[var(--ink-800)] transition-colors duration-200 hover:border-[var(--brand)] hover:bg-white hover:text-[var(--brand-dark)]"
         >
           {t('seeAll')}
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} />
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-9">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
         {CATEGORIES.slice(0, 8).map(cat => (
           <Link
             key={cat.id}
@@ -49,16 +48,6 @@ export function CategoriesSection() {
           </Link>
         ))}
 
-        {/* All categories card */}
-        <Link
-          href="/explore"
-          className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-[var(--radius-xl)] border border-dashed border-[var(--line-strong)] bg-transparent px-3 py-4 transition-all duration-200 hover:border-[var(--brand)] hover:bg-[rgba(216,109,56,0.04)]"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[rgba(216,109,56,0.08)]">
-            <ArrowRight className="h-4 w-4 text-[var(--brand)]" strokeWidth={2} />
-          </div>
-          <span className="text-[0.75rem] font-semibold text-[var(--brand-dark)]">Tout voir</span>
-        </Link>
       </div>
     </section>
   )
