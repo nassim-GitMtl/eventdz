@@ -10,6 +10,7 @@ import toast from 'react-hot-toast'
 
 export default function NotificationSettings() {
   const { user } = useAuth()
+  const userId = user?.id
   const [preferences, setPreferences] = useState({ messages: true, reminders: true, announcements: true, push_enabled: false })
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -21,11 +22,11 @@ export default function NotificationSettings() {
   useEffect(() => {
     let active = true
     setSupported('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)
-    if (!user) return
+    if (!userId) return
     void (async () => {
       try {
         const client = createSupabaseClient()
-        const { data, error } = await client.from('notification_preferences').select('*').eq('user_id', user.id).maybeSingle()
+        const { data, error } = await client.from('notification_preferences').select('*').eq('user_id', userId).maybeSingle()
         if (error) throw error
         if (active && data) setPreferences(data)
         const response = await fetch('/api/push/config')
@@ -37,7 +38,7 @@ export default function NotificationSettings() {
           const registration = await navigator.serviceWorker.getRegistration('/')
           const subscription = await registration?.pushManager.getSubscription()
           if (subscription) {
-            const { data } = await client.from('push_subscriptions').select('id').eq('endpoint', subscription.endpoint).eq('user_id', user.id).maybeSingle()
+            const { data } = await client.from('push_subscriptions').select('id').eq('endpoint', subscription.endpoint).eq('user_id', userId).maybeSingle()
             if (active) setDeviceEnabled(!!data)
           }
         }
@@ -45,7 +46,7 @@ export default function NotificationSettings() {
       finally { if (active) setLoading(false) }
     })()
     return () => { active = false }
-  }, [user?.id])
+  }, [userId])
 
   async function save(enablePush = preferences.push_enabled) {
     const { error } = await createSupabaseClient().rpc('save_notification_preferences', {

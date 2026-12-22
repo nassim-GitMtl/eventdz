@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import Image from 'next/image'
 import {
   Users, Calendar, Flag, Star, CheckCircle, XCircle,
   Eye, Ban, Shield, Search, MapPin, Clock, Tag, ExternalLink,
@@ -76,21 +77,8 @@ export default function AdminPage() {
   const [inviteRole, setInviteRole]       = useState<UserRole>('user')
   const [inviteLoading, setInviteLoading] = useState(false)
 
-  // ── Auth guard ────────────────────────────────────────────────
-  useEffect(() => {
-    if (authLoading) return
-    if (!user) { router.push('/login'); return }
-    if (!isAdmin) { router.push('/'); return }
-    const requested = new URLSearchParams(window.location.search).get('tab')
-    const initial: Tab = requested === 'events' || requested === 'organizers' || requested === 'monitoring' ? requested : 'overview'
-    setActiveTab(initial)
-    fetchStats()
-    fetchTabData(initial)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, isAdmin, authLoading])
-
   // ── Fetch helpers ─────────────────────────────────────────────
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     const [usersRes, eventsRes, pendingRes, reportsRes, orgsRes] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('events').select('id', { count: 'exact', head: true }),
@@ -98,6 +86,8 @@ export default function AdminPage() {
       supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_verified', true),
     ])
+    const failed = [usersRes, eventsRes, pendingRes, reportsRes, orgsRes].find(result => result.error)
+    if (failed) { toast.error('Impossible de charger les statistiques.'); return }
     setStats({
       totalUsers:        usersRes.count   ?? 0,
       totalEvents:       eventsRes.count  ?? 0,
@@ -105,33 +95,36 @@ export default function AdminPage() {
       openReports:       reportsRes.count ?? 0,
       verifiedOrganizers: orgsRes.count   ?? 0,
     })
-  }
+  }, [supabase])
 
   const fetchTabData = useCallback(async (tab: Tab) => {
     setLoading(true)
     try {
       if (tab === 'overview' || tab === 'events') {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('events')
           .select(`*, category:event_categories(*), wilaya:wilayas(*), city:cities(*), images:event_images(*), organizer:profiles!organizer_id(id, full_name, avatar_url, is_verified)`)
           .order('created_at', { ascending: false })
           .limit(80)
+        if (error) throw error
         setEvents(data as unknown as Event[] ?? [])
       }
       if (tab === 'users') {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('profiles')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(100)
+        if (error) throw error
         setUsers(data as Profile[] ?? [])
       }
       if (tab === 'reports') {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('reports')
           .select('*')
           .in('status', ['pending', 'reviewed'])
           .order('created_at', { ascending: false })
+        if (error) throw error
         setReports(data as Report[] ?? [])
       }
       if (tab === 'organizers') {
@@ -139,25 +132,46 @@ export default function AdminPage() {
           supabase.from('profiles').select('*').eq('role', 'organizer').eq('is_verified', false).order('created_at', { ascending: false }),
           supabase.from('profiles').select('*').in('role', ['organizer', 'verified_organizer']).order('created_at', { ascending: false }).limit(50),
         ])
+        if (pending.error) throw pending.error
+        if (all.error) throw all.error
         setPendingOrgs(pending.data as Profile[] ?? [])
         setAllOrgs(all.data as Profile[] ?? [])
       }
       if (tab === 'logs') {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('admin_actions')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(100)
+        if (error) throw error
         setLogs(data as AdminAction[] ?? [])
       }
       if (tab === 'settings') {
-        const { data } = await supabase.from('platform_settings').select('*').order('key')
+        const { data, error } = await supabase.from('platform_settings').select('*').order('key')
+        if (error) throw error
         setPlatSettings((data ?? []).map(d => ({ key: d.key, value: d.value, description: (d as { description?: string | null }).description ?? null })))
       }
+    } catch {
+      // Show a failure instead of an empty list that looks like "nothing to review".
+      toast.error('Impossible de charger ces données. Réessayez.')
     } finally {
       setLoading(false)
     }
   }, [supabase])
+
+  // ── Auth guard ────────────────────────────────────────────────
+  useEffect(() => {
+    if (authLoading) return
+    if (!user) { router.push('/login'); return }
+    if (!isAdmin) { router.push('/'); return }
+    const requested = new URLSearchParams(window.location.search).get('tab')
+    const initial: Tab = requested === 'events' || requested === 'organizers' || requested === 'monitoring' ? requested : 'overview'
+    // One-time sync from the URL after hydration (?tab= links from notifications).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setActiveTab(initial)
+    void fetchStats()
+    void fetchTabData(initial)
+  }, [user, isAdmin, authLoading, router, fetchStats, fetchTabData])
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab)
@@ -624,7 +638,7 @@ export default function AdminPage() {
                 {/* Avatar */}
                 <div className="flex-shrink-0">
                   {u.avatar_url
-                    ? <img src={u.avatar_url} className="h-10 w-10 rounded-[12px] object-cover" alt="" />
+                    ? <Image src={u.avatar_url} width={40} height={40} className="h-10 w-10 rounded-[12px] object-cover" alt="" />
                     : <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-[rgba(216,109,56,0.12)] text-sm font-bold text-[var(--brand-dark)]">
                         {u.full_name?.[0] ?? '?'}
                       </div>
@@ -764,7 +778,7 @@ export default function AdminPage() {
               {allOrgs.map(org => (
                 <div key={org.id} className="surface-card rounded-[20px] p-4 flex items-center gap-3">
                   {org.avatar_url
-                    ? <img src={org.avatar_url} className="h-10 w-10 flex-shrink-0 rounded-[12px] object-cover" alt="" />
+                    ? <Image src={org.avatar_url} width={40} height={40} className="h-10 w-10 flex-shrink-0 rounded-[12px] object-cover" alt="" />
                     : <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-[rgba(216,109,56,0.1)] text-sm font-bold text-[var(--brand-dark)]">
                         {org.full_name?.[0] ?? '?'}
                       </div>
@@ -946,7 +960,7 @@ export default function AdminPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-4">
               {selectedUser.avatar_url
-                ? <img src={selectedUser.avatar_url} className="h-16 w-16 rounded-[18px] object-cover" alt="" />
+                ? <Image src={selectedUser.avatar_url} width={64} height={64} className="h-16 w-16 rounded-[18px] object-cover" alt="" />
                 : <div className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-[rgba(216,109,56,0.12)] text-2xl font-bold text-[var(--brand-dark)]">
                     {selectedUser.full_name?.[0] ?? '?'}
                   </div>
@@ -1030,7 +1044,7 @@ export default function AdminPage() {
               const cover = previewEvent.images?.find(i => i.is_cover) ?? previewEvent.images?.[0]
               return cover
                 ? <div className="relative h-52 w-full overflow-hidden rounded-t-[28px] bg-[var(--bg-muted)]">
-                    <img src={cover.url} alt={previewEvent.title} className="h-full w-full object-cover" />
+                    <Image src={cover.url} alt={previewEvent.title} fill sizes="(max-width: 768px) 100vw, 640px" className="object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                   </div>
                 : <div className="flex h-32 items-center justify-center rounded-t-[28px] bg-[linear-gradient(135deg,rgba(216,109,56,0.12),rgba(234,146,88,0.18))] text-5xl">
@@ -1074,7 +1088,7 @@ export default function AdminPage() {
               {previewEvent.organizer && (
                 <div className="flex items-center gap-3 rounded-[16px] bg-[var(--bg-muted)] p-3">
                   {previewEvent.organizer.avatar_url
-                    ? <img src={previewEvent.organizer.avatar_url} className="h-9 w-9 rounded-[10px] object-cover" alt="" />
+                    ? <Image src={previewEvent.organizer.avatar_url} width={36} height={36} className="h-9 w-9 rounded-[10px] object-cover" alt="" />
                     : <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[rgba(216,109,56,0.12)] font-bold text-[var(--brand-dark)]">
                         {previewEvent.organizer.full_name?.[0] ?? '?'}
                       </div>

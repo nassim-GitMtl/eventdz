@@ -13,7 +13,8 @@ export function formatPrice(amount: number, currency = 'DZD', locale: Locale = '
   if (amount === 0) {
     return locale === 'ar' ? 'مجاني' : locale === 'en' ? 'Free' : 'Gratuit'
   }
-  return `${amount.toLocaleString('fr-DZ')} ${locale === 'ar' ? 'دج' : 'DZD'}`
+  const unit = currency === 'DZD' ? (locale === 'ar' ? 'دج' : 'DZD') : currency
+  return `${amount.toLocaleString('fr-DZ')} ${unit}`
 }
 
 export function formatDate(dateStr: string, locale: Locale = 'fr', formatStr = 'PPP'): string {

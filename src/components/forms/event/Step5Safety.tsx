@@ -9,7 +9,7 @@ interface Props {
   errors: Record<string, string>
 }
 
-export function Step5Safety({ formData, update, errors }: Props) {
+export function Step5Safety({ formData, update }: Props) {
   return (
     <div className="space-y-5">
       <div>

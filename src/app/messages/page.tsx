@@ -62,7 +62,12 @@ function MessagesContent() {
   const messages = thread.id === selectedId ? thread.rows : []
   const draft = selectedId ? drafts[selectedId] ?? '' : ''
 
-  useEffect(() => { setSelectedId(isUuid(requestedChat) ? requestedChat : null) }, [requestedChat])
+  // Open the conversation named in ?chat= when the URL changes (adjusted during render).
+  const [syncedChat, setSyncedChat] = useState(requestedChat)
+  if (requestedChat !== syncedChat) {
+    setSyncedChat(requestedChat)
+    setSelectedId(isUuid(requestedChat) ? requestedChat : null)
+  }
 
   useEffect(() => {
     if (authLoading) return

@@ -28,6 +28,8 @@ export function useEvents(filters?: Partial<FilterState>, limit = 20) {
       }
     }
     void load()
+    // Intentionally reads the live counter: bumping it invalidates this run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { requestId.current++ }
   }, [queryKey, limit, revision])
 

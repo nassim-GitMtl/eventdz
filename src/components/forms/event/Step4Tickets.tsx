@@ -16,7 +16,7 @@ const PAYMENT_METHODS: { value: PaymentMethod; label: string; icon: string; desc
   { value: 'bank_transfer', label: 'Virement bancaire', icon: '🏛', desc: 'RIB / IBAN' },
 ]
 
-export function Step4Tickets({ formData, update, errors }: Props) {
+export function Step4Tickets({ formData, update }: Props) {
   const togglePaymentMethod = (method: PaymentMethod) => {
     const current = formData.payment_methods ?? []
     const updated = current.includes(method)

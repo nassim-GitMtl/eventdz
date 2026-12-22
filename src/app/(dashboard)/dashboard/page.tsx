@@ -44,43 +44,56 @@ export default function DashboardPage() {
 
   const supabase = createSupabaseClient()
 
+  const userId = user?.id
+  // Bumping a version re-runs the matching effect; each run ignores results
+  // from earlier runs, so fast tab/event switches never show stale data.
+  const [eventsVersion, setEventsVersion] = useState(0)
+  const [participantsVersion, setParticipantsVersion] = useState(0)
+  const fetchEvents = () => setEventsVersion(value => value + 1)
+  const reloadParticipants = () => setParticipantsVersion(value => value + 1)
+  const selectedEventId = selectedEvent?.id
+
   useEffect(() => {
     if (authLoading) return
-    if (!user) { router.push('/login'); return }
-    fetchEvents()
-  }, [user, authLoading])
+    if (!userId) { router.push('/login'); return }
+    let active = true
+    const load = async () => {
+      setLoading(true)
+      try {
+        const { data, error } = await supabase
+          .from('events')
+          .select(`*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*)`)
+          .eq('organizer_id', userId)
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        if (active) setEvents((data as unknown as Event[]) ?? [])
+      } catch {
+        if (active) toast.error('Impossible de charger vos événements. Réessayez en actualisant la page.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [userId, authLoading, router, supabase, eventsVersion])
 
   useEffect(() => {
-    if (selectedEvent) loadParticipants(selectedEvent.id)
-  }, [selectedEvent])
-
-  const fetchEvents = async () => {
-    if (!user) return
-    setLoading(true)
-    try {
-      const { data, error } = await supabase
-        .from('events')
-        .select(`*, category:event_categories(*), wilaya:wilayas(*), images:event_images(*)`)
-        .eq('organizer_id', user.id)
-        .order('created_at', { ascending: false })
-      if (error) throw error
-      setEvents((data as unknown as Event[]) ?? [])
-    } catch { toast.error('Impossible de charger vos événements. Réessayez en actualisant la page.')
-    } finally {
-      setLoading(false)
+    if (!selectedEventId) return
+    let active = true
+    const load = async () => {
+      setParticipantsLoading(true)
+      try {
+        const data = await getEventParticipants(selectedEventId)
+        if (active) setParticipants(data)
+      } catch {
+        if (active) toast.error('Impossible de charger les participants.')
+      } finally {
+        if (active) setParticipantsLoading(false)
+      }
     }
-  }
-
-  const loadParticipants = async (eventId: string) => {
-    setParticipantsLoading(true)
-    try {
-      const data = await getEventParticipants(eventId)
-      setParticipants(data)
-    } catch { toast.error('Impossible de charger les participants.')
-    } finally {
-      setParticipantsLoading(false)
-    }
-  }
+    void load()
+    return () => { active = false }
+  }, [selectedEventId, participantsVersion])
 
   const publishedEvents = events.filter(e => !['draft', 'pending_approval', 'archived'].includes(e.status))
   const drafts = events.filter(e => ['draft', 'pending_approval'].includes(e.status))
@@ -102,28 +115,28 @@ export default function DashboardPage() {
   )
 
   const handleApprove = async (id: string) => {
-    try { await approveParticipant(id); toast.success('Participant approuvé'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    try { await approveParticipant(id); toast.success('Participant approuvé'); reloadParticipants() }
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleReject = async (id: string) => {
-    try { await rejectParticipant(id); toast.success('Participant rejeté'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    try { await rejectParticipant(id); toast.success('Participant rejeté'); reloadParticipants() }
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleCheckIn = async (id: string) => {
-    try { await checkInParticipant(id); toast.success('Présence enregistrée !'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    try { await checkInParticipant(id); toast.success('Présence enregistrée !'); reloadParticipants() }
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleConfirmPayment = async (id: string) => {
     if (reviewBusy) return
     setReviewBusy(true)
-    try { await confirmPayment(id); setProofReview(null); toast.success('Paiement confirmé'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    try { await confirmPayment(id); setProofReview(null); toast.success('Paiement confirmé'); reloadParticipants() }
     catch { toast.error(t('somethingWentWrong')) }
     finally { setReviewBusy(false) }
   }
   const handleRejectPayment = async (id: string) => {
     if (reviewBusy) return
     setReviewBusy(true)
-    try { await rejectPayment(id); setProofReview(null); toast.success('Preuve refusée'); if (selectedEvent) loadParticipants(selectedEvent.id) }
+    try { await rejectPayment(id); setProofReview(null); toast.success('Preuve refusée'); reloadParticipants() }
     catch { toast.error(t('somethingWentWrong')) }
     finally { setReviewBusy(false) }
   }
@@ -157,7 +170,7 @@ export default function DashboardPage() {
     try {
       const insertData = {
         organizer_id: event.organizer_id, category_id: event.category_id,
-        title: `${event.title} (copie)`, slug: `${event.slug}-copy-${Date.now()}`,
+        title: `${event.title} (copie)`, slug: `${event.slug}-copy-${crypto.randomUUID().slice(0, 8)}`,
         description: event.description,
         language: event.language, status: 'draft' as const,
         is_featured: false, is_sponsored: false, is_online: event.is_online,

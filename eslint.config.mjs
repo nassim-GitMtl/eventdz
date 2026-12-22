@@ -19,8 +19,9 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/exhaustive-deps": "warn",
       "@typescript-eslint/no-unused-vars": "warn",
-      "no-use-before-define": "warn",
-      "@typescript-eslint/no-use-before-define": "warn",
+      // Function declarations are hoisted; only flag variables used too early.
+      "no-use-before-define": ["warn", { functions: false }],
+      "@typescript-eslint/no-use-before-define": ["warn", { functions: false }],
       "@next/next/no-img-element": "warn",
     },
   },

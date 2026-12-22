@@ -61,10 +61,15 @@ function ExploreContent() {
 
   const [filters, setFilters] = useState<Partial<FilterState>>(() => parseEventFilters(searchParams ?? new URLSearchParams()))
 
-  useEffect(() => {
-    const incoming = parseEventFilters(searchParams ?? new URLSearchParams())
-    setFilters(current => eventFiltersUrl(current) === eventFiltersUrl(incoming) ? current : incoming)
-  }, [searchParams])
+  // Follow back/forward and shared links: adopt URL changes during render
+  // (React's "adjust state on prop change" pattern) instead of in an effect.
+  const paramsKey = searchParams?.toString() ?? ''
+  const [syncedParams, setSyncedParams] = useState(paramsKey)
+  if (paramsKey !== syncedParams) {
+    setSyncedParams(paramsKey)
+    const incoming = parseEventFilters(new URLSearchParams(paramsKey))
+    if (eventFiltersUrl(filters) !== eventFiltersUrl(incoming)) setFilters(incoming)
+  }
 
   useEffect(() => {
     const url = eventFiltersUrl(filters)
