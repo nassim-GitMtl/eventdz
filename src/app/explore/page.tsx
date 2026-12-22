@@ -1,8 +1,9 @@
 'use client'
 
-import { startTransition, Suspense, useDeferredValue, useState, useCallback, useEffect } from 'react'
+import { startTransition, Suspense, useDeferredValue, useState, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { SlidersHorizontal, Grid, List, Search, X, ChevronDown, ChevronUp, MapPin } from 'lucide-react'
+import { SlidersHorizontal, Grid, List, Search, X, ChevronDown, ChevronUp, MapPin, Bookmark, BookmarkCheck } from 'lucide-react'
 import { EventCard, EventListCard } from '@/components/events/EventCard'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
@@ -14,6 +15,7 @@ import { CATEGORIES } from '@/data/categories'
 import { WILAYAS } from '@/data/wilayas'
 import { cn } from '@/lib/utils'
 import { parseEventFilters, eventFiltersUrl } from '@/lib/event-filters'
+import { savedSearchLabel, parseSavedSearches, addSavedSearch, readSavedSearchesRaw, writeSavedSearches, subscribeSavedSearches } from '@/lib/saved-searches'
 import toast from 'react-hot-toast'
 import type { FilterState, Gender } from '@/types'
 
@@ -81,6 +83,24 @@ function ExploreContent() {
       await navigator.clipboard.writeText(new URL(eventFiltersUrl(filters), window.location.origin).href)
       toast.success('Lien de recherche copié')
     } catch { toast.error('Impossible de copier le lien. Vous pouvez copier l’adresse de la page.') }
+  }
+
+  // Saved searches live in localStorage; useSyncExternalStore keeps tabs in sync.
+  const savedRaw = useSyncExternalStore(subscribeSavedSearches, readSavedSearchesRaw, () => '[]')
+  const savedSearches = useMemo(() => parseSavedSearches(savedRaw), [savedRaw])
+  const currentUrl = eventFiltersUrl({ ...filters, view: undefined })
+  const isSaved = savedSearches.some(item => item.url === currentUrl)
+  const toggleSavedSearch = () => {
+    if (isSaved) {
+      writeSavedSearches(savedSearches.filter(item => item.url !== currentUrl))
+      return
+    }
+    const label = savedSearchLabel(filters, {
+      category: CATEGORIES.find(c => c.id === filters.category_id)?.name_fr,
+      wilaya: WILAYAS.find(w => w.id === filters.wilaya_id)?.name_fr,
+    })
+    if (writeSavedSearches(addSavedSearch(savedSearches, { url: currentUrl, label }))) toast.success('Recherche enregistrée sur cet appareil')
+    else toast.error('Impossible d’enregistrer sur cet appareil.')
   }
 
   const [showFilters, setShowFilters]             = useState(false)
@@ -426,7 +446,14 @@ function ExploreContent() {
             )}
 
             {/* View toggle */}
-            <button onClick={shareSearch} className="ms-auto rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)]">Partager la recherche</button>
+            {currentUrl !== '/explore' && (
+              <button type="button" onClick={toggleSavedSearch} aria-pressed={isSaved}
+                className="ms-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
+                {isSaved ? <BookmarkCheck className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" /> : <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />}
+                {isSaved ? 'Enregistrée' : 'Enregistrer'}
+              </button>
+            )}
+            <button onClick={shareSearch} className={`${currentUrl !== '/explore' ? '' : 'ms-auto '}rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)]`}>Partager la recherche</button>
             <div className="flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
               <button
                 onClick={() => updateFilter('view', 'grid')}
@@ -455,6 +482,25 @@ function ExploreContent() {
             </div>
           </div>
         </div>
+
+        {savedSearches.length > 0 && (
+          <nav aria-label="Recherches enregistrées" className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-5 py-3 md:px-8">
+            <span className="text-xs text-[var(--ink-500)]">Recherches enregistrées</span>
+            {savedSearches.map(item => (
+              <span key={item.url} className="inline-flex items-center rounded-full border border-[var(--line)] bg-white text-xs">
+                <Link href={item.url} aria-current={item.url === currentUrl ? 'true' : undefined}
+                  className={cn('rounded-s-full py-1.5 ps-3 pe-2 transition-colors hover:bg-[var(--bg-muted)]', item.url === currentUrl ? 'font-semibold text-[var(--brand-dark)]' : 'text-[var(--ink-800)]')}>
+                  {item.label}
+                </Link>
+                <button type="button" aria-label={`Supprimer la recherche ${item.label}`}
+                  onClick={() => writeSavedSearches(savedSearches.filter(saved => saved.url !== item.url))}
+                  className="rounded-e-full py-1.5 pe-2 ps-1 text-[var(--ink-500)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--ink-950)]">
+                  <X className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </nav>
+        )}
 
         {/* Body: sidebar + results */}
         <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
