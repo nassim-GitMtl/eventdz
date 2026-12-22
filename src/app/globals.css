@@ -367,80 +367,8 @@
   }
 
   @media (max-width: 639px) {
-    .eventdz-hero {
-      padding-bottom: 0.75rem;
-    }
-
-    .eventdz-hero-grid {
-      min-height: auto;
-    }
-
-    .eventdz-hero-copy {
-      align-items: flex-start;
-    }
-
-    .eventdz-hero .eventdz-hero-title {
-      max-width: 13.5ch;
-      font-size: clamp(2.1rem, 10vw, 3rem);
-      letter-spacing: -0.05em;
-    }
-
-    .eventdz-hero .eventdz-hero-subtitle {
-      max-width: 28ch;
-    }
-
-    .eventdz-hero .eventdz-hero-image {
-      height: clamp(8.75rem, 36vw, 12rem);
-      min-height: 0;
-    }
-
-    .eventdz-hero .eventdz-hero-search {
-      padding-bottom: 1rem;
-    }
-
     .eventdz-featured-section {
       border-top: 1px solid rgba(140, 108, 76, 0.1);
-    }
-  }
-
-  @media (min-width: 640px) and (max-width: 1180px) and (max-height: 820px) {
-    .eventdz-hero {
-      padding-top: 1rem;
-    }
-
-    .eventdz-hero-grid {
-      grid-template-columns: minmax(0, 1fr);
-      min-height: auto;
-      gap: 1rem;
-    }
-
-    .eventdz-hero-copy {
-      align-items: flex-start;
-      padding-block: 1rem 0;
-    }
-
-    .eventdz-hero .eventdz-hero-title {
-      max-width: 10.5ch;
-      font-size: clamp(2.35rem, 7vw, 3.75rem);
-    }
-
-    .eventdz-hero .eventdz-hero-subtitle {
-      margin-top: 0.75rem;
-      max-width: 34rem;
-      font-size: 0.98rem;
-      line-height: 1.65;
-    }
-
-    .eventdz-hero .eventdz-hero-image {
-      height: clamp(12rem, 28vh, 15rem);
-      min-height: 0;
-      border-radius: 1.5rem;
-    }
-
-    .eventdz-hero .eventdz-hero-search {
-      margin-bottom: 0;
-      padding-bottom: 1.25rem;
-      transform: none;
     }
   }
 

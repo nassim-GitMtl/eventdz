@@ -4,75 +4,37 @@ struct RootView: View {
     @StateObject private var navigator = WebNavigator()
 
     private let homeURL = AppConfig.webURL
+    // EventDZ brand terracotta (#b84e2b).
+    static let brand = Color(red: 0.72, green: 0.31, blue: 0.17)
 
     var body: some View {
+        // Full-screen app: the website already provides the header and the
+        // bottom tab bar, so the shell adds no browser-style chrome. Back and
+        // forward use the edge-swipe gesture; pull down to refresh.
         ZStack(alignment: .top) {
             EventDZWebView(startURL: homeURL, navigator: navigator)
-                .ignoresSafeArea(.container, edges: .bottom)
 
-            if navigator.isLoading {
+            if navigator.isLoading && navigator.estimatedProgress < 1 {
                 ProgressView(value: navigator.estimatedProgress)
                     .progressViewStyle(.linear)
-                    .tint(Color(red: 0.85, green: 0.43, blue: 0.22))
+                    .tint(Self.brand)
+                    .frame(height: 2)
+                    .transition(.opacity)
             }
 
             if let errorMessage = navigator.errorMessage {
                 WebErrorOverlay(message: errorMessage) {
                     navigator.reloadOrLoad(homeURL)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            MobileToolbar(navigator: navigator, homeURL: homeURL)
-        }
+        .background(Color.white.ignoresSafeArea())
+        .animation(.easeOut(duration: 0.2), value: navigator.isLoading)
         .onOpenURL { incomingURL in
             guard let url = AppConfig.webURL(for: incomingURL) else { return }
             navigator.load(url)
-        }
-    }
-}
-
-private struct MobileToolbar: View {
-    @ObservedObject var navigator: WebNavigator
-    let homeURL: URL
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Button("Back") { navigator.goBack() }
-                .disabled(!navigator.canGoBack)
-
-            Button("Next") { navigator.goForward() }
-                .disabled(!navigator.canGoForward)
-
-            Spacer()
-
-            VStack(spacing: 1) {
-                Text("EventDZ")
-                    .font(.headline)
-                    .foregroundStyle(Color(red: 0.13, green: 0.16, blue: 0.18))
-                Text(navigator.currentHost ?? homeURL.host() ?? "event-dz.com")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-
-            Spacer()
-
-            Button("Home") { navigator.load(homeURL) }
-            Button("Reload") { navigator.reloadOrLoad(homeURL) }
-        }
-        .font(.subheadline.weight(.semibold))
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(.regularMaterial)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.black.opacity(0.08))
-                .frame(height: 1)
         }
     }
 }
@@ -83,15 +45,15 @@ private struct WebErrorOverlay: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("EventDZ could not load")
+            Text("Connexion impossible")
                 .font(.headline)
             Text(message)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button("Try again", action: retry)
-                .font(.subheadline.weight(.bold))
+            Button("Réessayer", action: retry)
+                .font(.subheadline.weight(.semibold))
                 .buttonStyle(.borderedProminent)
-                .tint(Color(red: 0.85, green: 0.43, blue: 0.22))
+                .tint(RootView.brand)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

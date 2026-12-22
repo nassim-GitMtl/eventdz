@@ -12,6 +12,7 @@ struct EventDZWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        configuration.applicationNameForUserAgent = "EventDZMobile/1.0"
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -28,8 +29,14 @@ struct EventDZWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = true
-        webView.customUserAgent = "EventDZMobile/1.0 iOS"
+        webView.isOpaque = false
+        webView.backgroundColor = .white
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+
+        let refresh = UIRefreshControl()
+        refresh.tintColor = UIColor(red: 0.72, green: 0.31, blue: 0.17, alpha: 1)
+        refresh.addTarget(context.coordinator, action: #selector(Coordinator.pullToRefresh(_:)), for: .valueChanged)
+        webView.scrollView.refreshControl = refresh
 
         navigator.attach(webView)
         context.coordinator.startObserving(webView)
@@ -64,8 +71,14 @@ struct EventDZWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            webView.scrollView.refreshControl?.endRefreshing()
             navigator.setErrorMessage(nil)
             navigator.refreshState()
+        }
+
+        @objc func pullToRefresh(_ control: UIRefreshControl) {
+            guard let webView = navigator.webView else { control.endRefreshing(); return }
+            webView.reload()
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -135,6 +148,7 @@ struct EventDZWebView: UIViewRepresentable {
         }
 
         private func show(_ error: Error) {
+            navigator.webView?.scrollView.refreshControl?.endRefreshing()
             let nsError = error as NSError
             guard nsError.code != NSURLErrorCancelled else { return }
             navigator.setErrorMessage(error.localizedDescription)

@@ -22,7 +22,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -35,8 +34,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ProgressBar progressBar;
     private TextView errorView;
-    private Button backButton;
-    private Button forwardButton;
     private ValueCallback<Uri[]> filePathCallback;
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeoCallback;
@@ -116,44 +113,10 @@ public class MainActivity extends Activity {
     private void buildLayout() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFFFFFCF7);
+        root.setBackgroundColor(0xFFFFFFFF);
 
-        LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(10), dp(8), dp(10), dp(8));
-        toolbar.setBackgroundColor(0xFFFFFCF7);
-
-        backButton = toolbarButton("Back");
-        backButton.setOnClickListener(view -> {
-            if (webView.canGoBack()) webView.goBack();
-        });
-
-        forwardButton = toolbarButton("Next");
-        forwardButton.setOnClickListener(view -> {
-            if (webView.canGoForward()) webView.goForward();
-        });
-
-        TextView title = new TextView(this);
-        title.setText("EventDZ");
-        title.setTextColor(0xFF20272C);
-        title.setTextSize(18);
-        title.setGravity(Gravity.CENTER);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-
-        Button homeButton = toolbarButton("Home");
-        homeButton.setOnClickListener(view -> webView.loadUrl(BuildConfig.EVENTDZ_WEB_URL));
-
-        Button reloadButton = toolbarButton("Reload");
-        reloadButton.setOnClickListener(view -> {
-            hideError();
-            webView.reload();
-        });
-
-        toolbar.addView(backButton, compactButtonParams());
-        toolbar.addView(forwardButton, compactButtonParams());
-        toolbar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        toolbar.addView(homeButton, compactButtonParams());
-        toolbar.addView(reloadButton, compactButtonParams());
+        // Full-screen app: the website provides its own header and tab bar.
+        // System back navigates history (onBackPressed).
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
@@ -162,12 +125,12 @@ public class MainActivity extends Activity {
         FrameLayout webFrame = new FrameLayout(this);
         webView = new WebView(this);
         errorView = new TextView(this);
-        errorView.setText("EventDZ could not load. Check your connection and tap to retry.");
+        errorView.setText("Connexion impossible. Vérifiez votre réseau puis touchez pour réessayer.");
         errorView.setGravity(Gravity.CENTER);
         errorView.setPadding(dp(24), dp(24), dp(24), dp(24));
         errorView.setTextColor(0xFF20272C);
         errorView.setTextSize(16);
-        errorView.setBackgroundColor(0xFFFFFCF7);
+        errorView.setBackgroundColor(0xFFFFFFFF);
         errorView.setVisibility(View.GONE);
         errorView.setOnClickListener(view -> {
             hideError();
@@ -183,10 +146,6 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT
         ));
 
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
         root.addView(progressBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 dp(3)
@@ -262,40 +221,17 @@ public class MainActivity extends Activity {
     }
 
     private void updateNavigationState() {
-        backButton.setEnabled(webView.canGoBack());
-        forwardButton.setEnabled(webView.canGoForward());
+        // No on-screen navigation buttons; kept as a hook for callers.
     }
 
     private void showError(String message) {
-        errorView.setText(message + "\n\nTap to retry.");
+        errorView.setText(message + "\n\nTouchez pour réessayer.");
         errorView.setVisibility(View.VISIBLE);
         updateNavigationState();
     }
 
     private void hideError() {
         errorView.setVisibility(View.GONE);
-    }
-
-    private Button toolbarButton(String label) {
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(label);
-        button.setTextSize(12);
-        button.setMinHeight(0);
-        button.setMinimumHeight(0);
-        button.setMinWidth(0);
-        button.setMinimumWidth(0);
-        button.setPadding(dp(8), dp(4), dp(8), dp(4));
-        return button;
-    }
-
-    private LinearLayout.LayoutParams compactButtonParams() {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        params.setMargins(dp(2), 0, dp(2), 0);
-        return params;
     }
 
     private int dp(int value) {
