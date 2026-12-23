@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { addDays, format, formatDistanceToNow, isSameDay, parseISO } from 'date-fns'
 import { algiersWallClock } from './algiers-time'
+import { toCSV } from './csv'
 import { fr, ar } from 'date-fns/locale'
 import type { Locale } from './i18n'
 import type { Event, ParticipantStatus, EventStatus } from '@/types'
@@ -144,14 +145,8 @@ export function getAvatarInitials(name: string): string {
 
 export function downloadCSV(data: Record<string, unknown>[], filename: string): void {
   if (data.length === 0) return
-  const headers = Object.keys(data[0])
-  const csv = [
-    headers.join(','),
-    ...data.map(row =>
-      headers.map(h => JSON.stringify(row[h] ?? '')).join(',')
-    ),
-  ].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv' })
+  // The byte-order mark lets Excel read accents (é, è) and Arabic correctly.
+  const blob = new Blob(['\uFEFF' + toCSV(data)], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

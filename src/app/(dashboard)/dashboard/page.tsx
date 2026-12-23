@@ -5,8 +5,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Calendar, Users, Star, DollarSign, PlusCircle,
-  Edit, Trash2, Eye, Copy, BarChart2, Megaphone, CheckSquare
+  Edit, Trash2, Eye, Copy, BarChart2, Megaphone, CheckSquare, Check, X
 } from 'lucide-react'
+import { participantStatusLabel, paymentStatusLabel } from '@/lib/participant-status'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
@@ -158,10 +159,12 @@ export default function DashboardPage() {
   const handleExportCSV = () => {
     const data = filteredParticipants.map(p => ({
       Nom: p.profile?.full_name ?? '', Email: p.profile?.email ?? '',
-      Téléphone: p.profile?.phone ?? '', Statut: p.status,
-      Paiement: p.payment_status ?? 'N/A',
-      "Date d'inscription": formatDate(p.created_at, locale),
+      Téléphone: p.profile?.phone ?? '', Statut: participantStatusLabel(p.status).label,
+      Paiement: p.payment_status ? paymentStatusLabel(p.payment_status).label : '',
+      "Date d'inscription": formatDate(p.created_at, locale, 'dd/MM/yyyy HH:mm'),
       "Contact urgence": p.emergency_contact_name ?? '',
+      "Téléphone urgence": p.emergency_contact_phone ?? '',
+      Message: p.notes ?? '',
     }))
     downloadCSV(data, `participants-${selectedEvent?.title}.csv`)
   }
@@ -412,44 +415,39 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-2">
                   {filteredParticipants.map(p => (
-                    <div key={p.id} className="surface-card rounded-[20px] p-3.5 flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-[var(--ink-950)] truncate">{p.profile?.full_name}</p>
-                        <p className="text-xs text-[var(--ink-700)] truncate">{p.profile?.email}</p>
-                        <div className="flex gap-1 mt-1.5 flex-wrap">
-                          <Badge
-                            variant={
-                              p.status === 'approved' || p.status === 'confirmed' ? 'success' :
-                              p.status === 'pending' ? 'warning' :
-                              p.status === 'rejected' || p.status === 'cancelled' ? 'danger' :
-                              p.status === 'checked_in' ? 'info' : 'default'
-                            }
-                          >
-                            {p.status}
-                          </Badge>
-                          {p.payment_status && (
-                            <Badge variant={p.payment_status === 'confirmed' ? 'success' : 'warning'}>
-                              💳 {p.payment_status}
-                            </Badge>
+                    <div key={p.id} className="surface-card rounded-[20px] p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-[var(--ink-950)]">{p.profile?.full_name}</p>
+                          <p className="truncate text-xs text-[var(--ink-700)]">{p.profile?.email}</p>
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            <Badge variant={participantStatusLabel(p.status).tone}>{participantStatusLabel(p.status).label}</Badge>
+                            {p.payment_status && <Badge variant={paymentStatusLabel(p.payment_status).tone}>{paymentStatusLabel(p.payment_status).label}</Badge>}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                          {p.status === 'pending' && (
+                            <>
+                              <Button size="sm" variant="success" aria-label={`Accepter ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => handleApprove(p.id)}><Check className="h-4 w-4" aria-hidden="true" />Accepter</Button>
+                              <Button size="sm" variant="outline" aria-label={`Refuser ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => handleReject(p.id)}><X className="h-4 w-4" aria-hidden="true" />Refuser</Button>
+                            </>
+                          )}
+                          {p.payment_status === 'proof_uploaded' && (
+                            <Button size="sm" onClick={() => handleReviewProof(p.id)}>Vérifier la preuve</Button>
+                          )}
+                          {(p.status === 'approved' || p.status === 'confirmed') && (
+                            <Button size="sm" variant="secondary" aria-label={`Marquer ${p.profile?.full_name ?? 'ce participant'} présent`} onClick={() => handleCheckIn(p.id)}>
+                              <CheckSquare className="h-4 w-4" aria-hidden="true" />Présent
+                            </Button>
                           )}
                         </div>
                       </div>
-                      <div className="flex gap-1 flex-shrink-0">
-                        {p.status === 'pending' && (
-                          <>
-                            <Button size="sm" variant="success" onClick={() => handleApprove(p.id)}>✓</Button>
-                            <Button size="sm" variant="danger" onClick={() => handleReject(p.id)}>✗</Button>
-                          </>
-                        )}
-                        {p.payment_status === 'proof_uploaded' && (
-                          <Button size="sm" onClick={() => handleReviewProof(p.id)}>Vérifier la preuve</Button>
-                        )}
-                        {(p.status === 'approved' || p.status === 'confirmed') && (
-                          <Button size="sm" variant="secondary" onClick={() => handleCheckIn(p.id)}>
-                            <CheckSquare className="w-3 h-3" />
-                          </Button>
-                        )}
-                      </div>
+                      {(p.notes || p.emergency_contact_name) && (
+                        <dl className="mt-3 space-y-1.5 border-t border-[var(--line)] pt-3 text-xs">
+                          {p.notes && <div className="flex gap-2"><dt className="shrink-0 text-[var(--ink-500)]">Message</dt><dd dir="auto" className="whitespace-pre-wrap break-words text-[var(--ink-800)] [overflow-wrap:anywhere]">{p.notes}</dd></div>}
+                          {p.emergency_contact_name && <div className="flex gap-2"><dt className="shrink-0 text-[var(--ink-500)]">Urgence</dt><dd className="text-[var(--ink-800)]">{p.emergency_contact_name}{p.emergency_contact_phone && <> · <a className="tabular-nums underline" href={`tel:${p.emergency_contact_phone.replace(/[^\d+]/g, '')}`}>{p.emergency_contact_phone}</a></>}</dd></div>}
+                        </dl>
+                      )}
                     </div>
                   ))}
                 </div>

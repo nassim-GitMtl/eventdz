@@ -251,6 +251,26 @@ export async function joinEvent(eventId: string, userId: string, options?: {
   return data
 }
 
+/** Reopens the member's own cancelled registration (see migration 202612230001). */
+export async function rejoinEvent(eventId: string, options?: {
+  emergencyContactName?: string
+  emergencyContactPhone?: string
+  notes?: string
+}) {
+  const { data, error } = await createSupabaseClient().rpc('rejoin_event' as never, {
+    target_event: eventId,
+    contact_name: options?.emergencyContactName ?? null,
+    contact_phone: options?.emergencyContactPhone ?? null,
+    note: options?.notes ?? null,
+  } as never)
+  if (error) {
+    if (error.code === 'PGRST202' || /rejoin_event/.test(error.message)) throw new Error('La réinscription n’est pas encore disponible. Contactez l’organisateur.')
+    if (/payment is still attached/i.test(error.message)) throw new Error('Un paiement est encore lié à cette inscription. Contactez l’organisateur.')
+    throw new Error(JOIN_ERRORS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'Réinscription impossible pour le moment. Réessayez dans un instant.')
+  }
+  return data as unknown as Record<string, unknown> & { status: string }
+}
+
 export async function cancelParticipation(participantId: string, userId: string) {
   const supabase = createSupabaseClient()
   const { data, error } = await supabase

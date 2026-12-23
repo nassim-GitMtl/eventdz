@@ -20,7 +20,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
-import { joinEvent, saveEvent, unsaveEvent, reportEvent, isEventSaved } from '@/services/events'
+import { joinEvent, rejoinEvent, saveEvent, unsaveEvent, reportEvent, isEventSaved } from '@/services/events'
 import { formatDate, formatPrice, getWhatsAppShareUrl, getFacebookShareUrl } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import { buildEventCalendar } from '@/lib/calendar'
@@ -98,9 +98,10 @@ export function EventDetailClient({ event }: Props) {
   const locationLabel = event.city?.name_fr ?? event.wilaya?.name_fr ?? 'Algérie'
   const wilayaCode = event.is_online ? null : getWilayaCode(event)
   const registrationClosed = !!registration && ['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
-  const canJoin = !isOwner && !joined && !registrationClosed && !hasEnded && !(isFull && !event.waitlist_enabled)
+  const canRejoin = registration?.status === 'cancelled'
+  const canJoin = !isOwner && !joined && (!registrationClosed || canRejoin) && !hasEnded && !(isFull && !event.waitlist_enabled)
   const needsPayment = !isOwner && joined && event.pricing_type !== 'free' && !!registration && ['approved', 'payment_pending'].includes(registration.status)
-  const joinLabel = isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')
+  const joinLabel = canRejoin ? 'S’inscrire à nouveau' : isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')
   const priceLabel = event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)
   const startJoin = () => user ? setShowJoinModal(true) : router.push(`/login?redirectTo=${encodeURIComponent(`/events/${event.id}`)}`)
 
@@ -142,11 +143,8 @@ export function EventDetailClient({ event }: Props) {
     if (contactMissing) { toast.error('Indiquez un contact d’urgence joignable.'); return }
     setJoining(true)
     try {
-      const participation = await joinEvent(event.id, user.id, {
-        emergencyContactName: contactName,
-        emergencyContactPhone: contactPhone,
-        notes: joinNote,
-      })
+      const details = { emergencyContactName: contactName, emergencyContactPhone: contactPhone, notes: joinNote }
+      const participation = canRejoin ? await rejoinEvent(event.id, details) : await joinEvent(event.id, user.id, details)
       setRegistration(participation as unknown as EventParticipant)
       setShowJoinModal(false)
       setJoinNote('')
@@ -547,7 +545,7 @@ export function EventDetailClient({ event }: Props) {
                         <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
                       )}
                     </div>
-                  ) : registrationClosed ? (
+                  ) : registrationClosed && !canJoin ? (
                     <p className="text-sm text-[var(--ink-700)]">Cette inscription est clôturée. Contactez l’organisateur pour une nouvelle demande.</p>
                   ) : hasEnded ? (
                     <p className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">Cette sortie est terminée. Les inscriptions sont fermées.</p>
