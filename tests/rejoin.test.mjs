@@ -1,71 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { PGlite } from '@electric-sql/pglite'
+import { freshDatabase, ids } from './db-setup.mjs'
 
 test('a member who cancelled can register again, within capacity and without payment shortcuts', async () => {
-  const db = new PGlite()
+  const { db, actor, scalar } = await freshDatabase()
   try {
-    await db.exec(`
-      CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-      CREATE SCHEMA auth; CREATE SCHEMA storage;
-      CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, raw_user_meta_data jsonb DEFAULT '{}');
-      CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
-        SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-      CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$
-        SELECT current_setting('request.jwt.claim.role', true) $$;
-      CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-      CREATE TABLE storage.objects (id uuid DEFAULT gen_random_uuid(), bucket_id text, name text);
-      ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-      CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql AS $$ SELECT string_to_array(name, '/') $$;
-    `)
-    const schema = (await readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8'))
-      .replace(/^CREATE EXTENSION[^;]+;/gm, '').replaceAll('uuid_generate_v4()', 'gen_random_uuid()')
-    await db.exec(schema)
-    await db.exec(await readFile(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
-    await db.exec(await readFile(new URL('../supabase/policies.sql', import.meta.url), 'utf8'))
-    await db.exec(await readFile(new URL('../supabase/functions.sql', import.meta.url), 'utf8'))
-    const migration = await readFile(new URL('../supabase/migrations/202612040001_launch_hardening.sql', import.meta.url), 'utf8')
-    await db.exec(migration)
-    await db.exec(migration)
-    await db.exec(await readFile(new URL('../supabase/migrations/202612040002_api_grants.sql', import.meta.url), 'utf8'))
-    const onboarding = await readFile(new URL('../supabase/migrations/202612040003_organizer_access_requests.sql', import.meta.url), 'utf8')
-    await db.exec(onboarding)
-    await db.exec(onboarding)
-    const messaging = await readFile(new URL('../supabase/migrations/202612050001_messaging_activity.sql', import.meta.url), 'utf8')
-    await db.exec(messaging)
-    await db.exec(messaging)
-    await db.exec(await readFile(new URL('../supabase/migrations/202612050002_release_features.sql', import.meta.url), 'utf8'))
-    const rejoin = await readFile(new URL('../supabase/migrations/202612230001_rejoin_registration.sql', import.meta.url), 'utf8')
-    await db.exec(rejoin)
-    await db.exec(rejoin)
-    await db.exec(`
-      GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated;
-      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA storage TO authenticated;
-      GRANT SELECT ON ALL TABLES IN SCHEMA storage TO anon;
-    `)
-    const ids = {
-      manager: '00000000-0000-0000-0000-000000000001',
-      alice: '00000000-0000-0000-0000-000000000002',
-      bob: '00000000-0000-0000-0000-000000000003',
-      free: '20000000-0000-0000-0000-000000000001',
-      paid: '20000000-0000-0000-0000-000000000002',
-    }
-    const actor = async (id) => {
-      await db.exec('RESET ROLE')
-      await db.query("SELECT set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', 'authenticated', false)", [id])
-      await db.exec('SET ROLE authenticated')
-    }
-    const scalar = async (query, values = []) => Object.values((await db.query(query, values)).rows[0])[0]
-    await db.exec("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
-    for (const name of ['manager', 'alice', 'bob']) await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [ids[name], `${name}@example.test`])
-    await db.query("UPDATE public.profiles SET role = 'organizer' WHERE user_id = $1", [ids.manager])
-    for (const [eventId, price, waitlist] of [[ids.free, 0, true], [ids.paid, 100, false]]) {
-      await db.query(`INSERT INTO public.events (id, organizer_id, title, slug, description, start_date, end_date,
-        status, max_participants, pricing_type, price, payment_methods, waitlist_enabled)
-        VALUES ($1::uuid, $2, 'Test', $1::uuid::text, 'Test', now() + interval '1 day', now() + interval '2 days',
-        'published', 1, $3, $4, ARRAY['baridimob']::payment_method[], $5)`, [eventId, ids.manager, price ? 'paid' : 'free', price, waitlist])
-    }
     const seats = eventId => scalar('SELECT current_participants FROM events WHERE id = $1', [eventId])
 
     await actor(ids.alice)
@@ -104,6 +43,43 @@ test('a member who cancelled can register again, within capacity and without pay
     assert.equal(paidAgain.status, 'approved')
     assert.equal(paidAgain.payment_status, 'pending', 'payment starts over')
     assert.equal(await seats(ids.paid), 1)
+  } finally {
+    await db.close()
+  }
+})
+
+test('organizers are told about requests, registrations, waitlist entries and returns', async () => {
+  const { db, actor, scalar } = await freshDatabase()
+  try {
+    const inbox = async () => {
+      await actor(ids.manager)
+      return (await db.query("SELECT title, body, data FROM notifications WHERE type = 'registration_received' ORDER BY created_at, id")).rows
+    }
+    await db.exec('RESET ROLE')
+    await db.query('UPDATE events SET requires_approval = true WHERE id = $1', [ids.paid])
+
+    await actor(ids.alice)
+    const alice = (await db.query("INSERT INTO event_participants (event_id, user_id, notes) VALUES ($1, $2, 'Je viens en train') RETURNING id", [ids.free, ids.alice])).rows[0]
+    await actor(ids.bob)
+    await db.query('INSERT INTO event_participants (event_id, user_id) VALUES ($1, $2)', [ids.free, ids.bob])
+    await db.query('INSERT INTO event_participants (event_id, user_id) VALUES ($1, $2)', [ids.paid, ids.bob])
+
+    let rows = await inbox()
+    assert.deepEqual(rows.map(row => row.title), ['Nouvelle inscription', 'Inscription en liste d’attente', 'Nouvelle demande à examiner'])
+    assert.match(rows[0].body, /Alice participe à « Sortie test »\. Message : Je viens en train/)
+    assert.equal(rows[0].data.manage, true)
+    assert.equal(rows[0].data.event_id, ids.free)
+
+    await actor(ids.alice)
+    await db.query("UPDATE event_participants SET status = 'cancelled' WHERE id = $1", [alice.id])
+    assert.equal((await inbox()).length, 3, 'a cancellation is not reported as a registration')
+    await actor(ids.alice)
+    await db.query('SELECT * FROM rejoin_event($1)', [ids.free])
+    rows = await inbox()
+    assert.equal(rows.length, 4, 'a return after cancelling is reported')
+
+    await actor(ids.alice)
+    assert.equal(await scalar("SELECT count(*)::int FROM notifications WHERE type = 'registration_received'"), 0, 'members never see organizer alerts')
   } finally {
     await db.close()
   }

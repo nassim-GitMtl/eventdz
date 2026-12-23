@@ -43,6 +43,15 @@ export default function DashboardPage() {
   const [proofReview, setProofReview] = useState<{ participantId: string; url: string } | null>(null)
   const [reviewBusy, setReviewBusy] = useState(false)
 
+  // /dashboard?event=<id> (from a notification or "Gérer mon événement") opens that event's participants.
+  const [requestedEvent, setRequestedEvent] = useState(() =>
+    typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('event'))
+  if (requestedEvent && events.length) {
+    const match = events.find(event => event.id === requestedEvent)
+    setRequestedEvent(null)
+    if (match) { setSelectedEvent(match); setActiveTab('participants') }
+  }
+
   const supabase = createSupabaseClient()
 
   const userId = user?.id

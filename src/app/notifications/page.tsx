@@ -17,7 +17,7 @@ import type { Notification } from '@/types'
 function notificationIcon(type: string) {
   if (type.includes('message') || type.includes('announcement')) return MessageSquare
   if (type.includes('payment')) return CreditCard
-  if (type.includes('participant') || type.includes('join')) return Users
+  if (type.includes('participant') || type.includes('join') || type.includes('registration')) return Users
   if (type.includes('warning')) return ShieldCheck
   return CalendarDays
 }
