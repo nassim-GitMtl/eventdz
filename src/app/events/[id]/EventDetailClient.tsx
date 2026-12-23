@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -91,6 +91,24 @@ export function EventDetailClient({ event }: Props) {
   const categoryLabel = event.category?.[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category?.name_fr
   const locationLabel = event.city?.name_fr ?? event.wilaya?.name_fr ?? 'Algérie'
   const wilayaCode = event.is_online ? null : getWilayaCode(event)
+  const registrationClosed = !!registration && ['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
+  const canJoin = !isOwner && !joined && !registrationClosed && !hasEnded && !(isFull && !event.waitlist_enabled)
+  const needsPayment = !isOwner && joined && event.pricing_type !== 'free' && !!registration && ['approved', 'payment_pending'].includes(registration.status)
+  const joinLabel = isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')
+  const priceLabel = event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)
+  const startJoin = () => user ? setShowJoinModal(true) : router.push(`/login?redirectTo=${encodeURIComponent(`/events/${event.id}`)}`)
+
+  // The mobile booking bar steps aside while the booking card itself is on screen.
+  const bookingCardRef = useRef<HTMLDivElement>(null)
+  const [bookingCardVisible, setBookingCardVisible] = useState(false)
+  useEffect(() => {
+    const card = bookingCardRef.current
+    if (!card || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setBookingCardVisible(entry.isIntersecting), { threshold: 0.25 })
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [])
+  const showBookingBar = canJoin || needsPayment
 
   const handleSave = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
@@ -429,7 +447,7 @@ export function EventDetailClient({ event }: Props) {
 
           {/* Right: join card */}
           <div className="md:col-span-1">
-            <div className="sticky top-24 rounded-2xl border border-[var(--line)] bg-white p-5 space-y-4">
+            <div ref={bookingCardRef} className="sticky top-24 rounded-2xl border border-[var(--line)] bg-white p-5 space-y-4">
               {/* Price */}
               <div className="text-center py-3 border-b border-[var(--line)]">
                 {event.pricing_type === 'free' ? (
@@ -520,7 +538,7 @@ export function EventDetailClient({ event }: Props) {
                         <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
                       )}
                     </div>
-                  ) : registration && ['cancelled','rejected','refunded','no_show'].includes(registration.status) ? (
+                  ) : registrationClosed ? (
                     <p className="text-sm text-[var(--ink-700)]">Cette inscription est clôturée. Contactez l’organisateur pour une nouvelle demande.</p>
                   ) : hasEnded ? (
                     <p className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">Cette sortie est terminée. Les inscriptions sont fermées.</p>
@@ -534,9 +552,9 @@ export function EventDetailClient({ event }: Props) {
                       size="lg"
                       disabled={registrationLoading}
                       loading={registrationLoading}
-                      onClick={() => user ? setShowJoinModal(true) : router.push(`/login?redirectTo=${encodeURIComponent(`/events/${event.id}`)}`)}
+                      onClick={startJoin}
                     >
-                      {isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')}
+                      {joinLabel}
                     </Button>
                   )}
                 </>
@@ -551,7 +569,36 @@ export function EventDetailClient({ event }: Props) {
           </div>
         </div>
       </div>
+      {showBookingBar && <div aria-hidden="true" className="h-20 md:hidden" />}
       </div>
+
+      {/* Mobile booking bar: sits on top of the bottom navigation */}
+      {showBookingBar && (
+        <div
+          className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--line)] bg-white transition-[transform,opacity] duration-200 ease-out md:hidden ${bookingCardVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'translate-y-0 opacity-100'}`}
+          aria-hidden={bookingCardVisible}
+        >
+          <div className="mx-auto flex max-w-lg items-center gap-4 px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-lg leading-tight tabular-nums text-[var(--ink-950)]">{priceLabel}</p>
+              <p className="truncate text-xs text-[var(--ink-700)] first-letter:uppercase">
+                {formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}
+                {remaining != null && remaining > 0 ? ` · ${remaining} places` : ''}
+              </p>
+            </div>
+            {needsPayment ? (
+              <Link href={`/events/${event.id}/payment`} tabIndex={bookingCardVisible ? -1 : undefined}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] px-5 text-sm font-semibold text-white transition-colors hover:bg-[var(--brand-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
+                Payer
+              </Link>
+            ) : (
+              <Button className="min-h-11 shrink-0" disabled={registrationLoading} loading={registrationLoading} onClick={startJoin} tabIndex={bookingCardVisible ? -1 : undefined}>
+                {joinLabel}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Join confirmation modal */}
       <ConfirmModal
