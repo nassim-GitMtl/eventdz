@@ -1,4 +1,7 @@
 import { createSupabaseClient } from '@/lib/supabase'
+import { notificationCopy, notifiedOk, type NotificationData } from '@/lib/notification-copy'
+
+export { notifiedOk }
 import { generateSlug } from '@/lib/utils'
 import { getPublicProfiles } from '@/lib/public-profiles'
 import { eventDateBoundary, containsPattern } from '@/lib/event-filters'
@@ -297,13 +300,12 @@ export async function approveParticipant(participantId: string) {
     .single()
   if (error) throw error
 
-  // Send notification
-  await createNotification(participant.user_id, 'join_request_approved', {
+  const notified = await notifiedOk(createNotification(participant.user_id, 'join_request_approved', {
     event_id: participant.event_id,
     event_title: eventData?.title,
-  })
+  }))
 
-  return data
+  return { ...data, notified }
 }
 
 export async function rejectParticipant(participantId: string, reason?: string) {
@@ -324,12 +326,14 @@ export async function rejectParticipant(participantId: string, reason?: string) 
     .single()
   if (error) throw error
 
-  await createNotification(participant.user_id, 'join_request_rejected', {
+  const { data: eventData } = await supabase.from('events').select('title').eq('id', participant.event_id).maybeSingle()
+  const notified = await notifiedOk(createNotification(participant.user_id, 'join_request_rejected', {
     event_id: participant.event_id,
+    event_title: eventData?.title,
     reason,
-  })
+  }))
 
-  return data
+  return { ...data, notified }
 }
 
 export async function checkInParticipant(participantId: string) {
@@ -442,28 +446,20 @@ export async function featureEvent(eventId: string, isFeatured: boolean) {
   return data
 }
 
-export async function createNotification(
-  userId: string,
-  type: string,
-  data: Record<string, unknown>
-) {
-  const supabase = createSupabaseClient()
-  const titles: Record<string, { title: string; body: string }> = {
-    join_request_approved: { title: 'Demande acceptée', body: `Votre demande pour "${data.event_title}" a été acceptée.` },
-    join_request_rejected: { title: 'Demande refusée', body: `Votre demande a été refusée.` },
-    payment_confirmed: { title: 'Paiement confirmé', body: 'Votre paiement a été confirmé.' },
-    event_cancelled: { title: 'Événement annulé', body: `L'événement "${data.event_title}" a été annulé.` },
-    review_request: { title: 'Donnez votre avis', body: `Comment s'est passé "${data.event_title}" ?` },
-  }
+/**
+ * Writes notifications for other members. Throws when the database refuses
+ * (Supabase reports policy failures in the result, not by throwing).
+ */
+export async function createNotifications(userIds: string[], type: string, data: NotificationData) {
+  if (!userIds.length) return
+  const { title, body } = notificationCopy(type, data)
+  const { error } = await createSupabaseClient().from('notifications')
+    .insert([...new Set(userIds)].map(user_id => ({ user_id, type, title, body, data, is_read: false })))
+  if (error) throw error
+}
 
-  await supabase.from('notifications').insert({
-    user_id: userId,
-    type,
-    title: titles[type]?.title ?? type,
-    body: titles[type]?.body ?? '',
-    data,
-    is_read: false,
-  })
+export function createNotification(userId: string, type: string, data: NotificationData) {
+  return createNotifications([userId], type, data)
 }
 
 export async function submitReview(
@@ -577,18 +573,16 @@ export async function createAnnouncement(
     .single()
   if (error) throw error
 
-  // Get all participants and send notifications
-  const { data: participants } = await supabase
-    .from('event_participants')
-    .select('user_id')
-    .eq('event_id', eventId)
-    .in('status', ['approved', 'confirmed', 'paid', 'checked_in'])
+  // One insert for every confirmed participant; the announcement itself is already saved.
+  const [{ data: participants, error: participantsError }, { data: eventData }] = await Promise.all([
+    supabase.from('event_participants').select('user_id').eq('event_id', eventId)
+      .in('status', ['approved', 'payment_pending', 'paid', 'confirmed', 'checked_in']),
+    supabase.from('events').select('title').eq('id', eventId).maybeSingle(),
+  ])
+  const recipients = (participants ?? []).map(p => p.user_id).filter(id => id !== organizerId)
+  const notified = !participantsError && await notifiedOk(createNotifications(recipients, 'organizer_announcement', {
+    event_id: eventId, event_title: eventData?.title, title, content,
+  }))
 
-  if (participants) {
-    for (const p of participants) {
-      await createNotification(p.user_id, 'organizer_announcement', { event_id: eventId, title })
-    }
-  }
-
-  return data
+  return { ...data, notified, recipients: recipients.length }
 }

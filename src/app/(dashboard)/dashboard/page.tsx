@@ -115,11 +115,21 @@ export default function DashboardPage() {
   )
 
   const handleApprove = async (id: string) => {
-    try { await approveParticipant(id); toast.success('Participant approuvé'); reloadParticipants() }
+    try {
+      const { notified } = await approveParticipant(id)
+      if (notified) toast.success('Participant approuvé')
+      else toast('Participant approuvé, mais la notification n’a pas pu être envoyée.')
+      reloadParticipants()
+    }
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleReject = async (id: string) => {
-    try { await rejectParticipant(id); toast.success('Participant rejeté'); reloadParticipants() }
+    try {
+      const { notified } = await rejectParticipant(id)
+      if (notified) toast.success('Participant rejeté')
+      else toast('Participant rejeté, mais la notification n’a pas pu être envoyée.')
+      reloadParticipants()
+    }
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleCheckIn = async (id: string) => {
@@ -159,8 +169,10 @@ export default function DashboardPage() {
   const handleAnnouncement = async () => {
     if (!user || !selectedEvent || !announcement.title || !announcement.content) return
     try {
-      await createAnnouncement(selectedEvent.id, user.id, announcement.title, announcement.content)
-      toast.success('Annonce envoyée aux participants !')
+      const { notified, recipients } = await createAnnouncement(selectedEvent.id, user.id, announcement.title, announcement.content)
+      if (!recipients) toast.success('Annonce publiée. Aucun participant confirmé à prévenir pour le moment.')
+      else if (notified) toast.success(`Annonce envoyée à ${recipients} participant${recipients > 1 ? 's' : ''}`)
+      else toast('Annonce publiée, mais les notifications n’ont pas pu être envoyées.')
       setAnnouncementModal(false)
       setAnnouncement({ title: '', content: '' })
     } catch { toast.error(t('somethingWentWrong')) }

@@ -22,7 +22,7 @@ import { OrganizerAccessRequests } from '@/components/admin/OrganizerAccessReque
 import { RuntimeErrors } from '@/components/admin/RuntimeErrors'
 import { getEventStatusColor, formatDate, formatPrice } from '@/lib/utils'
 import { WILAYAS } from '@/data/wilayas'
-import { featureEvent, verifyOrganizer, createNotification } from '@/services/events'
+import { featureEvent, verifyOrganizer, createNotification, notifiedOk } from '@/services/events'
 import toast from 'react-hot-toast'
 import type { Event, Profile, Report, AdminAction, UserRole } from '@/types'
 
@@ -191,8 +191,9 @@ export default function AdminPage() {
     try {
       await supabase.from('events').update({ status: 'published' }).eq('id', ev.id).select('id').single().throwOnError()
       await logAction('approve_event', 'event', ev.id)
-      await createNotification(ev.organizer_id, 'event_approved', { event_id: ev.id, event_title: ev.title })
-      toast.success('Événement publié')
+      const notified = await notifiedOk(createNotification(ev.organizer_id, 'event_approved', { event_id: ev.id, event_title: ev.title }))
+      if (notified) toast.success('Événement publié')
+      else toast('Événement publié, mais l’organisateur n’a pas pu être notifié.')
       fetchTabData('events'); fetchStats()
     } catch { toast.error('Erreur lors de l\'approbation') }
   }
@@ -239,8 +240,9 @@ export default function AdminPage() {
     try {
       await supabase.from('profiles').update({ is_banned: true }).eq('user_id', u.user_id).select('user_id').single().throwOnError()
       await logAction('ban_user', 'user', u.user_id)
-      await createNotification(u.user_id, 'admin_warning', { reason: 'Compte suspendu par un administrateur.' })
-      toast.success('Utilisateur banni')
+      const notified = await notifiedOk(createNotification(u.user_id, 'admin_warning', { reason: 'Votre compte a été suspendu par un administrateur.' }))
+      if (notified) toast.success('Utilisateur banni')
+      else toast('Utilisateur banni, mais la notification n’a pas pu être envoyée.')
       setBanConfirm(null)
       fetchTabData('users')
     } catch { toast.error('Erreur') }
@@ -281,7 +283,8 @@ export default function AdminPage() {
     try {
       await supabase.from('organizer_profiles').update({ verification_status: 'rejected' }).eq('user_id', rejectOrgOpen.user_id).select('user_id').single().throwOnError()
       await supabase.from('profiles').update({ role: 'user' }).eq('user_id', rejectOrgOpen.user_id).select('user_id').single().throwOnError()
-      await createNotification(rejectOrgOpen.user_id, 'join_request_rejected', { reason: rejectReason })
+      const notified = await notifiedOk(createNotification(rejectOrgOpen.user_id, 'organizer_access_reviewed', { organizer_access: true, reason: rejectReason }))
+      if (!notified) toast('La personne n’a pas pu être notifiée.')
       await logAction('reject_organizer', 'organizer', rejectOrgOpen.user_id, { reason: rejectReason })
       toast.success('Demande refusée')
       setRejectOrgOpen(null); setRejectReason('')
