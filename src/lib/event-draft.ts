@@ -1,0 +1,111 @@
+import type { CreateEventFormData } from '../types'
+
+export type StepErrors = Record<string, string>
+export interface StoredEventDraft { formData: Omit<CreateEventFormData, 'images'>; step: number; savedAt: string }
+
+const DRAFT_PREFIX = 'eventdz-event-draft:'
+const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000
+// Algiers is UTC+1 all year; kept inline so this module has no runtime imports.
+const algiersInputNow = (now: number) => new Date(now + 60 * 60_000).toISOString().slice(0, 16)
+const isHttpsUrl = (value: string) => { try { return new URL(value).protocol === 'https:' } catch { return false } }
+
+/** Checks for one wizard step; media checks stay with the uploader. */
+export function eventStepErrors(step: number, form: CreateEventFormData, now: number): StepErrors {
+  const errors: StepErrors = {}
+  if (step === 0) {
+    if (!form.title.trim()) errors.title = 'Titre requis'
+    else if (form.title.trim().length < 5) errors.title = 'Un titre d’au moins 5 caractères aide les membres à vous trouver'
+    if (!form.category_id) errors.category_id = 'Catégorie requise'
+    if (!form.description.trim()) errors.description = 'Description requise'
+  }
+  if (step === 1) {
+    if (!form.start_date) errors.start_date = 'Date de début requise'
+    else if (form.start_date < algiersInputNow(now)) errors.start_date = 'Le début doit être dans le futur'
+    if (!form.end_date) errors.end_date = 'Date de fin requise'
+    else if (form.start_date && form.end_date <= form.start_date) errors.end_date = 'La fin doit être après le début'
+  }
+  if (step === 2) {
+    if (form.is_online) {
+      if (form.online_link && !isHttpsUrl(form.online_link)) errors.online_link = 'Indiquez un lien complet commençant par https://'
+    } else if (!form.wilaya_id) errors.wilaya_id = 'Wilaya requise'
+  }
+  if (step === 3) {
+    if (form.pricing_type !== 'free') {
+      if (!(form.price > 0)) errors.price = 'Indiquez un prix supérieur à 0 DZD'
+      if (form.pricing_type === 'deposit' && !(form.deposit_amount > 0 && form.deposit_amount <= form.price)) errors.deposit_amount = 'L’acompte doit être compris entre 1 DZD et le prix'
+      if (!form.payment_methods.some(method => method !== 'free')) errors.payment_methods = 'Choisissez au moins un moyen de paiement'
+    }
+    if (form.max_participants != null && !(Number.isInteger(form.max_participants) && form.max_participants >= 1)) errors.max_participants = 'Indiquez au moins 1 place, ou laissez vide pour illimité'
+  }
+  return errors
+}
+
+/** The first step that blocks publishing, so the wizard can jump straight to it. */
+export function firstInvalidStep(form: CreateEventFormData, now: number): { step: number; errors: StepErrors } | null {
+  for (let step = 0; step <= 3; step++) {
+    const errors = eventStepErrors(step, form, now)
+    if (Object.keys(errors).length) return { step, errors }
+  }
+  return null
+}
+
+const hasContent = (form: CreateEventFormData) => !!(form.title.trim() || form.description.trim() || form.start_date || form.wilaya_id)
+
+export function readEventDraft(userId: string, now = Date.now()): StoredEventDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_PREFIX + userId)
+    if (!raw) return null
+    const draft = JSON.parse(raw) as StoredEventDraft
+    if (!draft?.formData || typeof draft.formData.title !== 'string' || now - Date.parse(draft.savedAt) > DRAFT_TTL_MS) {
+      localStorage.removeItem(DRAFT_PREFIX + userId)
+      return null
+    }
+    return { ...draft, step: Math.min(Math.max(0, Number(draft.step) || 0), 5) }
+  } catch { return null }
+}
+
+export function writeEventDraft(userId: string, form: CreateEventFormData, step: number) {
+  try {
+    if (!hasContent(form)) return
+    // Picked files cannot be serialized; uploaded images (existing_images) are kept.
+    const { images: _files, ...rest } = form
+    void _files
+    localStorage.setItem(DRAFT_PREFIX + userId, JSON.stringify({ formData: rest, step, savedAt: new Date().toISOString() }))
+  } catch { /* storage full or disabled: autosave is best effort */ }
+}
+
+export function clearEventDraft(userId: string) {
+  try { localStorage.removeItem(DRAFT_PREFIX + userId) } catch { /* ignore */ }
+}
+
+const EMPTY_TEXT = {
+  address: '', meeting_point: '', maps_link: '', payment_instructions: '',
+  what_to_bring: '', rules: '', cancellation_policy: '', safety_notes: '', what_is_included: '',
+}
+
+/**
+ * What an organizer's next event usually shares with their last one: where
+ * it departs from, socials, prices and payment details, rules and safety.
+ * Title, description, dates, photos and programme always start fresh.
+ */
+export const CARRIED_OVER_FIELDS = [
+  'category_id', 'language', 'social_links', 'is_public',
+  'wilaya_id', 'city_id', 'address', 'meeting_point', 'maps_link', 'is_online',
+  'pricing_type', 'price', 'deposit_amount', 'payment_methods', 'payment_instructions',
+  'max_participants', 'waitlist_enabled', 'min_age', 'max_age', 'gender_restriction',
+  'is_family_friendly', 'is_women_only', 'requires_approval', 'requires_emergency_contact',
+  'what_to_bring', 'rules', 'cancellation_policy', 'safety_notes', 'what_is_included',
+] as const satisfies readonly (keyof CreateEventFormData)[]
+
+export function carryOverFromEvent(previous: Record<string, unknown>): Partial<CreateEventFormData> {
+  const carried: Record<string, unknown> = {}
+  for (const field of CARRIED_OVER_FIELDS) {
+    const value = previous[field]
+    if (value === undefined) continue
+    // Nullable text columns become empty strings, which is what the form inputs expect.
+    carried[field] = value === null && typeof EMPTY_TEXT[field as keyof typeof EMPTY_TEXT] === 'string' ? '' : value
+  }
+  if (Array.isArray(carried.payment_methods) && !carried.payment_methods.length) carried.payment_methods = ['free']
+  return carried as Partial<CreateEventFormData>
+}
+

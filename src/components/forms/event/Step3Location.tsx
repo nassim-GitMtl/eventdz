@@ -16,22 +16,22 @@ export function Step3Location({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">📍 Lieu</h2>
-        <p className="text-sm text-gray-500">Où se déroule votre événement ?</p>
+        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Lieu</h2>
+        <p className="text-sm text-[var(--ink-700)]">Où se déroule votre événement ?</p>
       </div>
 
       {/* Online toggle */}
       <div>
-        <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-blue-50 border border-blue-100">
+        <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-[var(--bg-muted)] border border-[var(--line)]">
           <input
             type="checkbox"
             checked={formData.is_online}
             onChange={e => update('is_online', e.target.checked)}
-            className="w-4 h-4 rounded text-blue-500"
+            className="w-4 h-4 rounded text-[var(--ink-500)]"
           />
           <div>
-            <p className="text-sm font-medium text-gray-900">🌐 Événement en ligne</p>
-            <p className="text-xs text-gray-500">Zoom, Google Meet, Discord, etc.</p>
+            <p className="text-sm font-medium text-[var(--ink-950)]">Événement en ligne</p>
+            <p className="text-xs text-[var(--ink-700)]">Zoom, Google Meet, Discord, etc.</p>
           </div>
         </label>
         {formData.is_online && (
@@ -41,6 +41,7 @@ export function Step3Location({ formData, update, errors }: Props) {
             placeholder="https://meet.google.com/..."
             value={formData.online_link}
             onChange={e => update('online_link', e.target.value)}
+            error={errors.online_link}
           />
         )}
       </div>

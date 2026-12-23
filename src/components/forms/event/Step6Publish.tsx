@@ -1,5 +1,6 @@
 'use client'
 
+import { fromAlgiersInput } from '@/lib/algiers-time'
 import Image from 'next/image'
 import { Calendar, MapPin, Users } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -25,60 +26,60 @@ export function Step6Publish({ formData, onDraft, loading }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">🚀 Prêt à publier ?</h2>
-        <p className="text-sm text-gray-500">Vérifiez votre événement avant de le publier.</p>
+        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Prêt à publier ?</h2>
+        <p className="text-sm text-[var(--ink-700)]">Vérifiez votre événement avant de le publier.</p>
       </div>
 
       {/* Preview card */}
-      <div className="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-4 space-y-3">
+      <div className="bg-gradient-to-br from-[var(--bg-muted)] to-[var(--bg-muted)] border border-[var(--line-strong)] rounded-2xl p-4 space-y-3">
         {existingCover ? <div className="relative h-40 overflow-hidden rounded-xl"><Image src={existingCover.url} alt="Photo principale" fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover" /></div> : formData.images[0] ? <div className="h-40 overflow-hidden rounded-xl"><PhotoPreview file={formData.images[0]} /></div> : null}
-        <p className="text-xs text-gray-500">{(formData.existing_images?.length ?? 0) + formData.images.length} / 3 photos</p>
+        <p className="text-xs text-[var(--ink-700)]">{(formData.existing_images?.length ?? 0) + formData.images.length} / 3 photos</p>
         <div className="flex flex-wrap gap-2">{(formData.social_links ?? []).map((link, i) => {
           const safe = socialLink(link)
           return safe ? <a key={i} href={safe.url} target="_blank" rel="noopener noreferrer" className="text-sm underline">{safe.label}</a> : null
         })}</div>
 
-        <h3 className="text-lg font-bold text-gray-900">{formData.title || 'Titre de l\'événement'}</h3>
+        <h3 className="font-display text-xl text-[var(--ink-950)]">{formData.title || 'Titre de l\'événement'}</h3>
 
         <div className="flex flex-wrap gap-2">
-          {category && <Badge variant="default">{category.icon} {category.name_fr}</Badge>}
+          {category && <Badge variant="default">{category.name_fr}</Badge>}
           {formData.pricing_type === 'free' ? <FreeBadge /> : (
             <Badge variant="warning">{formData.price} DZD</Badge>
           )}
-          {formData.is_women_only && <Badge variant="pink">👩 Femmes</Badge>}
-          {formData.is_family_friendly && <Badge variant="info">👨‍👩‍👧 Famille</Badge>}
+          {formData.is_women_only && <Badge>Femmes</Badge>}
+          {formData.is_family_friendly && <Badge>Famille</Badge>}
         </div>
 
-        <div className="space-y-1.5 text-sm text-gray-600">
+        <div className="space-y-1.5 text-sm text-[var(--ink-700)]">
           {formData.start_date && (
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-orange-400" />
-              {formatDate(formData.start_date, 'fr', 'EEEE d MMMM yyyy • HH:mm')}
+              <Calendar className="w-4 h-4 text-[var(--ink-500)]" />
+              {formatDate(fromAlgiersInput(formData.start_date), 'fr', 'EEEE d MMMM yyyy • HH:mm')}
             </div>
           )}
           {(wilaya || formData.is_online) && (
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-orange-400" />
-              {formData.is_online ? '🌐 En ligne' : wilaya?.name_fr}
+              <MapPin className="w-4 h-4 text-[var(--ink-500)]" />
+              {formData.is_online ? 'En ligne' : wilaya?.name_fr}
             </div>
           )}
           {formData.max_participants && (
             <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-orange-400" />
+              <Users className="w-4 h-4 text-[var(--ink-500)]" />
               Max {formData.max_participants} participants
             </div>
           )}
         </div>
 
         {formData.description && (
-          <p className="text-sm text-gray-600 line-clamp-3">{formData.description}</p>
+          <p className="text-sm text-[var(--ink-700)] line-clamp-3">{formData.description}</p>
         )}
       </div>
 
       {/* Publication notes */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-        <h4 className="font-semibold text-blue-800 mb-2">ℹ️ À savoir</h4>
-        <ul className="text-sm text-blue-700 space-y-1">
+      <div className="bg-[var(--bg-muted)] border border-[var(--line)] rounded-xl p-4">
+        <h4 className="font-semibold text-[var(--ink-800)] mb-2">ℹÀ savoir</h4>
+        <ul className="text-sm text-[var(--ink-800)] space-y-1">
           <li>• Votre événement sera soumis à modération avant publication.</li>
           <li>• Une fois approuvé, il sera visible par tous les utilisateurs.</li>
           <li>• Vous pouvez modifier votre événement après publication.</li>
@@ -93,7 +94,7 @@ export function Step6Publish({ formData, onDraft, loading }: Props) {
         onClick={onDraft}
         disabled={loading}
       >
-        💾 Sauvegarder en brouillon
+        Sauvegarder en brouillon
       </Button>
     </div>
   )

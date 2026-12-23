@@ -1,5 +1,6 @@
 'use client'
 
+import { algiersInputNow } from '@/lib/algiers-time'
 import { Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -36,43 +37,43 @@ export function Step2DateTime({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">📅 Date & Horaire</h2>
-        <p className="text-sm text-gray-500">Quand se déroule votre événement ?</p>
+        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Date & Horaire</h2>
+        <p className="text-sm text-[var(--ink-700)]">Quand se déroule votre événement ?</p>
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
         <Input
-          label="Date et heure de début"
+          label="Début (heure d’Algérie)"
           type="datetime-local"
           value={formData.start_date}
           onChange={e => update('start_date', e.target.value)}
           error={errors.start_date}
           required
-          min={new Date().toISOString().slice(0, 16)}
+          min={algiersInputNow()}
         />
         <Input
-          label="Date et heure de fin"
+          label="Fin (heure d’Algérie)"
           type="datetime-local"
           value={formData.end_date}
           onChange={e => update('end_date', e.target.value)}
           error={errors.end_date}
           required
-          min={formData.start_date || new Date().toISOString().slice(0, 16)}
+          min={formData.start_date || algiersInputNow()}
         />
       </div>
 
       {/* Recurring */}
       <div>
-        <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
+        <label className="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-[var(--bg-muted)] hover:bg-[var(--bg-muted)] transition-colors">
           <input
             type="checkbox"
             checked={formData.is_recurring}
             onChange={e => update('is_recurring', e.target.checked)}
-            className="w-4 h-4 rounded text-orange-500"
+            className="w-4 h-4 rounded text-[var(--brand-dark)]"
           />
           <div>
-            <p className="text-sm font-medium text-gray-900">Événement récurrent</p>
-            <p className="text-xs text-gray-500">Ex: Chaque semaine, chaque mois</p>
+            <p className="text-sm font-medium text-[var(--ink-950)]">Événement récurrent</p>
+            <p className="text-xs text-[var(--ink-700)]">Ex: Chaque semaine, chaque mois</p>
           </div>
         </label>
         {formData.is_recurring && (
@@ -89,8 +90,8 @@ export function Step2DateTime({ formData, update, errors }: Props) {
       <div>
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h3 className="font-semibold text-gray-900">Programme / Agenda</h3>
-            <p className="text-xs text-gray-500">Optionnel - ajoutez les étapes de votre événement</p>
+            <h3 className="font-semibold text-[var(--ink-950)]">Programme / Agenda</h3>
+            <p className="text-xs text-[var(--ink-700)]">Optionnel - ajoutez les étapes de votre événement</p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={addAgendaItem}>
             <Plus className="w-3 h-3" /> Ajouter
@@ -98,13 +99,13 @@ export function Step2DateTime({ formData, update, errors }: Props) {
         </div>
 
         {formData.agenda.length === 0 ? (
-          <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-xl">
-            <p className="text-sm text-gray-400">Aucune étape ajoutée</p>
+          <div className="text-center py-6 border-2 border-dashed border-[var(--line)] rounded-xl">
+            <p className="text-sm text-[var(--ink-500)]">Aucune étape ajoutée</p>
           </div>
         ) : (
           <div className="space-y-3">
             {formData.agenda.map((item, i) => (
-              <div key={i} className="bg-gray-50 rounded-xl p-3 space-y-2">
+              <div key={i} className="bg-[var(--bg-muted)] rounded-xl p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <Input
                     placeholder={`Étape ${i + 1}: Titre`}
@@ -112,7 +113,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
                     onChange={e => updateAgendaItem(i, 'title', e.target.value)}
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => removeAgendaItem(i)} className="text-red-400 hover:text-red-600 p-1">
+                  <button type="button" onClick={() => removeAgendaItem(i)} className="text-[#a43226] hover:text-[#a43226] p-1">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>

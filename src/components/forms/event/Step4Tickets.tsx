@@ -9,14 +9,14 @@ interface Props {
   errors: Record<string, string>
 }
 
-const PAYMENT_METHODS: { value: PaymentMethod; label: string; icon: string; desc?: string }[] = [
-  { value: 'cash', label: 'Espèces à l\'arrivée', icon: '💵', desc: 'Paiement sur place' },
-  { value: 'baridimob', label: 'BaridiMob', icon: '📱', desc: 'CCP / BaridiMob' },
-  { value: 'ccp', label: 'CCP', icon: '🏦', desc: 'Compte courant postal' },
-  { value: 'bank_transfer', label: 'Virement bancaire', icon: '🏛', desc: 'RIB / IBAN' },
+const PAYMENT_METHODS: { value: PaymentMethod; label: string; desc?: string }[] = [
+  { value: 'cash', label: 'Espèces à l\'arrivée', desc: 'Paiement sur place' },
+  { value: 'baridimob', label: 'BaridiMob', desc: 'CCP / BaridiMob' },
+  { value: 'ccp', label: 'CCP', desc: 'Compte courant postal' },
+  { value: 'bank_transfer', label: 'Virement bancaire', desc: 'RIB / IBAN' },
 ]
 
-export function Step4Tickets({ formData, update }: Props) {
+export function Step4Tickets({ formData, update, errors }: Props) {
   const togglePaymentMethod = (method: PaymentMethod) => {
     const current = formData.payment_methods ?? []
     const updated = current.includes(method)
@@ -28,18 +28,18 @@ export function Step4Tickets({ formData, update }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">🎟 Tickets & Capacité</h2>
-        <p className="text-sm text-gray-500">Définissez le prix et le nombre de places.</p>
+        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Tickets & Capacité</h2>
+        <p className="text-sm text-[var(--ink-700)]">Définissez le prix et le nombre de places.</p>
       </div>
 
       {/* Pricing type */}
       <div>
-        <label className="text-sm font-medium text-gray-700 mb-2 block">Type de prix</label>
+        <label className="text-sm font-medium text-[var(--ink-800)] mb-2 block">Type de prix</label>
         <div className="grid grid-cols-3 gap-3">
           {([
-            { value: 'free' as PricingType, label: 'Gratuit', icon: '🎁' },
-            { value: 'paid' as PricingType, label: 'Payant', icon: '💰' },
-            { value: 'deposit' as PricingType, label: 'Acompte', icon: '🤝' },
+            { value: 'free' as PricingType, label: 'Gratuit' },
+            { value: 'paid' as PricingType, label: 'Payant' },
+            { value: 'deposit' as PricingType, label: 'Acompte' },
           ]).map(opt => (
             <button
               key={opt.value}
@@ -50,12 +50,11 @@ export function Step4Tickets({ formData, update }: Props) {
               }}
               className={`p-3 rounded-xl border-2 text-center transition-colors ${
                 formData.pricing_type === opt.value
-                  ? 'border-orange-400 bg-orange-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  ? 'border-[var(--brand)] bg-[#f7ede6]'
+                  : 'border-[var(--line)] hover:border-[var(--line-strong)]'
               }`}
             >
-              <span className="text-xl block mb-1">{opt.icon}</span>
-              <span className="text-sm font-medium text-gray-900">{opt.label}</span>
+              <span className="text-sm font-medium text-[var(--ink-950)]">{opt.label}</span>
             </button>
           ))}
         </div>
@@ -70,6 +69,7 @@ export function Step4Tickets({ formData, update }: Props) {
               min="0"
               value={formData.price || ''}
               onChange={e => update('price', Number(e.target.value))}
+              error={errors.price}
               placeholder="Ex: 500"
               required
             />
@@ -80,35 +80,36 @@ export function Step4Tickets({ formData, update }: Props) {
                 min="0"
                 value={formData.deposit_amount || ''}
                 onChange={e => update('deposit_amount', Number(e.target.value))}
+                error={errors.deposit_amount}
                 placeholder="Ex: 200"
               />
             )}
           </div>
 
           <div>
-            <label className="text-sm font-medium text-gray-700 mb-2 block">
+            <p id="payment-methods-label" className="text-sm font-medium text-[var(--ink-800)] mb-2 block">
               Méthodes de paiement acceptées
-            </label>
-            <div className="space-y-2">
+            </p>
+            {errors.payment_methods && <p role="alert" className="mb-2 text-xs text-[#a43226]">{errors.payment_methods}</p>}
+            <div className="space-y-2" role="group" aria-labelledby="payment-methods-label">
               {PAYMENT_METHODS.map(method => (
                 <label
                   key={method.value}
                   className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                     formData.payment_methods?.includes(method.value)
-                      ? 'border-orange-400 bg-orange-50'
-                      : 'border-gray-200 hover:border-gray-300'
+                      ? 'border-[var(--brand)] bg-[#f7ede6]'
+                      : 'border-[var(--line)] hover:border-[var(--line-strong)]'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={formData.payment_methods?.includes(method.value) ?? false}
                     onChange={() => togglePaymentMethod(method.value)}
-                    className="rounded text-orange-500"
+                    className="rounded text-[var(--brand-dark)]"
                   />
-                  <span className="text-xl">{method.icon}</span>
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{method.label}</p>
-                    {method.desc && <p className="text-xs text-gray-500">{method.desc}</p>}
+                    <p className="text-sm font-medium text-[var(--ink-950)]">{method.label}</p>
+                    {method.desc && <p className="text-xs text-[var(--ink-700)]">{method.desc}</p>}
                   </div>
                 </label>
               ))}
@@ -133,20 +134,21 @@ export function Step4Tickets({ formData, update }: Props) {
           min="1"
           value={formData.max_participants ?? ''}
           onChange={e => update('max_participants', e.target.value ? Number(e.target.value) : null)}
+          error={errors.max_participants}
           placeholder="Laissez vide pour illimité"
         />
       </div>
 
-      <label className="flex items-center gap-3 cursor-pointer p-3 bg-gray-50 rounded-xl">
+      <label className="flex items-center gap-3 cursor-pointer p-3 bg-[var(--bg-muted)] rounded-xl">
         <input
           type="checkbox"
           checked={formData.waitlist_enabled}
           onChange={e => update('waitlist_enabled', e.target.checked)}
-          className="rounded text-orange-500"
+          className="rounded text-[var(--brand-dark)]"
         />
         <div>
-          <p className="text-sm font-medium text-gray-900">Activer la liste d&apos;attente</p>
-          <p className="text-xs text-gray-500">Les personnes supplémentaires rejoindront la liste d&apos;attente</p>
+          <p className="text-sm font-medium text-[var(--ink-950)]">Activer la liste d&apos;attente</p>
+          <p className="text-xs text-[var(--ink-700)]">Les personnes supplémentaires rejoindront la liste d&apos;attente</p>
         </div>
       </label>
     </div>

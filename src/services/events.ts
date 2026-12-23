@@ -214,52 +214,40 @@ export async function updateEvent(eventId: string, updates: Record<string, unkno
   return data
 }
 
+const JOIN_ERRORS: [RegExp, string][] = [
+  [/Event is full/i, 'Cette sortie est complète.'],
+  [/Emergency contact required/i, 'Un contact d’urgence est requis pour cette sortie.'],
+  [/not open for registration/i, 'Les inscriptions à cette sortie sont fermées.'],
+  [/Organizers cannot join/i, 'Vous organisez cette sortie : inutile de vous y inscrire.'],
+  [/Authentication required/i, 'Connectez-vous pour vous inscrire.'],
+]
+
+/**
+ * Registers the member. The database decides the status (approval, waitlist,
+ * capacity under a row lock), so there is no read-then-write race here.
+ */
 export async function joinEvent(eventId: string, userId: string, options?: {
   emergencyContactName?: string
   emergencyContactPhone?: string
   notes?: string
 }) {
-  const supabase = createSupabaseClient()
-
-  // Get event details
-  const { data: event } = await supabase
-    .from('events')
-    .select('*')
-    .eq('id', eventId)
-    .single()
-
-  if (!event) throw new Error('Event not found')
-
-  // Determine initial status
-  let status: string = 'approved'
-  if (event.requires_approval) status = 'pending'
-  if (event.max_participants && event.current_participants >= event.max_participants) {
-    if (event.waitlist_enabled) status = 'waitlisted'
-    else throw new Error('Event is full')
-  }
-
-  const paymentStatus = event.pricing_type === 'free' ? null : 'pending'
-
-  const { data, error } = await supabase
+  const { data, error } = await createSupabaseClient()
     .from('event_participants')
     .insert({
       event_id: eventId,
       user_id: userId,
-      status,
-      payment_status: paymentStatus ?? undefined,
-      payment_method: event.pricing_type === 'free' ? 'free' : null,
-      notes: options?.notes ?? null,
-      emergency_contact_name: options?.emergencyContactName ?? null,
-      emergency_contact_phone: options?.emergencyContactPhone ?? null,
+      status: 'pending',
+      notes: options?.notes?.trim().slice(0, 500) || null,
+      emergency_contact_name: options?.emergencyContactName?.trim() || null,
+      emergency_contact_phone: options?.emergencyContactPhone?.trim() || null,
     })
     .select()
     .single()
 
   if (error) {
-    if (error.code === '23505') throw new Error('Already joined')
-    throw new Error(error.message)
+    if (error.code === '23505') throw new Error('Vous êtes déjà inscrit à cette sortie.')
+    throw new Error(JOIN_ERRORS.find(([pattern]) => pattern.test(error.message))?.[1] ?? 'Inscription impossible pour le moment. Réessayez dans un instant.')
   }
-
   return data
 }
 

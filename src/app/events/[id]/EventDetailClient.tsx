@@ -14,9 +14,10 @@ import {
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
 import { Button } from '@/components/ui/Button'
+import { Input, Textarea } from '@/components/ui/Input'
 import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
 import { Avatar } from '@/components/ui/Avatar'
-import { Modal, ConfirmModal } from '@/components/ui/Modal'
+import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { joinEvent, saveEvent, unsaveEvent, reportEvent, isEventSaved } from '@/services/events'
@@ -49,6 +50,11 @@ export function EventDetailClient({ event }: Props) {
   const [showReportModal, setShowReportModal] = useState(false)
   const [reportReason, setReportReason] = useState('')
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
+  const [joinNote, setJoinNote] = useState('')
+  const [contact, setContact] = useState<{ name: string; phone: string } | null>(null)
+  const contactName = contact?.name ?? profile?.emergency_contact_name ?? ''
+  const contactPhone = contact?.phone ?? profile?.emergency_contact_phone ?? ''
+  const contactMissing = event.requires_emergency_contact && (!contactName.trim() || contactPhone.replace(/\D/g, '').length < 9)
 
   useEffect(() => {
     setSaved(false)
@@ -133,20 +139,23 @@ export function EventDetailClient({ event }: Props) {
 
   const handleJoin = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
+    if (contactMissing) { toast.error('Indiquez un contact d’urgence joignable.'); return }
     setJoining(true)
     try {
       const participation = await joinEvent(event.id, user.id, {
-        emergencyContactName: profile?.emergency_contact_name ?? undefined,
-        emergencyContactPhone: profile?.emergency_contact_phone ?? undefined,
+        emergencyContactName: contactName,
+        emergencyContactPhone: contactPhone,
+        notes: joinNote,
       })
       setRegistration(participation as unknown as EventParticipant)
       setShowJoinModal(false)
-      toast.success(participation.status === 'waitlisted' ? 'Ajouté à la liste d’attente' : participation.status === 'pending' ? t('requestSent') : 'Inscription enregistrée !')
+      setJoinNote('')
+      toast.success(participation.status === 'waitlisted' ? 'Vous êtes sur la liste d’attente'
+        : participation.status === 'pending' ? 'Demande envoyée à l’organisateur'
+        : event.pricing_type === 'free' ? 'Inscription confirmée' : 'Inscription enregistrée. Vous pouvez maintenant payer.')
+      router.refresh()
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t('somethingWentWrong')
-      if (msg === 'Already joined') toast.error('Vous avez déjà rejoint cet événement')
-      else if (msg === 'Event is full') toast.error(t('eventFull'))
-      else toast.error(msg)
+      toast.error(err instanceof Error ? err.message : t('somethingWentWrong'))
     } finally {
       setJoining(false)
     }
@@ -600,19 +609,34 @@ export function EventDetailClient({ event }: Props) {
         </div>
       )}
 
-      {/* Join confirmation modal */}
-      <ConfirmModal
-        isOpen={showJoinModal}
-        onClose={() => setShowJoinModal(false)}
-        onConfirm={handleJoin}
-        title={event.requires_approval ? 'Envoyer une demande' : "Confirmer l'inscription"}
-        message={event.pricing_type !== 'free'
-          ? `Prix: ${formatPrice(event.price, 'DZD', locale)}. Vous devrez ensuite effectuer le paiement.`
-          : `Vous allez rejoindre "${event.title}".`
-        }
-        confirmLabel={event.requires_approval ? 'Envoyer la demande' : 'Confirmer'}
-        loading={joining}
-      />
+      {/* Join modal */}
+      <Modal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} title={isFull ? 'Rejoindre la liste d’attente' : event.requires_approval ? 'Demander à rejoindre' : 'Confirmer l’inscription'} size="sm">
+        <form onSubmit={submitEvent => { submitEvent.preventDefault(); void handleJoin() }} className="space-y-4">
+          <dl className="divide-y divide-[var(--line)] rounded-[var(--radius-lg)] border border-[var(--line)] text-sm">
+            <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-[var(--ink-700)]">Sortie</dt><dd className="truncate text-end font-semibold">{event.title}</dd></div>
+            <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-[var(--ink-700)]">Date</dt><dd className="text-end first-letter:uppercase">{formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}</dd></div>
+            <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-[var(--ink-700)]">Prix</dt><dd className="text-end font-semibold tabular-nums">{priceLabel}</dd></div>
+          </dl>
+          <p className="text-xs leading-relaxed text-[var(--ink-700)]">
+            {isFull ? 'La sortie est complète : vous serez prévenu si une place se libère.'
+              : event.requires_approval ? 'L’organisateur valide chaque demande. Vous recevrez une notification.'
+              : event.pricing_type !== 'free' ? 'Votre place est réservée ; le paiement se fait ensuite selon les moyens proposés.'
+              : 'Votre place est confirmée immédiatement.'}
+          </p>
+          {event.requires_emergency_contact && (
+            <fieldset className="space-y-3">
+              <legend className="mb-2 text-sm font-semibold text-[var(--ink-950)]">Contact d’urgence</legend>
+              <Input label="Nom" autoComplete="off" required value={contactName} onChange={e => setContact({ name: e.target.value, phone: contactPhone })} />
+              <Input label="Téléphone" type="tel" inputMode="tel" autoComplete="off" required placeholder="05 55 12 34 56" value={contactPhone} onChange={e => setContact({ name: contactName, phone: e.target.value })} />
+            </fieldset>
+          )}
+          <Textarea label="Un mot pour l’organisateur (facultatif)" rows={3} maxLength={500} value={joinNote} onChange={e => setJoinNote(e.target.value)} placeholder="Niveau, covoiturage, question…" />
+          <div className="flex gap-2 pt-1">
+            <Button type="button" variant="outline" fullWidth onClick={() => setShowJoinModal(false)}>Annuler</Button>
+            <Button type="submit" fullWidth loading={joining} disabled={contactMissing}>{joinLabel}</Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Share modal */}
       <Modal isOpen={showShareModal} onClose={() => setShowShareModal(false)} title="Partager l'événement" size="sm">

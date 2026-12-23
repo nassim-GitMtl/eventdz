@@ -1,8 +1,8 @@
 'use client'
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronRight, ChevronLeft, Check } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Check, Lock, RotateCcw, X, Copy } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { createEvent, updateEvent } from '@/services/events'
@@ -19,15 +19,10 @@ import toast from 'react-hot-toast'
 import type { CreateEventFormData, Language, PricingType, PaymentMethod, Gender } from '@/types'
 import { uploadFile } from '@/lib/supabase'
 import { eventMediaErrors, socialLink } from '@/lib/event-media'
+import { fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
+import { eventStepErrors, firstInvalidStep, readEventDraft, writeEventDraft, clearEventDraft, carryOverFromEvent, CARRIED_OVER_FIELDS, type StoredEventDraft } from '@/lib/event-draft'
 
-const STEPS = [
-  { label: 'Infos', icon: '📝' },
-  { label: 'Date', icon: '📅' },
-  { label: 'Lieu', icon: '📍' },
-  { label: 'Tickets', icon: '🎟' },
-  { label: 'Sécurité', icon: '🛡' },
-  { label: 'Publier', icon: '🚀' },
-]
+const STEPS = ['Infos', 'Date', 'Lieu', 'Tickets', 'Sécurité', 'Publier'].map(label => ({ label }))
 
 const defaultFormData: CreateEventFormData = {
   title: '',
@@ -85,6 +80,40 @@ function CreateEventContent() {
   const [loadingEdit, setLoadingEdit] = useState(!!editId)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
+  // Autosave for new events: a long form should survive a closed tab or a lost connection.
+  const draftKey = user && !editId ? user.id : null
+  const [checkedDraftKey, setCheckedDraftKey] = useState<string | null>(null)
+  const [restorable, setRestorable] = useState<StoredEventDraft | null>(null)
+  if (draftKey !== checkedDraftKey) {
+    setCheckedDraftKey(draftKey)
+    setRestorable(draftKey ? readEventDraft(draftKey) : null)
+  }
+  // A new event starts from the organizer's last one: departure point, socials,
+  // prices, rules… rarely change between outings. Only a pristine form is filled.
+  const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null)
+  const touched = useRef(false)
+  useEffect(() => {
+    if (!draftKey) return
+    let active = true
+    void createSupabaseClient().from('events').select(CARRIED_OVER_FIELDS.join(', ') + ', title')
+      .eq('organizer_id', draftKey).neq('status', 'archived')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return
+        if (touched.current) return
+        const previous = data as unknown as Record<string, unknown>
+        setFormData({ ...defaultFormData, ...carryOverFromEvent(previous) })
+        setPrefilledFrom(typeof previous.title === 'string' ? previous.title : 'votre dernier événement')
+      })
+    return () => { active = false }
+  }, [draftKey])
+
+  useEffect(() => {
+    if (!draftKey || restorable || editEventId) return
+    const timer = setTimeout(() => writeEventDraft(draftKey, formData, step), 600)
+    return () => clearTimeout(timer)
+  }, [draftKey, restorable, editEventId, formData, step])
+
   // Load existing event data when editing a draft
   useEffect(() => {
     if (!editId || !user) return
@@ -112,8 +141,8 @@ function CreateEventContent() {
           social_links: (d.social_links as string[]) ?? [],
           is_public: (d.is_public as boolean) ?? true,
           language: ((d.language as string) ?? 'fr') as Language,
-          start_date: (d.start_date as string) ?? '',
-          end_date: (d.end_date as string) ?? '',
+          start_date: toAlgiersInput(d.start_date as string),
+          end_date: toAlgiersInput(d.end_date as string),
           is_recurring: (d.is_recurring as boolean) ?? false,
           recurrence_rule: (d.recurrence_rule as string) ?? '',
           agenda: agendaRaw.map((a, i) => ({
@@ -157,10 +186,10 @@ function CreateEventContent() {
 
   if (!user) {
     return (
-      <div className="max-w-md mx-auto px-4 py-16 text-center">
-        <span className="text-4xl block mb-4">🔒</span>
-        <h1 className="text-xl font-bold mb-2">Connexion requise</h1>
-        <p className="text-gray-500 mb-6">Vous devez être connecté pour créer un événement.</p>
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <Lock className="mx-auto mb-4 h-8 w-8 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+        <h1 className="mb-2 font-display text-2xl">Connexion requise</h1>
+        <p className="mb-6 text-sm text-[var(--ink-700)]">Vous devez être connecté pour créer un événement.</p>
         <Button onClick={() => router.push('/login')}>Se connecter</Button>
       </div>
     )
@@ -170,36 +199,22 @@ function CreateEventContent() {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-orange-500 mx-auto mb-4" />
-          <p className="text-gray-500 text-sm">Chargement du brouillon…</p>
+          <div className="mx-auto mb-4 h-8 w-8 rounded-full border-2 border-[var(--line)] border-b-[var(--brand)] motion-safe:animate-spin" />
+          <p className="text-sm text-[var(--ink-700)]">Chargement du brouillon…</p>
         </div>
       </div>
     )
   }
 
   const update = (key: keyof CreateEventFormData, value: unknown) => {
+    touched.current = true
     setFormData(prev => ({ ...prev, [key]: value }))
     if (errors[key]) setErrors(prev => { const e = {...prev}; delete e[key]; return e })
   }
 
   const validateStep = (): boolean => {
-    const newErrors: Record<string, string> = {}
-    if (step === 0) {
-      if (!formData.title.trim()) newErrors.title = 'Titre requis'
-      if (!formData.category_id) newErrors.category_id = 'Catégorie requise'
-      if (!formData.description.trim()) newErrors.description = 'Description requise'
-      Object.assign(newErrors, eventMediaErrors(formData.images, formData.existing_images?.length ?? 0, formData.social_links ?? []))
-    }
-    if (step === 1) {
-      if (!formData.start_date) newErrors.start_date = 'Date de début requise'
-      if (!formData.end_date) newErrors.end_date = 'Date de fin requise'
-      if (formData.start_date && formData.end_date && formData.end_date < formData.start_date) {
-        newErrors.end_date = 'La date de fin doit être après le début'
-      }
-    }
-    if (step === 2 && !formData.is_online) {
-      if (!formData.wilaya_id) newErrors.wilaya_id = 'Wilaya requise'
-    }
+    const newErrors = eventStepErrors(step, formData, Date.now())
+    if (step === 0) Object.assign(newErrors, eventMediaErrors(formData.images, formData.existing_images?.length ?? 0, formData.social_links ?? []))
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
@@ -216,17 +231,28 @@ function CreateEventContent() {
       setStep(0)
       return
     }
+    // Publishing re-checks every step: dates may have passed since they were entered.
+    if (!isDraft) {
+      const invalid = firstInvalidStep(formData, Date.now())
+      if (invalid) {
+        setErrors(invalid.errors)
+        setStep(invalid.step)
+        toast.error('Vérifiez les champs signalés avant de publier.')
+        return
+      }
+    }
     setLoading(true)
     try {
       const supabase = createSupabaseClient()
 
-      // ── 1. Upload new image files ──────────────────────────────────────
-      const uploadedImages: { url: string; path: string }[] = []
-      for (const file of formData.images) {
-        const path = `events/${user.id}/${Date.now()}-${file.name}`
-        const url = await uploadFile('event-images', path, file)
-        uploadedImages.push({ url, path })
-      }
+      // ── 1. Upload new image files, all at once, under collision-free names ──
+      const uploadedImages = await Promise.all(formData.images.map(async file => {
+        const extension = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[file.type] ?? 'jpg'
+        const path = `events/${user.id}/${crypto.randomUUID()}.${extension}`
+        return { url: await uploadFile('event-images', path, file), path }
+      }))
+      const startDate = fromAlgiersInput(formData.start_date)
+      const endDate = fromAlgiersInput(formData.end_date)
 
       // ── 2. Create or update the event row ─────────────────────────────
       let eventId: string
@@ -238,8 +264,8 @@ function CreateEventContent() {
           description: formData.description,
           social_links: (formData.social_links ?? []).map(link => socialLink(link)?.url).filter((link): link is string => !!link),
           language: formData.language,
-          start_date: formData.start_date,
-          end_date: formData.end_date,
+          start_date: startDate,
+          end_date: endDate,
           is_recurring: formData.is_recurring,
           recurrence_rule: formData.recurrence_rule || null,
           wilaya_id: formData.wilaya_id,
@@ -272,7 +298,7 @@ function CreateEventContent() {
         })
         eventId = editEventId
       } else {
-        const event = await createEvent({ ...formData, social_links: (formData.social_links ?? []).map(link => socialLink(link)?.url).filter((link): link is string => !!link) }, user.id, true)
+        const event = await createEvent({ ...formData, start_date: startDate, end_date: endDate, social_links: (formData.social_links ?? []).map(link => socialLink(link)?.url).filter((link): link is string => !!link) }, user.id, true)
         eventId = event.id
         setEditEventId(eventId)
       }
@@ -286,10 +312,10 @@ function CreateEventContent() {
         const { error } = await supabase.from('event_images').delete().eq('event_id', eventId).in('id', removedIds)
         if (error) throw error
       }
-      for (let i = 0; i < retained.length; i++) {
-        const { error } = await supabase.from('event_images').update({ is_cover: i === 0, order_index: i }).eq('event_id', eventId).eq('id', retained[i].id)
-        if (error) throw error
-      }
+      const reordered = await Promise.all(retained.map((image, i) =>
+        supabase.from('event_images').update({ is_cover: i === 0, order_index: i }).eq('event_id', eventId).eq('id', image.id)))
+      const reorderError = reordered.find(result => result.error)?.error
+      if (reorderError) throw reorderError
       if (uploadedImages.length > 0) {
         // On update: existing images stay; we just add new ones
         // Get current max order_index to append after
@@ -336,7 +362,8 @@ function CreateEventContent() {
       }
 
       if (!isDraft) await updateEvent(eventId, { status: 'pending_approval' })
-      toast.success(isDraft ? '💾 Brouillon sauvegardé !' : 'Événement soumis à modération !')
+      if (draftKey) clearEventDraft(draftKey)
+      toast.success(isDraft ? 'Brouillon enregistré' : 'Événement envoyé en modération')
       router.push(isDraft ? '/dashboard' : `/events/${eventId}`)
     } catch (err) {
       const message = err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
@@ -356,10 +383,31 @@ function CreateEventContent() {
         <h1 className="section-title mb-3">
           {editEventId ? 'Modifier l\'événement' : t('createEvent')}
         </h1>
-        <p className="text-gray-500 text-sm">
-          {editEventId ? 'Modifiez et soumettez votre événement à la modération.' : 'Préparez votre sortie, puis soumettez-la à la modération.'}
+        <p className="text-sm text-[var(--ink-700)]">
+          {editEventId ? 'Modifiez et soumettez votre événement à la modération.' : 'Préparez votre sortie, puis soumettez-la à la modération. Votre saisie est enregistrée sur cet appareil.'}
         </p>
       </div>
+
+      {prefilledFrom && !restorable && !editEventId && (
+        <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4">
+          <Copy className="h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm text-[var(--ink-800)]">
+            Lieu, réseaux, tarifs et règles repris de « {prefilledFrom} ». Il reste le titre, la description, les dates et les photos.
+          </p>
+          <Button size="sm" variant="outline" onClick={() => { setFormData(defaultFormData); setPrefilledFrom(null) }}>Repartir de zéro</Button>
+        </div>
+      )}
+
+      {restorable && (
+        <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4">
+          <RotateCcw className="h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm text-[var(--ink-800)]">
+            Une saisie non terminée{restorable.formData.title ? <> (« {restorable.formData.title} »)</> : null} a été retrouvée.
+          </p>
+          <Button size="sm" onClick={() => { setFormData({ ...defaultFormData, ...restorable.formData, images: [] }); setStep(restorable.step); setRestorable(null); setPrefilledFrom(null); touched.current = true }}>Reprendre</Button>
+          <button type="button" aria-label="Ignorer la saisie retrouvée" onClick={() => { if (draftKey) clearEventDraft(draftKey); setRestorable(null) }} className="icon-btn h-9 w-9 text-[var(--ink-700)]"><X className="h-4 w-4" /></button>
+        </div>
+      )}
 
       {/* Step indicator */}
       <div className="flex items-center gap-1 mb-8 overflow-x-auto no-scrollbar">
@@ -379,14 +427,14 @@ function CreateEventContent() {
               <span>{s.label}</span>
             </button>
             {i < STEPS.length - 1 && (
-              <ChevronRight className={`w-3 h-3 flex-shrink-0 ${i < step ? 'text-orange-400' : 'text-gray-200'}`} />
+              <ChevronRight className={`h-3 w-3 shrink-0 ${i < step ? 'text-[var(--ink-500)]' : 'text-[var(--line-strong)]'}`} aria-hidden="true" />
             )}
           </div>
         ))}
       </div>
 
       {/* Step content */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-6">
+      <div className="mb-6 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:p-6">
         {step === 0 && <Step1BasicInfo {...stepProps} />}
         {step === 1 && <Step2DateTime {...stepProps} />}
         {step === 2 && <Step3Location {...stepProps} />}
@@ -411,7 +459,7 @@ function CreateEventContent() {
           </Button>
         ) : (
           <Button onClick={() => handleSubmit(false)} loading={loading} size="lg">
-            🚀 {t('publishEvent')}
+            {t('publishEvent')}
           </Button>
         )}
       </div>

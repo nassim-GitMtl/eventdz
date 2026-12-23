@@ -62,8 +62,8 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-bold text-gray-900 mb-1">📝 Informations de base</h2>
-        <p className="text-sm text-gray-500">Décrivez votre événement pour attirer les participants.</p>
+        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Informations de base</h2>
+        <p className="text-sm text-[var(--ink-700)]">Décrivez votre événement pour attirer les participants.</p>
       </div>
 
       <Input
@@ -109,11 +109,11 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
 
       {/* Visibility */}
       <div>
-        <label className="text-sm font-medium text-gray-700 mb-2 block">Visibilité</label>
+        <label className="text-sm font-medium text-[var(--ink-800)] mb-2 block">Visibilité</label>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { value: true, label: '🌍 Public', desc: 'Visible par tous' },
-            { value: false, label: '🔒 Privé', desc: 'Sur invitation' },
+            { value: true, label: 'Public', desc: 'Visible par tous' },
+            { value: false, label: 'Privé', desc: 'Sur invitation' },
           ].map(opt => (
             <button
               key={String(opt.value)}
@@ -121,12 +121,12 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
               onClick={() => update('is_public', opt.value)}
               className={`p-3 rounded-xl border-2 text-left transition-colors ${
                 formData.is_public === opt.value
-                  ? 'border-orange-400 bg-orange-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  ? 'border-[var(--brand)] bg-[#f7ede6]'
+                  : 'border-[var(--line)] hover:border-[var(--line-strong)]'
               }`}
             >
-              <p className="font-medium text-sm text-gray-900">{opt.label}</p>
-              <p className="text-xs text-gray-500">{opt.desc}</p>
+              <p className="font-medium text-sm text-[var(--ink-950)]">{opt.label}</p>
+              <p className="text-xs text-[var(--ink-700)]">{opt.desc}</p>
             </button>
           ))}
         </div>
@@ -134,20 +134,20 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
 
       {/* Image upload */}
       <div>
-        <label className="text-sm font-medium text-gray-700 mb-2 block">
-          Photos de l&apos;événement <span className="text-gray-500">(1 obligatoire + 2 facultatives)</span>
+        <label className="text-sm font-medium text-[var(--ink-800)] mb-2 block">
+          Photos de l&apos;événement <span className="text-[var(--ink-700)]">(1 obligatoire + 2 facultatives)</span>
         </label>
-        <p className="mb-3 text-sm text-gray-500">La première photo est la couverture. JPG, PNG ou WebP, 10 Mo maximum par photo.</p>
+        <p className="mb-3 text-sm text-[var(--ink-700)]">La première photo est la couverture. JPG, PNG ou WebP, 10 Mo maximum par photo.</p>
         <div className="grid grid-cols-3 gap-2">
           {existing.map((image, i) => (
-            <div key={image.id} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100">
+            <div key={image.id} className="relative aspect-square rounded-xl overflow-hidden bg-[var(--bg-muted)]">
               <Image src={image.url} alt={`Photo enregistrée ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 200px" className="object-cover" />
               <button type="button" aria-label={`Retirer la photo enregistrée ${i + 1}`} onClick={() => update('existing_images', existing.filter(photo => photo.id !== image.id))} className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-4 w-4" /></button>
               <span className="absolute bottom-1 left-1 text-xs bg-black/70 text-white rounded px-2 py-1">{i === 0 ? 'Principale' : 'Enregistrée'}</span>
             </div>
           ))}
           {formData.images.map((file, i) => (
-            <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-gray-100">
+            <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-[var(--bg-muted)]">
               <PhotoPreview file={file} />
               {existing.length === 0 && i === 0 && (
                 <span className="absolute top-1 left-1 text-xs bg-black/50 text-white rounded-full px-1.5 py-0.5">
@@ -158,7 +158,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
                 type="button"
                 onClick={() => removeImage(i)}
                 aria-label={`Retirer la photo ${existing.length + i + 1}`}
-                className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center"
+                className="absolute top-1 right-1 w-5 h-5 bg-[#a43226] text-white rounded-full flex items-center justify-center"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -168,10 +168,10 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-gray-300 hover:border-orange-400 hover:bg-orange-50 flex flex-col items-center justify-center gap-1 transition-colors"
+              className="aspect-square rounded-xl border-2 border-dashed border-[var(--line-strong)] hover:border-[var(--brand)] hover:bg-[var(--bg-muted)] flex flex-col items-center justify-center gap-1 transition-colors"
             >
-              <Upload className="w-5 h-5 text-gray-400" />
-              <span className="text-xs text-gray-500">{photoCount === 0 ? 'Photo principale *' : 'Photo facultative'}</span>
+              <Upload className="w-5 h-5 text-[var(--ink-500)]" />
+              <span className="text-xs text-[var(--ink-700)]">{photoCount === 0 ? 'Photo principale *' : 'Photo facultative'}</span>
             </button>
           )}
         </div>
@@ -183,17 +183,17 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
           onChange={handleImageUpload}
           className="hidden"
         />
-        {(uploadError || errors.images) && <p role="alert" className="mt-2 text-sm text-red-600">{uploadError || errors.images}</p>}
+        {(uploadError || errors.images) && <p role="alert" className="mt-2 text-sm text-[#a43226]">{uploadError || errors.images}</p>}
       </div>
 
-      <div className="space-y-3 border-t border-gray-200 pt-5">
-        <h3 className="text-sm font-medium text-gray-700">Réseaux sociaux <span className="text-gray-500">(facultatif)</span></h3>
-        <p className="text-sm text-gray-500">Jusqu&apos;à trois liens : Instagram, Facebook, TikTok, YouTube, X, LinkedIn, WhatsApp ou Telegram.</p>
+      <div className="space-y-3 border-t border-[var(--line)] pt-5">
+        <h3 className="text-sm font-medium text-[var(--ink-800)]">Réseaux sociaux <span className="text-[var(--ink-700)]">(facultatif)</span></h3>
+        <p className="text-sm text-[var(--ink-700)]">Jusqu&apos;à trois liens : Instagram, Facebook, TikTok, YouTube, X, LinkedIn, WhatsApp ou Telegram.</p>
         {Array.from({ length: 3 }, (_, i) => (
           <Input key={i} label={`Lien social ${i + 1}`} type="url" placeholder="https://www.instagram.com/votre-page" value={links[i] ?? ''} maxLength={500}
             onChange={e => { const next = [...links]; next[i] = e.target.value; update('social_links', next) }} />
         ))}
-        {errors.social_links && <p role="alert" className="text-sm text-red-600">{errors.social_links}</p>}
+        {errors.social_links && <p role="alert" className="text-sm text-[#a43226]">{errors.social_links}</p>}
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { format, formatDistanceToNow, isToday, isTomorrow, parseISO } from 'date-fns'
+import { addDays, format, formatDistanceToNow, isSameDay, parseISO } from 'date-fns'
+import { algiersWallClock } from './algiers-time'
 import { fr, ar } from 'date-fns/locale'
 import type { Locale } from './i18n'
 import type { Event, ParticipantStatus, EventStatus } from '@/types'
@@ -17,16 +18,18 @@ export function formatPrice(amount: number, currency = 'DZD', locale: Locale = '
   return `${amount.toLocaleString('fr-DZ')} ${unit}`
 }
 
+/** Dates read as the Algiers wall clock, the same on the server and on every device. */
 export function formatDate(dateStr: string, locale: Locale = 'fr', formatStr = 'PPP'): string {
-  const date = parseISO(dateStr)
+  const date = algiersWallClock(parseISO(dateStr))
   const dateLocale = locale === 'ar' ? ar : fr
   return format(date, formatStr, { locale: dateLocale })
 }
 
 export function formatDateShort(dateStr: string, locale: Locale = 'fr'): string {
-  const date = parseISO(dateStr)
-  if (isToday(date)) return locale === 'ar' ? 'اليوم' : locale === 'en' ? 'Today' : "Aujourd'hui"
-  if (isTomorrow(date)) return locale === 'ar' ? 'غدًا' : locale === 'en' ? 'Tomorrow' : 'Demain'
+  const date = algiersWallClock(parseISO(dateStr))
+  const today = algiersWallClock(new Date())
+  if (isSameDay(date, today)) return locale === 'ar' ? 'اليوم' : locale === 'en' ? 'Today' : "Aujourd'hui"
+  if (isSameDay(date, addDays(today, 1))) return locale === 'ar' ? 'غدًا' : locale === 'en' ? 'Tomorrow' : 'Demain'
   return formatDate(dateStr, locale, 'EEE d MMM')
 }
 
