@@ -46,11 +46,11 @@ export function VerifiedBadge({ size = 'sm' }: { size?: 'sm' | 'md' }) {
 }
 
 export function WomenOnlyBadge() {
-  return <Badge variant="pink">Femmes</Badge>
+  return <Badge>Femmes</Badge>
 }
 
 export function FamilyBadge() {
-  return <Badge variant="info">Famille</Badge>
+  return <Badge>Famille</Badge>
 }
 
 export function FreeBadge() {
@@ -62,5 +62,5 @@ export function AlmostFullBadge() {
 }
 
 export function FeaturedBadge() {
-  return <Badge variant="purple">À la une</Badge>
+  return <Badge className="border-transparent bg-[var(--ink-950)] text-white">À la une</Badge>
 }

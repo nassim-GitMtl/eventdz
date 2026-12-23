@@ -197,6 +197,7 @@ function ExploreContent() {
                   checked={filters.wilaya_id === w.id}
                   onChange={() => updateFilter('wilaya_id', filters.wilaya_id === w.id ? null : w.id)}
                 />
+                <span className="w-5 text-[11px] tabular-nums text-[var(--ink-500)]">{w.code}</span>
                 <span>{w.name_fr}</span>
               </label>
             ))}
@@ -390,7 +391,7 @@ function ExploreContent() {
               >
                 <option value="">{t('allWilayas')}</option>
                 {WILAYAS.map(w => (
-                  <option key={w.id} value={w.id}>{w.name_fr}</option>
+                  <option key={w.id} value={w.id}>{w.code} · {w.name_fr}</option>
                 ))}
               </select>
             </div>
@@ -445,15 +446,16 @@ function ExploreContent() {
               </button>
             )}
 
-            {/* View toggle */}
+            {/* Save, share and view toggle stay together on one row */}
+            <div className="ms-auto flex items-center gap-2">
             {currentUrl !== '/explore' && (
               <button type="button" onClick={toggleSavedSearch} aria-pressed={isSaved}
-                className="ms-auto inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
                 {isSaved ? <BookmarkCheck className="h-3.5 w-3.5 text-[var(--brand)]" aria-hidden="true" /> : <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />}
                 {isSaved ? 'Enregistrée' : 'Enregistrer'}
               </button>
             )}
-            <button onClick={shareSearch} className={`${currentUrl !== '/explore' ? '' : 'ms-auto '}rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)]`}>Partager la recherche</button>
+            <button onClick={shareSearch} className="rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[var(--bg-muted)]"><span className="sm:hidden">Partager</span><span className="hidden sm:inline">Partager la recherche</span></button>
             <div className="flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
               <button
                 onClick={() => updateFilter('view', 'grid')}
@@ -479,6 +481,7 @@ function ExploreContent() {
               >
                 <List className="h-3.5 w-3.5" />
               </button>
+            </div>
             </div>
           </div>
         </div>

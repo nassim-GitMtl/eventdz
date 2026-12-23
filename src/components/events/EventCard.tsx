@@ -7,6 +7,7 @@ import { cn, formatDate, formatPrice } from '@/lib/utils'
 import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { useLocale } from '@/hooks/useLocale'
 import { WILAYAS, MAJOR_CITIES } from '@/data/wilayas'
+import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
 import type { Event } from '@/types'
 
 interface EventCardProps {
@@ -14,11 +15,6 @@ interface EventCardProps {
   onSave?: (id: string) => void
   isSaved?: boolean
   className?: string
-}
-
-/** Official wilaya number (16 Alger, 31 Oran…), the small signature on every card. */
-function getWilayaCode(event: Event) {
-  return WILAYAS.find(wilaya => wilaya.id === event.wilaya_id)?.code
 }
 
 function LocationLine({ event, onlineLabel }: { event: Event; onlineLabel: string }) {
@@ -44,7 +40,7 @@ export function EventCard({ event, onSave, isSaved, className }: EventCardProps)
   const category = event.category?.[`name_${locale}`] ?? event.category?.name_fr
   return <article className={cn('surface-card card-lift group relative overflow-hidden rounded-[var(--radius-2xl)]', className)}>
     <Link href={`/events/${event.id}`} aria-label={event.title} className="relative block aspect-[4/3] overflow-hidden bg-[var(--bg-muted)]">
-      {image ? <Image src={image.url} alt={event.title} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" /> : <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[var(--ink-500)]"><CalendarDays className="h-10 w-10" strokeWidth={1} /><span className="text-xs">{category ?? 'Sortie'}</span></div>}
+      {image ? <Image src={image.url} alt={event.title} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" /> : <EventPoster event={event} />}
       {image && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[rgba(22,16,12,0.35)] to-transparent" />}
       <span className="absolute start-3 top-3 flex min-w-12 flex-col items-center rounded-[var(--radius-md)] bg-white px-2 py-1.5 leading-none text-[var(--ink-950)] shadow-[0_2px_8px_rgba(22,16,12,0.12)]">
         <span className="font-display text-xl tabular-nums">{formatDate(event.start_date, locale, 'd')}</span>
@@ -68,7 +64,7 @@ export function EventListCard({ event, className }: EventCardProps) {
   const { locale, t } = useLocale()
   const image = event.images?.find(image => image.is_cover) ?? event.images?.[0]
   return <Link href={`/events/${event.id}`} className={cn('surface-card card-lift flex items-start gap-4 rounded-2xl p-4', className)}>
-    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">{image ? <Image src={image.url} alt={event.title} fill sizes="96px" className="object-cover" /> : <CalendarDays className="absolute start-8 top-8 h-8 w-8 text-[var(--ink-500)]" strokeWidth={1} />}</div>
+    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">{image ? <Image src={image.url} alt={event.title} fill sizes="96px" className="object-cover" /> : <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-[var(--ink-950)] font-display text-3xl tabular-nums text-white/70">{getWilayaCode(event) ?? 'DZ'}</span>}</div>
     <div className="min-w-0 flex-1"><p className="mb-1 text-xs text-[var(--brand-dark)]">{formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}</p><h3 className="line-clamp-2 text-sm font-semibold leading-relaxed">{event.title}</h3><p className="mt-1 text-xs text-[var(--ink-700)]"><LocationLine event={event} onlineLabel={t('online')} /></p><p className="mt-2 text-sm font-semibold">{event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)}</p></div>
   </Link>
 }

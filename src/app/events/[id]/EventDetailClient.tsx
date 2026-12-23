@@ -12,6 +12,7 @@ import {
   Hourglass, Phone, UserRound, MessageCircle, Link2
 } from 'lucide-react'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
+import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
 import { Button } from '@/components/ui/Button'
 import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
 import { Avatar } from '@/components/ui/Avatar'
@@ -89,6 +90,7 @@ export function EventDetailClient({ event }: Props) {
   const organizerHref = event.organizer?.username ? `/profile/${event.organizer.username}` : null
   const categoryLabel = event.category?.[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category?.name_fr
   const locationLabel = event.city?.name_fr ?? event.wilaya?.name_fr ?? 'Algérie'
+  const wilayaCode = event.is_online ? null : getWilayaCode(event)
 
   const handleSave = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
@@ -186,11 +188,11 @@ export function EventDetailClient({ event }: Props) {
 
   return (
     <div className="app-page">
-      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
+      <div className="pt-4 sm:pt-6">
       {/* Back button */}
       <Link
         href="/explore"
-        className="mb-5 inline-flex items-center gap-2 rounded-full border border-[rgba(140,108,76,0.12)] bg-white/72 px-4 py-2 text-sm font-medium text-[var(--ink-700)] shadow-[0_16px_32px_rgba(84,58,31,0.08)] transition-colors hover:text-[var(--ink-950)]"
+        className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] pe-3 text-sm font-medium text-[var(--ink-700)] transition-colors hover:text-[var(--ink-950)]"
       >
         <ChevronLeft className="w-4 h-4" />
         Retour aux événements
@@ -198,7 +200,7 @@ export function EventDetailClient({ event }: Props) {
 
       <div className="app-frame">
         {/* Hero image */}
-        <div className={`relative overflow-hidden bg-[var(--bg-muted)] ${coverImage ? 'h-64 sm:h-96' : 'h-48 sm:h-56'}`}>
+        <div className={`relative overflow-hidden bg-[var(--ink-950)] ${coverImage ? 'h-64 sm:h-96' : 'h-56 sm:h-72'}`}>
           {coverImage ? (
             <Image
               src={images[currentImageIndex]?.url ?? coverImage.url}
@@ -209,19 +211,7 @@ export function EventDetailClient({ event }: Props) {
               priority
             />
           ) : (
-            <>
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-                <Calendar className="h-10 w-10 text-[var(--ink-500)]" strokeWidth={1} />
-                <div className="space-y-1.5">
-                  <p className="text-sm font-semibold text-[var(--ink-700)]">
-                    {categoryLabel ?? 'EventDZ'}
-                  </p>
-                  <p className="flex items-center justify-center gap-1.5 text-sm text-[var(--ink-700)]">
-                    <MapPin className="h-4 w-4" aria-hidden="true" /> {locationLabel}
-                  </p>
-                </div>
-              </div>
-            </>
+            <EventPoster event={event} size="hero" category={categoryLabel} place={event.is_online ? t('online') : locationLabel} />
           )}
           {coverImage && <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />}
 
@@ -250,14 +240,14 @@ export function EventDetailClient({ event }: Props) {
               disabled={saving || registrationLoading}
               aria-label={saved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               aria-pressed={saved}
-              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${coverImage ? 'border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'border border-[var(--line-strong)] bg-white text-[var(--ink-700)] hover:bg-[var(--bg-muted)]'}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50`}
             >
-              <Heart className={`w-4 h-4 ${saved ? 'fill-[var(--brand)] text-[var(--brand)]' : ''}`} />
+              <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
             </button>
             <button
               onClick={openShare}
               aria-label="Partager l'événement"
-              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors ${coverImage ? 'border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50' : 'border border-[var(--line-strong)] bg-white text-[var(--ink-700)] hover:bg-[var(--bg-muted)]'}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50`}
             >
               <Share2 className="w-4 h-4" />
             </button>
@@ -300,63 +290,57 @@ export function EventDetailClient({ event }: Props) {
               </div>
             </div>
 
-            {/* Key info grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
-                <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
-                  <Calendar className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                </div>
-                <div>
-                  <p className="text-xs text-[var(--ink-500)]">Date</p>
-                  <p className="text-sm font-semibold text-[var(--ink-950)]">
-                    {formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}
-                  </p>
-                  <p className="text-xs text-[var(--ink-700)]">{formatDate(event.start_date, locale, 'HH:mm')}</p>
+            {/* Key facts */}
+            <dl className="divide-y divide-[var(--line)] rounded-[var(--radius-xl)] border border-[var(--line)]">
+              <div className="flex items-start gap-4 px-4 py-4">
+                <Calendar className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <dt className="text-xs text-[var(--ink-500)]">Date</dt>
+                  <dd className="text-sm font-semibold text-[var(--ink-950)] first-letter:uppercase">{formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}</dd>
+                  <dd className="text-xs tabular-nums text-[var(--ink-700)]">{formatDate(event.start_date, locale, 'HH:mm')}</dd>
                 </div>
               </div>
 
               {(event.wilaya || event.city || event.address) && (
-                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
-                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
-                    <MapPin className="h-[18px] w-[18px]" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-[var(--ink-500)]">Lieu</p>
-                    <p className="text-sm font-semibold text-[var(--ink-950)]">
-                      {event.city?.name_fr ?? event.wilaya?.name_fr}
-                    </p>
-                    {event.address && <p className="text-xs text-[var(--ink-700)] truncate">{event.address}</p>}
+                <div className="flex items-start gap-4 px-4 py-4">
+                  <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-[var(--ink-500)]">Lieu</dt>
+                    <dd className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-950)]">
+                      {wilayaCode && <span className="rounded-[4px] border border-[var(--line-strong)] px-1 text-[10px] leading-4 tabular-nums text-[var(--ink-800)]" aria-label={`Wilaya ${wilayaCode}`}>{wilayaCode}</span>}
+                      <span className="truncate">{event.city?.name_fr && event.wilaya?.name_fr && event.city.name_fr !== event.wilaya.name_fr ? `${event.city.name_fr}, ${event.wilaya.name_fr}` : event.city?.name_fr ?? event.wilaya?.name_fr}</span>
+                    </dd>
+                    {event.address && <dd className="truncate text-xs text-[var(--ink-700)]">{event.address}</dd>}
                   </div>
                 </div>
               )}
 
               {remaining != null && (
-                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
-                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
-                    <Users className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                <div className="flex items-start gap-4 px-4 py-4">
+                  <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-[var(--ink-500)]">Participants</dt>
+                    <dd className="text-sm font-semibold tabular-nums text-[var(--ink-950)]">{event.current_participants} / {event.max_participants}</dd>
+                    <dd className="text-xs text-[var(--ink-700)]">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</dd>
                   </div>
-                  <div>
-                    <p className="text-xs text-[var(--ink-500)]">Participants</p>
-                    <p className="text-sm font-semibold text-[var(--ink-950)]">
-                      {event.current_participants}/{event.max_participants}
-                    </p>
-                    <p className="text-xs text-[var(--ink-700)]">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</p>
-                  </div>
+                  {event.max_participants ? (
+                    <span aria-hidden="true" className="mt-2 h-1 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                      <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min(100, (event.current_participants / event.max_participants) * 100)}%` }} />
+                    </span>
+                  ) : null}
                 </div>
               )}
 
               {event.is_online && (
-                <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
-                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)] flex items-center justify-center flex-shrink-0">
-                    <Globe className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-[var(--ink-500)]">Format</p>
-                    <p className="text-sm font-semibold text-[var(--ink-950)]">Événement en ligne</p>
+                <div className="flex items-start gap-4 px-4 py-4">
+                  <Globe className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-[var(--ink-500)]">Format</dt>
+                    <dd className="text-sm font-semibold text-[var(--ink-950)]">Événement en ligne</dd>
                   </div>
                 </div>
               )}
-            </div>
+            </dl>
 
             {/* Description */}
             {event.description && (
@@ -478,7 +462,7 @@ export function EventDetailClient({ event }: Props) {
 
               {/* Organizer */}
               {event.organizer && (
-                <div className="flex items-center gap-3 rounded-[18px] bg-[rgba(255,255,255,0.7)] border border-[var(--line)] p-3">
+                <div className="flex items-center gap-3 border-b border-[var(--line)] pb-4">
                   <Avatar src={event.organizer.avatar_url} name={event.organizer.full_name} size="md" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-[var(--ink-950)] truncate">{event.organizer.full_name}</p>
