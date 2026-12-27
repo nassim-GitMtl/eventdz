@@ -55,3 +55,9 @@ test('a repeat outing keeps the original duration from its new start', async () 
   assert.equal(durationLabel('2026-12-04T07:00:00Z', '2026-12-04T07:45:00Z'), '45 min')
   assert.throws(() => shiftedDates('x', 'y', 'z'))
 })
+
+test('a new date is suggested on the same weekday and time, in the first week ahead', async () => {
+  const { nextWeeklySlot } = await import('../src/lib/event-draft.ts')
+  assert.equal(nextWeeklySlot('2026-12-04T07:00:00Z', Date.parse('2026-12-27T12:00:00Z')), '2027-01-01T07:00:00.000Z')
+  assert.equal(nextWeeklySlot('2027-02-05T07:00:00Z', Date.parse('2026-12-27T12:00:00Z')), '2027-02-12T07:00:00.000Z')
+})

@@ -8,7 +8,7 @@ import {
   Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download
 } from 'lucide-react'
 import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
-import { durationLabel } from '@/lib/event-draft'
+import { durationLabel, nextWeeklySlot } from '@/lib/event-draft'
 import { errorMessage } from '@/lib/error-message'
 import { participantStatusLabel, paymentStatusLabel } from '@/lib/participant-status'
 import { createSupabaseClient } from '@/lib/supabase'
@@ -222,11 +222,10 @@ export default function DashboardPage() {
   const [repeatFor, setRepeatFor] = useState<Event | null>(null)
   const [repeatStart, setRepeatStart] = useState('')
   const [repeatBusy, setRepeatBusy] = useState(false)
+  const [repeatMin, setRepeatMin] = useState('')
   const openRepeat = (event: Event) => {
-    // Suggest the same weekday and time, one week after the later of the event and today.
-    const base = Math.max(Date.parse(event.start_date), Date.now())
-    const weeks = Math.ceil((base - Date.parse(event.start_date)) / (7 * 86_400_000)) || 1
-    setRepeatStart(toAlgiersInput(new Date(Date.parse(event.start_date) + weeks * 7 * 86_400_000).toISOString()))
+    setRepeatStart(toAlgiersInput(nextWeeklySlot(event.start_date)))
+    setRepeatMin(algiersInputNow())
     setRepeatFor(event)
   }
   const handleRepeatEvent = async () => {
@@ -554,7 +553,7 @@ export default function DashboardPage() {
             <p className="text-sm leading-relaxed text-[var(--ink-700)]">
               « {repeatFor.title} » est copié avec ses photos, son programme, son lieu et ses tarifs. Vous pourrez tout vérifier avant de l’envoyer en modération.
             </p>
-            <Input label="Début (heure d’Algérie)" type="datetime-local" required min={algiersInputNow()} value={repeatStart} onChange={e => setRepeatStart(e.target.value)}
+            <Input label="Début (heure d’Algérie)" type="datetime-local" required min={repeatMin} value={repeatStart} onChange={e => setRepeatStart(e.target.value)}
               hint={`Même durée que l’original : ${durationLabel(repeatFor.start_date, repeatFor.end_date)}`} />
             <div className="flex gap-2">
               <Button type="button" variant="outline" fullWidth disabled={repeatBusy} onClick={() => setRepeatFor(null)}>Annuler</Button>

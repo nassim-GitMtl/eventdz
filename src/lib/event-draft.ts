@@ -128,3 +128,11 @@ export function durationLabel(startIso: string, endIso: string): string {
   const rest = minutes % 60
   return [days && `${days} j`, hours && `${hours} h`, !days && rest && `${rest} min`].filter(Boolean).join(' ') || '0 min'
 }
+
+/** Same weekday and time as the original, on the first week still ahead. */
+export function nextWeeklySlot(startIso: string, now = Date.now()): string {
+  const start = Date.parse(startIso)
+  const week = 7 * 86_400_000
+  const weeks = Math.max(1, Math.ceil((now - start) / week))
+  return new Date(start + weeks * week).toISOString()
+}
