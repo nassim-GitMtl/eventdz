@@ -65,10 +65,13 @@ test('organizers are told about requests, registrations, waitlist entries and re
     await db.query('INSERT INTO event_participants (event_id, user_id) VALUES ($1, $2)', [ids.paid, ids.bob])
 
     let rows = await inbox()
-    assert.deepEqual(rows.map(row => row.title), ['Nouvelle inscription', 'Inscription en liste d’attente', 'Nouvelle demande à examiner'])
-    assert.match(rows[0].body, /Alice participe à « Sortie test »\. Message : Je viens en train/)
-    assert.equal(rows[0].data.manage, true)
-    assert.equal(rows[0].data.event_id, ids.free)
+    // Rows can share a timestamp, so check them by content rather than position.
+    assert.deepEqual(rows.map(row => row.title).sort(), ['Inscription en liste d’attente', 'Nouvelle demande à examiner', 'Nouvelle inscription'])
+    const aliceAlert = rows.find(row => row.title === 'Nouvelle inscription')
+    assert.match(aliceAlert.body, /Alice participe à « Sortie test »\. Message : Je viens en train/)
+    assert.equal(aliceAlert.data.manage, true)
+    assert.equal(aliceAlert.data.event_id, ids.free)
+    assert.match(rows.find(row => row.title === 'Inscription en liste d’attente').body, /Bob attend une place/)
 
     await actor(ids.alice)
     await db.query("UPDATE event_participants SET status = 'cancelled' WHERE id = $1", [alice.id])
