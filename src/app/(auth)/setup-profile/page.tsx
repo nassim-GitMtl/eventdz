@@ -103,7 +103,7 @@ export default function SetupProfilePage() {
       if (error) throw error
 
       await refreshProfile()
-      toast.success('Profil complété ! Bienvenue sur EventDZ 🎉')
+      toast.success('Profil complété. Bienvenue sur EventDZ')
       router.push(formData.role_intent === 'organizer' ? '/organizer-access' : '/')
     } catch (err) {
       // public_profiles hides banned accounts, so the UNIQUE constraint can still
@@ -202,13 +202,13 @@ export default function SetupProfilePage() {
 
               <div className="space-y-3">
                 {[
-                  { value: 'user', label: 'Participer à des événements', icon: '🎉', desc: 'Je veux rejoindre des sorties et activités' },
-                  { value: 'organizer', label: 'Demander un accès organisateur', icon: '🎫', desc: 'Notre équipe vous contactera avant de valider votre accès' },
+                  { value: 'user', label: 'Participer à des événements', desc: 'Je veux rejoindre des sorties et activités' },
+                  { value: 'organizer', label: 'Demander un accès organisateur', desc: 'Notre équipe vous contactera avant de valider votre accès' },
                 ].map(opt => (
                   <label
                     key={opt.value}
                     className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
-                      formData.role_intent === opt.value ? 'border-orange-400 bg-orange-50' : 'border-gray-200'
+                      formData.role_intent === opt.value ? 'border-[var(--brand)] bg-[#f7ede6]' : 'border-[var(--line)]'
                     }`}
                   >
                     <input
@@ -219,7 +219,6 @@ export default function SetupProfilePage() {
                       onChange={() => update('role_intent', opt.value)}
                       className="text-orange-500"
                     />
-                    <span className="text-3xl">{opt.icon}</span>
                     <div>
                       <p className="font-semibold text-gray-900">{opt.label}</p>
                       <p className="text-xs text-gray-500">{opt.desc}</p>
@@ -261,7 +260,7 @@ export default function SetupProfilePage() {
             </Button>
           ) : (
             <Button onClick={handleSave} loading={loading}>
-              Commencer 🚀
+              Commencer
             </Button>
           )}
         </div>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Mail } from 'lucide-react'
+import { Mail, KeyRound, MailCheck } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -36,18 +36,18 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <span className="text-4xl">🔐</span>
-          <h1 className="text-xl font-bold text-gray-900 mt-3">Mot de passe oublié ?</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <KeyRound className="mx-auto h-8 w-8 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+          <h1 className="mt-3 font-display text-2xl text-[var(--ink-950)]">Mot de passe oublié ?</h1>
+          <p className="mt-1 text-sm text-[var(--ink-700)]">
             Entrez votre email, on vous envoie un lien de réinitialisation.
           </p>
         </div>
 
         {sent ? (
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-6 text-center">
-            <span className="text-3xl">📨</span>
-            <h2 className="font-semibold text-green-800 mt-3 mb-2">Demande envoyée</h2>
-            <p className="text-green-700 text-sm">Si cette adresse correspond à un compte, vous recevrez un lien. Vérifiez aussi les courriers indésirables.</p>
+          <div className="rounded-2xl border border-[var(--line)] bg-white p-6 text-center">
+            <MailCheck className="mx-auto h-7 w-7 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+            <h2 className="mt-3 mb-2 font-semibold text-[var(--ink-950)]">Demande envoyée</h2>
+            <p className="text-sm text-[var(--ink-700)]">Si cette adresse correspond à un compte, vous recevrez un lien. Vérifiez aussi les courriers indésirables.</p>
             <Link href="/login" className="mt-4 inline-block text-orange-500 text-sm font-medium hover:underline">
               Retour à la connexion
             </Link>
