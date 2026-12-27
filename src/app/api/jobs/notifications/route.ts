@@ -55,7 +55,7 @@ export async function POST(request: Request) {
           try {
             await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth_key } },
               JSON.stringify({ id: notification.id, url }),
-              { TTL: 3600, timeout: 5000, vapidDetails: { subject: process.env.VAPID_SUBJECT ?? 'https://eventdz-khaki.vercel.app/contact', publicKey: process.env.VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! } })
+              { TTL: 3600, timeout: 5000, vapidDetails: { subject: process.env.VAPID_SUBJECT ?? `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app'}/contact`, publicKey: process.env.VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! } })
           } catch (error) {
             const status = error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : null
             if (status === 404 || status === 410) await supabase.from('push_subscriptions').delete().eq('id',device.id)

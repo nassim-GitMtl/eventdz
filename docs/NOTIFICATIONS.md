@@ -100,3 +100,12 @@ token, never the Supabase server key or VAPID private key, is used there. See
 requests, replaces the worker token through stdin in Vercel and Vault, deploys,
 checks authentication, and resumes delivery. Inspect scheduler state after any
 failure; rotation is not an atomic operation across the two services.
+
+## Hosting on AWS Amplify
+
+The site runs on AWS Amplify (app `eventdz`, region eu-north-1); Supabase stays the database.
+`node scripts/configure-amplify.mjs --env <preview|production> --owner-approved` reads the
+Supabase service key with the Supabase CLI, stores it with new VAPID keys and a new
+`CRON_SECRET` as Amplify secrets, redeploys that environment, checks the worker, then replaces
+the Vault secret and points the `eventdz-push-delivery` job at the environment's URL. Browser
+subscriptions made on another origin do not carry over: members turn notifications on again.
