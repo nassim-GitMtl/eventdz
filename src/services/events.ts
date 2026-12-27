@@ -1,5 +1,6 @@
 import { createSupabaseClient } from '@/lib/supabase'
 import { notificationCopy, notifiedOk, type NotificationData } from '@/lib/notification-copy'
+import { shiftedDates } from '@/lib/event-draft'
 
 export { notifiedOk }
 import { generateSlug } from '@/lib/utils'
@@ -194,6 +195,44 @@ export async function createEvent(formData: Partial<CreateEventFormData>, organi
   return data
 }
 
+/**
+ * "Nouvelle date": a draft copy of a past or current event at a new start
+ * time, with its photos, programme and socials, ready to review and submit.
+ */
+export async function scheduleEventAgain(eventId: string, organizerId: string, newStartIso: string) {
+  const supabase = createSupabaseClient()
+  const { data: source, error } = await supabase.from('events')
+    .select('*, images:event_images(url, is_cover, order_index), agenda:event_agenda_items(start_time, title, description, order_index)')
+    .eq('id', eventId).eq('organizer_id', organizerId).single()
+  if (error) throw error
+  const original = source as unknown as Record<string, unknown> & {
+    title: string; start_date: string; end_date: string
+    images: { url: string; is_cover: boolean; order_index: number }[]
+    agenda: { start_time: string; title: string; description: string | null; order_index: number }[]
+  }
+  const omitted = new Set(['id', 'images', 'agenda', 'slug', 'status', 'created_at', 'updated_at', 'published_at',
+    'current_participants', 'views_count', 'saves_count', 'is_featured', 'is_sponsored', 'is_recommended', 'rejection_reason', 'organizer', 'category', 'wilaya', 'city'])
+  const copy = Object.fromEntries(Object.entries(original).filter(([key]) => !omitted.has(key)))
+  const { data: created, error: insertError } = await supabase.from('events').insert({
+    ...copy,
+    ...shiftedDates(original.start_date, original.end_date, newStartIso),
+    organizer_id: organizerId,
+    slug: generateSlug(original.title),
+    status: 'draft',
+    current_participants: 0, views_count: 0, saves_count: 0,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } as any).select('id').single()
+  if (insertError) throw insertError
+  const id = (created as { id: string }).id
+  const [images, agenda] = await Promise.all([
+    original.images?.length ? supabase.from('event_images').insert(original.images.map(image => ({ ...image, event_id: id }))) : { error: null },
+    original.agenda?.length ? supabase.from('event_agenda_items').insert(original.agenda.map(item => ({ ...item, event_id: id }))) : { error: null },
+  ])
+  if (images.error) throw images.error
+  if (agenda.error) throw agenda.error
+  return id
+}
+
 export async function updateEvent(eventId: string, updates: Record<string, unknown>) {
   const supabase = createSupabaseClient()
   // Strip joined/computed fields — they are handled separately (images, agenda, etc.)
@@ -314,6 +353,29 @@ export async function approveParticipant(participantId: string) {
   }))
 
   return { ...data, notified }
+}
+
+/**
+ * Accepts several requests in order. The database refuses once the event is
+ * full, so this stops there instead of over-filling, then notifies everyone
+ * accepted in one insert.
+ */
+export async function approveParticipants(participantIds: string[], eventId: string, eventTitle: string) {
+  const supabase = createSupabaseClient()
+  const approvedUsers: string[] = []
+  let full = false
+  let failed = 0
+  for (const id of participantIds) {
+    const { data, error } = await supabase.from('event_participants')
+      .update({ status: 'approved', updated_at: new Date().toISOString() })
+      .eq('id', id).eq('event_id', eventId).in('status', ['pending', 'waitlisted'])
+      .select('user_id').maybeSingle()
+    if (error && /Event is full/i.test(error.message)) { full = true; break }
+    if (error || !data) { failed++; continue }
+    approvedUsers.push(data.user_id)
+  }
+  const notified = await notifiedOk(createNotifications(approvedUsers, 'join_request_approved', { event_id: eventId, event_title: eventTitle }))
+  return { approved: approvedUsers.length, remaining: participantIds.length - approvedUsers.length - failed, full, failed, notified }
 }
 
 export async function rejectParticipant(participantId: string, reason?: string) {

@@ -45,3 +45,13 @@ test('a second event keeps the departure, socials, prices and rules but not the 
   assert.equal(carried.rules, 'Chaussures de marche')
   for (const field of ['title', 'description', 'start_date', 'end_date', 'images', 'agenda', 'id']) assert.equal(field in carried, false)
 })
+
+test('a repeat outing keeps the original duration from its new start', async () => {
+  const { shiftedDates, durationLabel } = await import('../src/lib/event-draft.ts')
+  const dates = shiftedDates('2026-12-04T07:00:00Z', '2026-12-04T15:30:00Z', '2027-01-10T08:00:00Z')
+  assert.deepEqual(dates, { start_date: '2027-01-10T08:00:00.000Z', end_date: '2027-01-10T16:30:00.000Z' })
+  assert.equal(durationLabel('2026-12-04T07:00:00Z', '2026-12-04T15:30:00Z'), '8 h 30 min')
+  assert.equal(durationLabel('2026-12-04T07:00:00Z', '2026-12-06T11:00:00Z'), '2 j 4 h')
+  assert.equal(durationLabel('2026-12-04T07:00:00Z', '2026-12-04T07:45:00Z'), '45 min')
+  assert.throws(() => shiftedDates('x', 'y', 'z'))
+})

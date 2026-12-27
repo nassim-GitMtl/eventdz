@@ -109,3 +109,22 @@ export function carryOverFromEvent(previous: Record<string, unknown>): Partial<C
   return carried as Partial<CreateEventFormData>
 }
 
+
+/** A repeat outing keeps its length: the new end is the new start plus the original duration. */
+export function shiftedDates(startIso: string, endIso: string, newStartIso: string): { start_date: string; end_date: string } {
+  const start = Date.parse(startIso)
+  const end = Date.parse(endIso)
+  const next = Date.parse(newStartIso)
+  if (![start, end, next].every(Number.isFinite)) throw new Error('Date invalide')
+  const duration = Math.max(0, end - start)
+  return { start_date: new Date(next).toISOString(), end_date: new Date(next + duration).toISOString() }
+}
+
+/** "8 h", "2 j 4 h", "45 min": the duration shown when picking a new date. */
+export function durationLabel(startIso: string, endIso: string): string {
+  const minutes = Math.round(Math.max(0, Date.parse(endIso) - Date.parse(startIso)) / 60_000)
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  const rest = minutes % 60
+  return [days && `${days} j`, hours && `${hours} h`, !days && rest && `${rest} min`].filter(Boolean).join(' ') || '0 min'
+}

@@ -5,8 +5,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Calendar, Users, Star, DollarSign, PlusCircle,
-  Edit, Trash2, Eye, Copy, BarChart2, Megaphone, CheckSquare, Check, X
+  Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download
 } from 'lucide-react'
+import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
+import { durationLabel } from '@/lib/event-draft'
+import { errorMessage } from '@/lib/error-message'
 import { participantStatusLabel, paymentStatusLabel } from '@/lib/participant-status'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -15,8 +18,8 @@ import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
-import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement } from '@/services/events'
+import { cn, formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
+import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement, scheduleEventAgain, approveParticipants } from '@/services/events'
 import { getPaymentProofUrl } from '@/services/payments'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea, Input } from '@/components/ui/Input'
@@ -119,10 +122,35 @@ export default function DashboardPage() {
     { key: 'analytics', label: t('analytics'), icon: <BarChart2 className="w-4 h-4" /> },
   ]
 
+  const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted'>('all')
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const pendingRequests = participants.filter(p => p.status === 'pending')
+  const waitlisted = participants.filter(p => p.status === 'waitlisted')
   const filteredParticipants = participants.filter(p =>
-    !searchParticipant || p.profile?.full_name?.toLowerCase().includes(searchParticipant.toLowerCase()) ||
-    p.profile?.email?.toLowerCase().includes(searchParticipant.toLowerCase())
+    (participantFilter === 'all' || p.status === participantFilter) &&
+    (!searchParticipant || p.profile?.full_name?.toLowerCase().includes(searchParticipant.toLowerCase()) ||
+      p.profile?.email?.toLowerCase().includes(searchParticipant.toLowerCase()))
   )
+
+  const handleApproveAll = async () => {
+    if (!selectedEvent || bulkBusy || !pendingRequests.length) return
+    const seats = selectedEvent.max_participants == null ? null : Math.max(0, selectedEvent.max_participants - selectedEvent.current_participants)
+    const warning = seats != null && seats < pendingRequests.length ? `\nIl reste ${seats} place${seats > 1 ? 's' : ''} : les premières demandes seront acceptées, dans l’ordre d’arrivée.` : ''
+    if (!confirm(`Accepter ${pendingRequests.length} demande${pendingRequests.length > 1 ? 's' : ''} ?${warning}`)) return
+    setBulkBusy(true)
+    try {
+      const oldestFirst = [...pendingRequests].sort((a, b) => a.created_at.localeCompare(b.created_at)).map(p => p.id)
+      const result = await approveParticipants(oldestFirst, selectedEvent.id, selectedEvent.title)
+      const accepted = `${result.approved} demande${result.approved > 1 ? 's' : ''} acceptée${result.approved > 1 ? 's' : ''}`
+      if (result.full) toast(`${accepted}. L’événement est complet : ${result.remaining} demande${result.remaining > 1 ? 's restent' : ' reste'} en attente.`)
+      else if (result.failed) toast(`${accepted}. ${result.failed} n’a pas pu être traitée, réessayez.`)
+      else toast.success(accepted)
+      if (result.approved && !result.notified) toast('Les notifications n’ont pas pu être envoyées.')
+      reloadParticipants()
+      fetchEvents()
+    } catch (error) { toast.error(errorMessage(error)) }
+    finally { setBulkBusy(false) }
+  }
 
   const handleApprove = async (id: string) => {
     try {
@@ -190,35 +218,27 @@ export default function DashboardPage() {
     } catch { toast.error(t('somethingWentWrong')) }
   }
 
-  const handleDuplicateEvent = async (event: Event) => {
+  // "Nouvelle date": copy an outing (photos, programme included) to a new start time.
+  const [repeatFor, setRepeatFor] = useState<Event | null>(null)
+  const [repeatStart, setRepeatStart] = useState('')
+  const [repeatBusy, setRepeatBusy] = useState(false)
+  const openRepeat = (event: Event) => {
+    // Suggest the same weekday and time, one week after the later of the event and today.
+    const base = Math.max(Date.parse(event.start_date), Date.now())
+    const weeks = Math.ceil((base - Date.parse(event.start_date)) / (7 * 86_400_000)) || 1
+    setRepeatStart(toAlgiersInput(new Date(Date.parse(event.start_date) + weeks * 7 * 86_400_000).toISOString()))
+    setRepeatFor(event)
+  }
+  const handleRepeatEvent = async () => {
+    if (!repeatFor || !user || repeatBusy) return
+    if (!repeatStart || repeatStart < algiersInputNow()) { toast.error('Choisissez une date à venir.'); return }
+    setRepeatBusy(true)
     try {
-      const insertData = {
-        organizer_id: event.organizer_id, category_id: event.category_id,
-        title: `${event.title} (copie)`, slug: `${event.slug}-copy-${crypto.randomUUID().slice(0, 8)}`,
-        description: event.description,
-        language: event.language, status: 'draft' as const,
-        is_featured: false, is_sponsored: false, is_online: event.is_online,
-        online_link: event.online_link, wilaya_id: event.wilaya_id, city_id: event.city_id,
-        address: event.address, meeting_point: event.meeting_point, maps_link: event.maps_link,
-        start_date: event.start_date, end_date: event.end_date,
-        is_recurring: event.is_recurring,
-        recurrence_rule: (event as unknown as Record<string, unknown>).recurrence_rule as string | null,
-        pricing_type: event.pricing_type, price: event.price, deposit_amount: event.deposit_amount,
-        payment_methods: event.payment_methods, payment_instructions: event.payment_instructions,
-        max_participants: event.max_participants, waitlist_enabled: event.waitlist_enabled,
-        requires_approval: event.requires_approval, gender_restriction: event.gender_restriction,
-        min_age: event.min_age, max_age: event.max_age, is_family_friendly: event.is_family_friendly,
-        is_women_only: event.is_women_only, requires_emergency_contact: event.requires_emergency_contact,
-        what_to_bring: event.what_to_bring, rules: event.rules,
-        cancellation_policy: event.cancellation_policy, safety_notes: event.safety_notes,
-        what_is_included: (event as unknown as Record<string, unknown>).what_is_included as string | null,
-        tags: event.tags, current_participants: 0, views_count: 0, saves_count: 0,
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await supabase.from('events').insert(insertData as any).select('id').single().throwOnError()
-      toast.success('Événement dupliqué !')
-      fetchEvents()
-    } catch { toast.error(t('somethingWentWrong')) }
+      const id = await scheduleEventAgain(repeatFor.id, user.id, fromAlgiersInput(repeatStart))
+      toast.success('Brouillon créé. Vérifiez-le puis envoyez-le en modération.')
+      router.push(`/events/create?edit=${id}`)
+    } catch (error) { toast.error(errorMessage(error, 'Impossible de créer la nouvelle date.')) }
+    finally { setRepeatBusy(false) }
   }
 
   const handleDeleteEvent = async (eventId: string) => {
@@ -327,28 +347,18 @@ export default function DashboardPage() {
                       {formatDate(event.start_date, locale, 'EEE d MMM yyyy')} · {event.current_participants} participants
                     </p>
                   </div>
-                  <div className="flex gap-1 flex-shrink-0">
-                    <Link href={`/events/${event.id}`}>
-                      <button className="p-2 text-[var(--ink-500)] hover:text-[var(--ink-950)] rounded-xl hover:bg-[var(--bg-muted)] transition-colors">
-                        <Eye className="w-4 h-4" />
-                      </button>
+                  <div className="flex shrink-0 gap-1">
+                    <Link href={`/events/${event.id}`} aria-label={`Voir ${event.title}`} title="Voir" className="icon-btn h-9 w-9 text-[var(--ink-500)] hover:text-[var(--ink-950)]">
+                      <Eye className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                    <Link href={`/events/create?edit=${event.id}`}>
-                      <button className="p-2 text-[var(--ink-500)] hover:text-[var(--accent)] rounded-xl hover:bg-[var(--accent-light)] transition-colors">
-                        <Edit className="w-4 h-4" />
-                      </button>
+                    <Link href={`/events/create?edit=${event.id}`} aria-label={`Modifier ${event.title}`} title="Modifier" className="icon-btn h-9 w-9 text-[var(--ink-500)] hover:text-[var(--ink-950)]">
+                      <Edit className="h-4 w-4" aria-hidden="true" />
                     </Link>
-                    <button
-                      onClick={() => handleDuplicateEvent(event)}
-                      className="p-2 text-[var(--ink-500)] hover:text-[var(--accent)] rounded-xl hover:bg-[var(--accent-light)] transition-colors"
-                    >
-                      <Copy className="w-4 h-4" />
+                    <button type="button" onClick={() => openRepeat(event)} aria-label={`Nouvelle date pour ${event.title}`} title="Nouvelle date" className="icon-btn h-9 w-9 text-[var(--ink-500)] hover:text-[var(--ink-950)]">
+                      <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <button
-                      onClick={() => { setSelectedEvent(event); setActiveTab('participants') }}
-                      className="p-2 text-[var(--ink-500)] hover:text-[var(--brand-dark)] rounded-xl hover:bg-[var(--brand-light)]/30 transition-colors"
-                    >
-                      <Users className="w-4 h-4" />
+                    <button type="button" onClick={() => { setSelectedEvent(event); setActiveTab('participants') }} aria-label={`Participants de ${event.title}`} title="Participants" className="icon-btn h-9 w-9 text-[var(--ink-500)] hover:text-[var(--ink-950)]">
+                      <Users className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -411,10 +421,31 @@ export default function DashboardPage() {
                   onChange={e => setSearchParticipant(e.target.value)}
                   className="w-full sm:w-64"
                 />
-                <Button variant="outline" size="sm" onClick={handleExportCSV}>📥 Exporter CSV</Button>
+                <Button variant="outline" size="sm" onClick={handleExportCSV}><Download className="h-4 w-4" aria-hidden="true" />Exporter CSV</Button>
                 <Button size="sm" onClick={() => setAnnouncementModal(true)}>
-                  <Megaphone className="w-3 h-3" /> Annonce
+                  <Megaphone className="h-4 w-4" aria-hidden="true" /> Annonce
                 </Button>
+              </div>
+
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div role="group" aria-label="Filtrer les participants" className="flex flex-wrap gap-1 rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-1">
+                  {([
+                    ['all', 'Tous', participants.length],
+                    ['pending', 'Demandes en attente', pendingRequests.length],
+                    ['waitlisted', 'Liste d’attente', waitlisted.length],
+                  ] as const).map(([value, label, count]) => (
+                    <button key={value} type="button" aria-pressed={participantFilter === value} onClick={() => setParticipantFilter(value)}
+                      className={cn('min-h-9 rounded-[var(--radius-sm)] px-3 text-xs font-semibold transition-colors',
+                        participantFilter === value ? 'bg-white text-[var(--ink-950)] shadow-sm' : 'text-[var(--ink-700)] hover:text-[var(--ink-950)]')}>
+                      {label} <span className="tabular-nums text-[var(--ink-500)]">{count}</span>
+                    </button>
+                  ))}
+                </div>
+                {pendingRequests.length > 0 && (
+                  <Button size="sm" variant="success" className="ms-auto" loading={bulkBusy} onClick={handleApproveAll}>
+                    <Check className="h-4 w-4" aria-hidden="true" />Tout accepter ({pendingRequests.length})
+                  </Button>
+                )}
               </div>
 
               {participantsLoading ? (
@@ -435,7 +466,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                          {p.status === 'pending' && (
+                          {(p.status === 'pending' || p.status === 'waitlisted') && (
                             <>
                               <Button size="sm" variant="success" aria-label={`Accepter ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => handleApprove(p.id)}><Check className="h-4 w-4" aria-hidden="true" />Accepter</Button>
                               <Button size="sm" variant="outline" aria-label={`Refuser ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => handleReject(p.id)}><X className="h-4 w-4" aria-hidden="true" />Refuser</Button>
@@ -517,6 +548,22 @@ export default function DashboardPage() {
       )}
 
       {/* Announcement modal */}
+      <Modal isOpen={!!repeatFor} onClose={() => { if (!repeatBusy) setRepeatFor(null) }} title="Nouvelle date" size="sm">
+        {repeatFor && (
+          <form onSubmit={submitEvent => { submitEvent.preventDefault(); void handleRepeatEvent() }} className="space-y-4">
+            <p className="text-sm leading-relaxed text-[var(--ink-700)]">
+              « {repeatFor.title} » est copié avec ses photos, son programme, son lieu et ses tarifs. Vous pourrez tout vérifier avant de l’envoyer en modération.
+            </p>
+            <Input label="Début (heure d’Algérie)" type="datetime-local" required min={algiersInputNow()} value={repeatStart} onChange={e => setRepeatStart(e.target.value)}
+              hint={`Même durée que l’original : ${durationLabel(repeatFor.start_date, repeatFor.end_date)}`} />
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" fullWidth disabled={repeatBusy} onClick={() => setRepeatFor(null)}>Annuler</Button>
+              <Button type="submit" fullWidth loading={repeatBusy}>Créer le brouillon</Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
       <Modal isOpen={!!proofReview} onClose={() => { if (!reviewBusy) setProofReview(null) }} title="Vérifier le paiement" size="md">
         {proofReview && <div className="space-y-5">
           <p className="text-sm text-[var(--ink-700)]">Comparez le justificatif avec le paiement reçu avant de confirmer. Le lien privé expire après cinq minutes.</p>

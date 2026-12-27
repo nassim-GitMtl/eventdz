@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
+import { EventMap } from '@/components/events/EventMap'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
@@ -433,22 +434,15 @@ export function EventDetailClient({ event }: Props) {
             {/* Cancellation policy */}
             {event.cancellation_policy && (
               <div>
-                <h3 className="font-semibold text-[var(--ink-950)] mb-2 text-sm">❌ Politique d&apos;annulation</h3>
+                <h3 className="font-semibold text-[var(--ink-950)] mb-2 text-sm">Politique d&apos;annulation</h3>
                 <p className="text-sm text-[var(--ink-700)]">{event.cancellation_policy}</p>
               </div>
             )}
 
-            {/* Maps link */}
-            {event.maps_link && (
-              <a
-                href={event.maps_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[var(--accent)] hover:text-[var(--brand-dark)] text-sm font-semibold transition-colors"
-              >
-                <ExternalLink className="w-4 h-4" />
-                Voir sur Google Maps
-              </a>
+            {/* Meeting point, directions and map */}
+            {!event.is_online && (
+              <EventMap meetingPoint={event.meeting_point} address={event.address} city={event.city?.name_fr}
+                wilaya={event.wilaya?.name_fr} mapsLink={event.maps_link} />
             )}
           </div>
 
