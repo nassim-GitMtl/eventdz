@@ -98,3 +98,25 @@ test('an organizer announcement pinned in the event chat is not notified twice',
     await db.close()
   }
 })
+
+test('a republished outing is announced once, and only to followers it is open to', async () => {
+  const { db, actor, scalar } = await freshDatabase()
+  try {
+    await actor(ids.alice)
+    await db.query('INSERT INTO organizer_follows (follower_id, organizer_id) VALUES ($1, $2)', [ids.alice, ids.manager])
+    await actor(ids.bob)
+    await db.query('INSERT INTO organizer_follows (follower_id, organizer_id) VALUES ($1, $2)', [ids.bob, ids.manager])
+    await db.exec('RESET ROLE')
+    await db.query("UPDATE profiles SET gender = 'male' WHERE user_id = $1", [ids.bob])
+    await db.query("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
+    const event = await scalar(`INSERT INTO events (organizer_id, title, slug, description, start_date, end_date, status, wilaya_id, is_women_only)
+      VALUES ($1, 'Randonnée entre femmes', 'rando-femmes', 'Test', '2030-03-02T08:00:00Z', '2030-03-02T14:00:00Z', 'published', 16, true) RETURNING id`, [ids.manager])
+    await db.query("UPDATE events SET status = 'draft' WHERE id = $1", [event])
+    await db.query("UPDATE events SET status = 'published' WHERE id = $1", [event])
+    const count = async (who) => { await actor(who); return scalar("SELECT count(*)::int FROM notifications WHERE type = 'followed_organizer_published'") }
+    assert.equal(await count(ids.alice), 1, 'publishing again does not alert twice')
+    assert.equal(await count(ids.bob), 0, 'a women-only outing is not sent to men')
+  } finally {
+    await db.close()
+  }
+})
