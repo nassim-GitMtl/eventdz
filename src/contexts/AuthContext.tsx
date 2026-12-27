@@ -1,5 +1,6 @@
 'use client'
 
+import { isNativeApp, lastNativeToken } from '@/lib/native-push'
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
 import { createSupabaseClient } from '@/lib/supabase'
 import type { User } from '@supabase/supabase-js'
@@ -68,6 +69,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await subscription.unsubscribe()
         }
       }
+      // In the iPhone app, this device stops receiving the account's alerts.
+      const nativeToken = isNativeApp() ? lastNativeToken() : null
+      if (nativeToken) await supabase.rpc('unregister_native_push_token', { device_token: nativeToken })
     } catch { /* Signing out remains available even when the browser push service fails. */ }
     const { error } = await supabase.auth.signOut()
     if (error) throw error

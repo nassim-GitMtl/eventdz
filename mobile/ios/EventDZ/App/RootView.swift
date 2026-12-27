@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @StateObject private var navigator = WebNavigator()
+    @ObservedObject private var push = PushBridge.shared
 
     private let homeURL = AppConfig.webURL
     // EventDZ brand terracotta (#b84e2b).
@@ -32,6 +33,12 @@ struct RootView: View {
         }
         .background(Color.white.ignoresSafeArea())
         .animation(.easeOut(duration: 0.2), value: navigator.isLoading)
+        .onReceive(push.$pendingURL) { url in
+            // A tapped notification opens its page.
+            guard let url else { return }
+            navigator.load(url)
+            push.pendingURL = nil
+        }
         .onOpenURL { incomingURL in
             guard let url = AppConfig.webURL(for: incomingURL) else { return }
             navigator.load(url)

@@ -6,6 +6,7 @@ import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { WilayaAlertsSettings } from '@/components/events/WilayaAlerts'
+import { enableNativePush, isNativeApp, nativePushStatus } from '@/lib/native-push'
 import { errorMessage } from '@/lib/error-message'
 import toast from 'react-hot-toast'
 
@@ -19,6 +20,8 @@ export default function NotificationSettings() {
   const [supported, setSupported] = useState(false)
   const [publicKey, setPublicKey] = useState('')
   const [deviceEnabled, setDeviceEnabled] = useState(false)
+  // Inside the iPhone app, notifications go through Apple rather than the browser.
+  const [native, setNative] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -35,7 +38,14 @@ export default function NotificationSettings() {
           const config = await response.json()
           if (active) setPublicKey(config.publicKey)
         }
-        if ('serviceWorker' in navigator) {
+        if (isNativeApp()) {
+          const state = await nativePushStatus()
+          if (active) setNative(true)
+          if (state.token) {
+            const { data } = await client.from('native_push_tokens').select('id').eq('token', state.token.toLowerCase()).eq('user_id', userId).maybeSingle()
+            if (active) setDeviceEnabled(state.status === 'granted' && !!data)
+          }
+        } else if ('serviceWorker' in navigator) {
           const registration = await navigator.serviceWorker.getRegistration('/')
           const subscription = await registration?.pushManager.getSubscription()
           if (subscription) {
@@ -63,7 +73,27 @@ export default function NotificationSettings() {
     setBusy(true)
     setError('')
     try {
-      if (deviceEnabled) {
+      if (native) {
+        const client = createSupabaseClient()
+        if (deviceEnabled) {
+          const state = await nativePushStatus()
+          if (state.token) {
+            const { error } = await client.rpc('unregister_native_push_token', { device_token: state.token })
+            if (error) throw error
+          }
+          setDeviceEnabled(false)
+          toast.success('Notifications désactivées sur cet iPhone')
+        } else {
+          const state = await enableNativePush()
+          if (state.status === 'denied') throw new Error('Autorisez les notifications pour EventDZ dans Réglages, puis Notifications.')
+          if (!state.token) throw new Error('L’iPhone n’a pas encore fourni d’identifiant de notification. Réessayez dans un instant.')
+          const { error } = await client.rpc('register_native_push_token', { device_token: state.token, apns_environment: state.environment ?? 'production' })
+          if (error) throw error
+          setPreferences(current => ({ ...current, push_enabled: true }))
+          setDeviceEnabled(true)
+          toast.success('Notifications activées sur cet iPhone')
+        }
+      } else if (deviceEnabled) {
         const registration = await navigator.serviceWorker.getRegistration('/')
         const subscription = await registration?.pushManager.getSubscription()
         if (subscription) {
@@ -124,11 +154,11 @@ export default function NotificationSettings() {
           <WilayaAlertsSettings homeWilayaId={profile?.wilaya_id} />
         </div>
         <div className="space-y-3 border-t border-[var(--line)] pt-5">
-          <h2 className="font-semibold">Notifications sur cet appareil</h2>
-          <p className="text-sm text-[var(--ink-700)]">Activation facultative. Sur iPhone, ajoutez d’abord le site à l’écran d’accueil. Le contenu des messages n’est pas affiché dans les notifications push.</p>
-          <Button variant="outline" disabled={!supported || busy || (!publicKey && !deviceEnabled)} onClick={toggleDevice}>{deviceEnabled ? 'Désactiver sur cet appareil' : 'Activer sur cet appareil'}</Button>
-          {!supported && <p className="text-sm">Ce navigateur ne propose pas les notifications push. Votre boîte de notifications reste disponible.</p>}
-          {supported && !publicKey && <p className="text-sm">La livraison push n’est pas encore configurée. Les notifications dans l’application restent disponibles.</p>}
+          <h2 className="font-semibold">{native ? 'Notifications sur cet iPhone' : 'Notifications sur cet appareil'}</h2>
+          <p className="text-sm text-[var(--ink-700)]">{native ? 'Recevez vos alertes même quand l’application est fermée. Le contenu des messages n’est pas affiché sur l’écran verrouillé.' : 'Activation facultative. Sur iPhone, installez l’application EventDZ ou ajoutez le site à l’écran d’accueil. Le contenu des messages n’est pas affiché dans les notifications push.'}</p>
+          <Button variant="outline" disabled={native ? busy : !supported || busy || (!publicKey && !deviceEnabled)} onClick={toggleDevice}>{deviceEnabled ? (native ? 'Désactiver sur cet iPhone' : 'Désactiver sur cet appareil') : (native ? 'Activer sur cet iPhone' : 'Activer sur cet appareil')}</Button>
+          {!native && !supported && <p className="text-sm">Ce navigateur ne propose pas les notifications push. Votre boîte de notifications reste disponible.</p>}
+          {!native && supported && !publicKey && <p className="text-sm">La livraison push n’est pas encore configurée. Les notifications dans l’application restent disponibles.</p>}
         </div>
       </>}
     </section>

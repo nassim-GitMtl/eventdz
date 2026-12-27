@@ -10,6 +10,7 @@
 		7B1B89A02C1A4A1100ED0001 /* EventDZApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A12C1A4A1100ED0001 /* EventDZApp.swift */; };
 		7B1B89A22C1A4A1100ED0001 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A32C1A4A1100ED0001 /* AppConfig.swift */; };
 		7B1B89A42C1A4A1100ED0001 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A52C1A4A1100ED0001 /* RootView.swift */; };
+		7B1B89C02C1A4A1100ED0001 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89C12C1A4A1100ED0001 /* PushBridge.swift */; };
 		7B1B89A62C1A4A1100ED0001 /* WebNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A72C1A4A1100ED0001 /* WebNavigator.swift */; };
 		7B1B89A82C1A4A1100ED0001 /* EventDZWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A92C1A4A1100ED0001 /* EventDZWebView.swift */; };
 /* End PBXBuildFile section */
@@ -18,6 +19,7 @@
 		7B1B89A12C1A4A1100ED0001 /* EventDZApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDZApp.swift; sourceTree = "<group>"; };
 		7B1B89A32C1A4A1100ED0001 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
 		7B1B89A52C1A4A1100ED0001 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		7B1B89C12C1A4A1100ED0001 /* PushBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushBridge.swift; sourceTree = "<group>"; };
 		7B1B89A72C1A4A1100ED0001 /* WebNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebNavigator.swift; sourceTree = "<group>"; };
 		7B1B89A92C1A4A1100ED0001 /* EventDZWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDZWebView.swift; sourceTree = "<group>"; };
 		7B1B89AA2C1A4A1100ED0001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -67,6 +69,7 @@
 				7B1B89A12C1A4A1100ED0001 /* EventDZApp.swift */,
 				7B1B89A32C1A4A1100ED0001 /* AppConfig.swift */,
 				7B1B89A52C1A4A1100ED0001 /* RootView.swift */,
+				7B1B89C12C1A4A1100ED0001 /* PushBridge.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -159,6 +162,7 @@
 				7B1B89A02C1A4A1100ED0001 /* EventDZApp.swift in Sources */,
 				7B1B89A22C1A4A1100ED0001 /* AppConfig.swift in Sources */,
 				7B1B89A42C1A4A1100ED0001 /* RootView.swift in Sources */,
+				7B1B89C02C1A4A1100ED0001 /* PushBridge.swift in Sources */,
 				7B1B89A62C1A4A1100ED0001 /* WebNavigator.swift in Sources */,
 				7B1B89A82C1A4A1100ED0001 /* EventDZWebView.swift in Sources */,
 			);
@@ -285,6 +289,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = EventDZ/Resources/EventDZ.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";
@@ -309,6 +314,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = EventDZ/Resources/EventDZ.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "";

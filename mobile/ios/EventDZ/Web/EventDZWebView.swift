@@ -16,6 +16,7 @@ struct EventDZWebView: UIViewRepresentable {
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        configuration.userContentController.add(WeakScriptMessageHandler(PushBridge.shared), name: PushBridge.handlerName)
 
         if #available(iOS 14.0, *) {
             configuration.defaultWebpagePreferences.allowsContentJavaScript = true
@@ -39,6 +40,7 @@ struct EventDZWebView: UIViewRepresentable {
         webView.scrollView.refreshControl = refresh
 
         navigator.attach(webView)
+        PushBridge.shared.webView = webView
         context.coordinator.startObserving(webView)
         webView.load(URLRequest(url: startURL))
 

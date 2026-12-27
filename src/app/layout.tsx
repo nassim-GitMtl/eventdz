@@ -4,6 +4,7 @@ import { Toaster } from 'react-hot-toast'
 import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
 import { KeyboardAware } from '@/components/layout/KeyboardAware'
+import { NativePushSync } from '@/components/layout/NativePushSync'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { LocaleProvider } from '@/contexts/LocaleContext'
 import { ActivityProvider } from '@/contexts/ActivityContext'
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </AppMain>
             <BottomNav />
             <KeyboardAware />
+            <NativePushSync />
             <ServiceWorkerRegistrar />
             <Toaster
               position="top-center"

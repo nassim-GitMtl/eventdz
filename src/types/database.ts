@@ -20,6 +20,7 @@ export type NotificationPreferences = { user_id: string; messages: boolean; remi
 export type RefundRequest = { id: string; participant_id: string; event_id: string; user_id: string; status: 'pending' | 'resolved'; resolution_note: string | null; created_at: string; resolved_at: string | null }
 export type RuntimeError = { id: string; reporter: string | null; error_code: string; page: string; bucket: string; occurrences: number; first_seen: string; last_seen: string }
 export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth_key: string; created_at: string }
+export type NativePushTokenRow = { id: string; user_id: string; token: string; platform: 'ios'; environment: 'production' | 'sandbox'; created_at: string; last_seen_at: string }
 export type PushJob = { id: string; notification_id: string; user_id: string; attempts: number; locked_at: string | null; completed_at: string | null; created_at: string }
 type FeatureTable<Row> = { Row: Row; Insert: never; Update: Partial<Row>; Relationships: [] }
 
@@ -30,6 +31,7 @@ export type Database = {
       refund_requests: FeatureTable<RefundRequest>
       runtime_errors: FeatureTable<RuntimeError>
       push_subscriptions: FeatureTable<PushSubscriptionRow>
+      native_push_tokens: FeatureTable<NativePushTokenRow>
       push_jobs: FeatureTable<PushJob>
       organizer_access_requests: {
         Row: OrganizerAccessRequest
@@ -997,6 +999,8 @@ export type Database = {
       resolve_refund_request: { Args: { target_request: string; resolution: string }; Returns: undefined }
       check_in_ticket: { Args: { target_event: string; token: string }; Returns: { participant_id: string; full_name: string; already_checked_in: boolean; checked_in_at: string } }
       register_push_subscription: { Args: { push_endpoint: string; public_key: string; auth_secret: string }; Returns: undefined }
+      register_native_push_token: { Args: { device_token: string; apns_environment?: string }; Returns: undefined }
+      unregister_native_push_token: { Args: { device_token: string }; Returns: undefined }
       claim_push_jobs: { Args: Record<PropertyKey, never>; Returns: PushJob[] }
       queue_event_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       record_runtime_error: { Args: { code: string; page_path: string }; Returns: undefined }
