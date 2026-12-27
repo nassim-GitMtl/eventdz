@@ -3,7 +3,7 @@
 import { deadlineLabel, paymentDeadline } from '@/lib/payment-deadline'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Upload, CheckCircle, AlertCircle, Clock } from 'lucide-react'
+import { Upload, CheckCircle, AlertCircle, Clock, CreditCard, Banknote, Smartphone, Landmark } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { submitPaymentProof } from '@/services/payments'
 import { isUuid } from '@/lib/messaging'
@@ -95,8 +95,8 @@ export default function PaymentPage() {
     <div className="page-shell py-8 pb-24 md:pb-8">
       <div className="mx-auto max-w-md">
         <div className="text-center mb-8">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[22px] bg-[linear-gradient(135deg,var(--brand),#ea9258)] shadow-[0_14px_28px_rgba(216,109,56,0.22)]">
-            <span className="text-2xl">💳</span>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--line)] bg-white">
+            <CreditCard className="h-6 w-6 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" />
           </div>
           <h1 className="font-display text-[2rem] leading-none text-[var(--ink-950)]">Paiement</h1>
           <p className="mt-1 text-sm text-[var(--ink-500)]">{event.title}</p>
@@ -145,9 +145,7 @@ export default function PaymentPage() {
               <h3 className="font-semibold text-[var(--ink-950)]">Méthodes acceptées</h3>
               {event.payment_methods?.map(method => (
                 <div key={method} className="flex items-center gap-3 p-3 rounded-[14px] bg-[var(--bg-muted)]">
-                  <span className="text-xl">
-                    {method === 'cash' ? '💵' : method === 'baridimob' ? '📱' : method === 'ccp' ? '🏦' : '🏛'}
-                  </span>
+                  {(() => { const Icon = method === 'cash' ? Banknote : method === 'baridimob' ? Smartphone : Landmark; return <Icon className="h-[18px] w-[18px] shrink-0 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" /> })()}
                   <div>
                     <p className="font-medium text-sm text-[var(--ink-950)]">
                       {method === 'cash' ? 'Espèces à l\'arrivée' :

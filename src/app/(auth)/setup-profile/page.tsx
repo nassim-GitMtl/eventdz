@@ -1,5 +1,6 @@
 'use client'
 
+import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createSupabaseClient } from '@/lib/supabase'
@@ -125,20 +126,19 @@ export default function SetupProfilePage() {
       <div className="w-full max-w-lg">
         {/* Progress */}
         <div className="text-center mb-8">
-          <span className="text-4xl">🇩🇿</span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-3 mb-1">Complétez votre profil</h1>
-          <p className="text-gray-500 text-sm">Quelques infos pour personnaliser votre expérience.</p>
+          <h1 className="mb-1 font-display text-[2rem] leading-tight text-[var(--ink-950)]">Complétez votre profil</h1>
+          <p className="text-sm text-[var(--ink-700)]">Votre wilaya sert à vous proposer les sorties proches de chez vous.</p>
           <div className="flex justify-center gap-2 mt-4">
             {[0, 1, 2].map(i => (
-              <div key={i} className={`h-1.5 w-12 rounded-full transition-colors ${i <= step ? 'bg-orange-500' : 'bg-gray-200'}`} />
+              <div key={i} className={`h-1.5 w-12 rounded-full transition-colors ${i <= step ? 'bg-[var(--brand)]' : 'bg-[var(--line)]'}`} />
             ))}
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+        <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-6">
           {step === 0 && (
             <div className="space-y-4">
-              <h2 className="font-bold text-gray-900 mb-4">Informations de base</h2>
+              <h2 className="font-semibold text-[var(--ink-950)] mb-4">Informations de base</h2>
               <Input
                 label="Nom d'utilisateur"
                 value={formData.username}
@@ -175,8 +175,8 @@ export default function SetupProfilePage() {
 
           {step === 1 && (
             <div className="space-y-4">
-              <h2 className="font-bold text-gray-900 mb-4">Vos centres d&apos;intérêt</h2>
-              <p className="text-sm text-gray-500 mb-3">Sélectionnez ce qui vous intéresse pour recevoir des recommandations personnalisées.</p>
+              <h2 className="font-semibold text-[var(--ink-950)] mb-4">Vos centres d&apos;intérêt</h2>
+              <p className="text-sm text-[var(--ink-700)] mb-3">Sélectionnez ce qui vous intéresse pour recevoir des recommandations personnalisées.</p>
               <div className="grid grid-cols-3 gap-2">
                 {CATEGORIES.map(cat => (
                   <button
@@ -184,12 +184,12 @@ export default function SetupProfilePage() {
                     onClick={() => toggleInterest(cat.id)}
                     className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-colors ${
                       formData.interests.includes(cat.id)
-                        ? 'border-orange-400 bg-orange-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'border-[var(--brand)] bg-[#f7ede6]'
+                        : 'border-[var(--line)] hover:border-[var(--line-strong)]'
                     }`}
                   >
-                    <span className="text-xl">{cat.icon}</span>
-                    <span className="text-xs font-medium text-gray-700 leading-tight">{cat.name_fr}</span>
+                    <CategoryIcon slug={cat.slug} className="h-5 w-5 text-[var(--ink-700)]" />
+                    <span className="text-xs font-medium text-[var(--ink-800)] leading-tight">{cat.name_fr}</span>
                   </button>
                 ))}
               </div>
@@ -198,7 +198,7 @@ export default function SetupProfilePage() {
 
           {step === 2 && (
             <div className="space-y-5">
-              <h2 className="font-bold text-gray-900 mb-4">Comment utiliserez-vous EventDZ ?</h2>
+              <h2 className="font-semibold text-[var(--ink-950)] mb-4">Comment utiliserez-vous EventDZ ?</h2>
 
               <div className="space-y-3">
                 {[
@@ -217,18 +217,18 @@ export default function SetupProfilePage() {
                       value={opt.value}
                       checked={formData.role_intent === opt.value}
                       onChange={() => update('role_intent', opt.value)}
-                      className="text-orange-500"
+                      className="accent-[var(--brand)]"
                     />
                     <div>
-                      <p className="font-semibold text-gray-900">{opt.label}</p>
-                      <p className="text-xs text-gray-500">{opt.desc}</p>
+                      <p className="font-semibold text-[var(--ink-950)]">{opt.label}</p>
+                      <p className="text-xs text-[var(--ink-700)]">{opt.desc}</p>
                     </div>
                   </label>
                 ))}
               </div>
 
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Langues parlées</label>
+                <label className="text-sm font-medium text-[var(--ink-800)] mb-2 block">Langues parlées</label>
                 <div className="flex flex-wrap gap-2">
                   {LANGUAGES.map(lang => (
                     <button

@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
+import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { Input, Textarea, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { EventCard } from '@/components/events/EventCard'
@@ -188,7 +188,7 @@ export default function ProfilePage() {
                 <h1 className="font-display text-2xl text-[var(--ink-950)]">{authProfile.full_name}</h1>
                 {authProfile.username && <p className="text-[var(--ink-700)] text-sm">@{authProfile.username}</p>}
                 <div className="flex flex-wrap gap-1 mt-2">
-                  {authProfile.is_verified && <Badge variant="success">✓ Vérifié</Badge>}
+                  {authProfile.is_verified && <VerifiedBadge />}
                   <Badge variant={authProfile.role === 'admin' ? 'danger' : authProfile.role === 'verified_organizer' ? 'success' : 'default'}>
                     {authProfile.role === 'admin' ? 'Admin' : authProfile.role === 'verified_organizer' ? 'Organisateur vérifié' : authProfile.role === 'organizer' ? 'Organisateur' : 'Membre'}
                   </Badge>

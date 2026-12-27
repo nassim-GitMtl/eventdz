@@ -1,5 +1,6 @@
 'use client'
 
+import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -8,13 +9,13 @@ import {
   Eye, Ban, Shield, Search, MapPin, Clock, Tag, ExternalLink,
   UserPlus, Bell, Settings, Activity, RefreshCw,
   BarChart2, Zap, AlertTriangle, Mail, ArrowUpRight, Hash,
-  ToggleRight
+  ToggleRight, Hourglass, ShieldCheck
 } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
+import { VerifiedBadge, Badge } from '@/components/ui/Badge'
 import { Input } from '@/components/ui/Input'
 import { Modal, ConfirmModal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -446,7 +447,7 @@ export default function AdminPage() {
               {events.slice(0, 7).map(ev => (
                 <div key={ev.id} className="flex items-center gap-3 rounded-[14px] p-2 hover:bg-[var(--bg-muted)] transition-colors">
                   <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[rgba(216,109,56,0.1)] text-sm">
-                    {ev.category?.icon ?? '🎉'}
+                    <CategoryIcon slug={ev.category?.slug} className="h-4 w-4 text-[var(--brand-dark)]" />
                   </div>
                   <p className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--ink-950)]">{ev.title}</p>
                   <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${getEventStatusColor(ev.status)}`}>
@@ -488,17 +489,17 @@ export default function AdminPage() {
             <h3 className="font-display text-[1.2rem] text-[var(--ink-950)] mb-4">Actions rapides</h3>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: 'Événements en attente',    onClick: () => { handleTabChange('events'); setEventFilter('pending_approval') }, icon: '⏳', color: '#f59e0b' },
-                { label: 'Signalements ouverts',      onClick: () => handleTabChange('reports'),   icon: '🚨', color: '#ef4444' },
-                { label: 'Organisateurs à vérifier', onClick: () => handleTabChange('organizers'), icon: '🛡️', color: '#8b5cf6' },
-                { label: 'Inviter un utilisateur',   onClick: () => setInviteOpen(true),           icon: '✉️', color: 'var(--brand)' },
+                { label: 'Événements en attente',    onClick: () => { handleTabChange('events'); setEventFilter('pending_approval') }, icon: Hourglass },
+                { label: 'Signalements ouverts',      onClick: () => handleTabChange('reports'),   icon: Flag },
+                { label: 'Organisateurs à vérifier', onClick: () => handleTabChange('organizers'), icon: ShieldCheck },
+                { label: 'Inviter un utilisateur',   onClick: () => setInviteOpen(true),           icon: Mail },
               ].map((a, i) => (
                 <button
                   key={i}
                   onClick={a.onClick}
-                  className="flex flex-col items-start gap-3 rounded-[18px] bg-[var(--bg-muted)] p-4 text-left transition-colors hover:scale-[1.02] active:scale-[0.98]"
+                  className="flex flex-col items-start gap-3 rounded-[18px] bg-[var(--bg-muted)] p-4 text-left transition-[background-color,transform] hover:bg-[var(--line)] active:scale-[0.98]"
                 >
-                  <span className="text-2xl">{a.icon}</span>
+                  <a.icon className="h-5 w-5 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" />
                   <span className="text-xs font-semibold text-[var(--ink-800)]">{a.label}</span>
                 </button>
               ))}
@@ -551,7 +552,7 @@ export default function AdminPage() {
                   <div className="flex items-start gap-3">
                     {/* Icon */}
                     <div className="hidden h-10 w-10 flex-shrink-0 items-center justify-center rounded-[12px] bg-[rgba(216,109,56,0.1)] text-lg sm:flex">
-                      {ev.category?.icon ?? '🎉'}
+                      <CategoryIcon slug={ev.category?.slug} className="h-5 w-5 text-[var(--brand-dark)]" />
                     </div>
                     {/* Info */}
                     <div className="min-w-0 flex-1">
@@ -559,8 +560,8 @@ export default function AdminPage() {
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${getEventStatusColor(ev.status)}`}>
                           {ev.status}
                         </span>
-                        {ev.is_featured && <Badge variant="purple" size="sm">⭐ Une</Badge>}
-                        {ev.is_sponsored && <Badge variant="info" size="sm">💰 Sponsorisé</Badge>}
+                        {ev.is_featured && <Badge variant="purple" size="sm">À la une</Badge>}
+                        {ev.is_sponsored && <Badge variant="info" size="sm">Sponsorisé</Badge>}
                       </div>
                       <h3 className="font-semibold text-[var(--ink-950)] leading-tight">{ev.title}</h3>
                       <p className="mt-0.5 text-xs text-[var(--ink-500)]">
@@ -972,7 +973,7 @@ export default function AdminPage() {
                 <h3 className="font-display text-[1.4rem] text-[var(--ink-950)]">{selectedUser.full_name}</h3>
                 <p className="text-sm text-[var(--ink-500)]">@{selectedUser.username}</p>
                 <div className="mt-1 flex gap-1.5">
-                  {selectedUser.is_verified && <Badge variant="success" size="sm">✓ Vérifié</Badge>}
+                  {selectedUser.is_verified && <VerifiedBadge />}
                   {selectedUser.is_banned && <Badge variant="danger" size="sm">Banni</Badge>}
                   <Badge variant="default" size="sm">{selectedUser.role}</Badge>
                 </div>
@@ -1051,7 +1052,7 @@ export default function AdminPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                   </div>
                 : <div className="flex h-32 items-center justify-center rounded-t-[28px] bg-[linear-gradient(135deg,rgba(216,109,56,0.12),rgba(234,146,88,0.18))] text-5xl">
-                    {previewEvent.category?.icon ?? '🎉'}
+                    <CategoryIcon slug={previewEvent.category?.slug} className="h-5 w-5 text-[var(--brand-dark)]" />
                   </div>
             })()}
 
@@ -1063,8 +1064,8 @@ export default function AdminPage() {
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${getEventStatusColor(previewEvent.status)}`}>
                       {previewEvent.status}
                     </span>
-                    {previewEvent.is_featured && <span className="rounded-full bg-[rgba(139,92,246,0.1)] px-2 py-0.5 text-[10px] font-semibold text-[#7c3aed]">⭐ Une</span>}
-                    {previewEvent.category && <span className="rounded-full bg-[rgba(216,109,56,0.1)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-dark)]">{previewEvent.category.icon} {previewEvent.category.name_fr}</span>}
+                    {previewEvent.is_featured && <span className="rounded-full bg-[rgba(139,92,246,0.1)] px-2 py-0.5 text-[10px] font-semibold text-[#7c3aed]">À la une</span>}
+                    {previewEvent.category && <span className="rounded-full bg-[rgba(216,109,56,0.1)] px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-dark)]">{previewEvent.category.name_fr}</span>}
                   </div>
                   <h2 className="font-display text-[1.5rem] leading-tight text-[var(--ink-950)]">{previewEvent.title}</h2>
                 </div>
@@ -1077,7 +1078,7 @@ export default function AdminPage() {
               <div className="grid grid-cols-2 gap-2 text-sm text-[var(--ink-700)]">
                 <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-[var(--brand)]" />{formatDate(previewEvent.start_date, locale, 'dd MMM yyyy · HH:mm')}</span>
                 <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-[var(--brand)]" />
-                  {previewEvent.is_online ? '🌐 En ligne' : previewEvent.wilaya?.name_fr ?? 'N/A'}
+                  {previewEvent.is_online ? 'En ligne' : previewEvent.wilaya?.name_fr ?? 'N/A'}
                 </span>
                 <span className="flex items-center gap-2"><Tag className="w-4 h-4 text-[var(--brand)]" />
                   {previewEvent.pricing_type === 'free' ? 'Gratuit' : formatPrice(previewEvent.price, 'DZD', locale)}

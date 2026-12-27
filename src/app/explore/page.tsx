@@ -435,7 +435,7 @@ function ExploreContent() {
             )}
 
             {/* Save, share and view toggle stay together on one row */}
-            <div className="ms-auto flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
             {filters.wilaya_id != null && <WilayaAlertButton wilayaId={filters.wilaya_id} />}
             {currentUrl !== '/explore' && (
               <button type="button" onClick={toggleSavedSearch} aria-pressed={isSaved}
@@ -445,7 +445,7 @@ function ExploreContent() {
               </button>
             )}
             <button onClick={shareSearch} className="rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[var(--bg-muted)]"><span className="sm:hidden">Partager</span><span className="hidden sm:inline">Partager la recherche</span></button>
-            <div className="flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
+            <div className="ms-auto flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
               <button
                 onClick={() => updateFilter('view', 'grid')}
                 aria-label="Vue grille"

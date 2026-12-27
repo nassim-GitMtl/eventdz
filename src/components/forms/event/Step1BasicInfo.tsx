@@ -101,9 +101,9 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
         value={formData.language}
         onChange={e => update('language', e.target.value)}
         options={[
-          { value: 'fr', label: '🇫🇷 Français' },
-          { value: 'ar', label: '🇩🇿 Arabe / Darija' },
-          { value: 'en', label: '🇬🇧 Anglais' },
+          { value: 'fr', label: 'Français' },
+          { value: 'ar', label: 'Arabe / Darija' },
+          { value: 'en', label: 'Anglais' },
         ]}
       />
 

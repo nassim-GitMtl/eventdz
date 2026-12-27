@@ -343,7 +343,7 @@ export default function DashboardPage() {
                       <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${getEventStatusColor(event.status)}`}>
                         {event.status}
                       </span>
-                      {event.is_featured && <span className="text-xs text-[#8a5628] font-medium">⭐ À la une</span>}
+                      {event.is_featured && <span className="text-xs text-[#8a5628] font-medium">À la une</span>}
                     </div>
                     <h3 className="font-semibold text-[var(--ink-950)] truncate">{event.title}</h3>
                     <p className="text-sm text-[var(--ink-700)] mt-0.5">
@@ -382,7 +382,7 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <Badge variant={event.status === 'pending_approval' ? 'warning' : 'default'}>
-                      {event.status === 'pending_approval' ? '⏳ En attente' : '📝 Brouillon'}
+                      {event.status === 'pending_approval' ? 'En attente de modération' : 'Brouillon'}
                     </Badge>
                     <h3 className="font-semibold text-[var(--ink-950)] mt-2">{event.title}</h3>
                   </div>
@@ -522,7 +522,7 @@ export default function DashboardPage() {
           </div>
           <div className="rounded-[20px] bg-[rgba(247,223,202,0.4)] border border-[rgba(216,109,56,0.16)] p-4">
             <p className="text-sm text-[var(--ink-800)]">
-              💡 Les revenus affichés sont des estimations. Le suivi précis des paiements est disponible dans la section Participants.
+              Les revenus affichés sont des estimations. Le suivi précis des paiements est disponible dans la section Participants.
             </p>
           </div>
         </div>
@@ -532,20 +532,18 @@ export default function DashboardPage() {
       {activeTab === 'analytics' && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {[
-            { label: 'Vues totales', value: events.reduce((s, e) => s + (e.views_count ?? 0), 0), icon: '👁' },
-            { label: 'Sauvegardes', value: events.reduce((s, e) => s + (e.saves_count ?? 0), 0), icon: '❤️' },
-            {
-              label: 'Taux de remplissage',
-              value: publishedEvents.length > 0
-                ? `${Math.round((totalParticipants / publishedEvents.reduce((s, e) => s + (e.max_participants ?? 0), 1)) * 100)}%`
-                : '0%',
-              icon: '📊'
-            },
-          ].map((stat, i) => (
-            <div key={i} className="surface-card rounded-[22px] p-5 text-center">
-              <span className="text-3xl">{stat.icon}</span>
-              <p className="font-display text-[2rem] leading-none text-[var(--ink-950)] mt-3">{stat.value}</p>
-              <p className="text-xs text-[var(--ink-700)] mt-1.5 font-medium">{stat.label}</p>
+            { label: 'Vues totales', value: events.reduce((s, e) => s + (e.views_count ?? 0), 0).toLocaleString('fr-FR') },
+            { label: 'Sauvegardes', value: events.reduce((s, e) => s + (e.saves_count ?? 0), 0).toLocaleString('fr-FR') },
+            // Only outings with a set number of places can fill up.
+            { label: 'Taux de remplissage', value: (() => {
+              const limited = publishedEvents.filter(e => (e.max_participants ?? 0) > 0)
+              const places = limited.reduce((s, e) => s + (e.max_participants ?? 0), 0)
+              return places ? `${Math.round(limited.reduce((s, e) => s + e.current_participants, 0) / places * 100)} %` : '—'
+            })() },
+          ].map(stat => (
+            <div key={stat.label} className="surface-card rounded-[22px] p-5">
+              <p className="text-xs font-medium text-[var(--ink-700)]">{stat.label}</p>
+              <p className="mt-2 font-display text-[2rem] leading-none tabular-nums text-[var(--ink-950)]">{stat.value}</p>
             </div>
           ))}
         </div>

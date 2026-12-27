@@ -2,7 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronRight, ChevronLeft, Check, Lock, RotateCcw, X, Copy } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Check, Lock, RotateCcw, Copy } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { createEvent, updateEvent } from '@/services/events'
@@ -400,23 +400,27 @@ function CreateEventContent() {
       </div>
 
       {prefilledFrom && !restorable && !editEventId && (
-        <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4">
-          <Copy className="h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm text-[var(--ink-800)]">
+        <div role="status" className="mb-6 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4 sm:flex sm:items-center">
+          <Copy className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)] sm:mt-0" strokeWidth={1.5} aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-[var(--ink-800)]">
             Lieu, réseaux, tarifs et règles repris de « {prefilledFrom} ». Il reste le titre, la description, les dates et les photos.
           </p>
-          <Button size="sm" variant="outline" onClick={() => { setFormData(defaultFormData); setPrefilledFrom(null) }}>Repartir de zéro</Button>
+          <div className="col-start-2">
+            <Button size="sm" variant="outline" onClick={() => { setFormData(defaultFormData); setPrefilledFrom(null) }}>Repartir de zéro</Button>
+          </div>
         </div>
       )}
 
       {restorable && (
-        <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4">
-          <RotateCcw className="h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm text-[var(--ink-800)]">
+        <div role="status" className="mb-6 grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-3 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4 sm:flex sm:items-center">
+          <RotateCcw className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)] sm:mt-0" strokeWidth={1.5} aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm leading-relaxed text-[var(--ink-800)]">
             Une saisie non terminée{restorable.formData.title ? <> (« {restorable.formData.title} »)</> : null} a été retrouvée.
           </p>
-          <Button size="sm" onClick={() => { setFormData({ ...defaultFormData, ...restorable.formData, images: [] }); setStep(restorable.step); setRestorable(null); setPrefilledFrom(null); touched.current = true }}>Reprendre</Button>
-          <button type="button" aria-label="Ignorer la saisie retrouvée" onClick={() => { if (draftKey) clearEventDraft(draftKey); setRestorable(null) }} className="icon-btn h-9 w-9 text-[var(--ink-700)]"><X className="h-4 w-4" /></button>
+          <div className="col-start-2 flex items-center gap-2">
+            <Button size="sm" onClick={() => { setFormData({ ...defaultFormData, ...restorable.formData, images: [] }); setStep(restorable.step); setRestorable(null); setPrefilledFrom(null); touched.current = true }}>Reprendre</Button>
+            <Button size="sm" variant="ghost" onClick={() => { if (draftKey) clearEventDraft(draftKey); setRestorable(null) }}>Ignorer</Button>
+          </div>
         </div>
       )}
 
