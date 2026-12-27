@@ -122,6 +122,8 @@ export interface Event {
   deposit_amount: number | null
   payment_methods: string[]
   payment_instructions: string | null
+  /** Pay this many hours before the start; null means any time up to the outing. */
+  payment_deadline_hours?: number | null
   max_participants: number | null
   current_participants: number
   waitlist_enabled: boolean
@@ -285,6 +287,8 @@ export type NotificationType =
   | 'followed_organizer_published'
   | 'event_updated'
   | 'urgent_announcement'
+  | 'wilaya_new_event'
+  | 'payment_reminder'
 
 export interface Review {
   id: string
@@ -422,6 +426,7 @@ export interface CreateEventFormData {
   deposit_amount: number
   payment_methods: PaymentMethod[]
   payment_instructions: string
+  payment_deadline_hours: number | null
   max_participants: number | null
   waitlist_enabled: boolean
   // Step 5

@@ -1,8 +1,9 @@
 'use client'
 
+import { deadlineLabel, paymentDeadline } from '@/lib/payment-deadline'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Upload, CheckCircle, AlertCircle } from 'lucide-react'
+import { Upload, CheckCircle, AlertCircle, Clock } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { submitPaymentProof } from '@/services/payments'
 import { isUuid } from '@/lib/messaging'
@@ -127,6 +128,10 @@ export default function PaymentPage() {
                 <span className="text-sm font-semibold text-[var(--ink-700)]">Montant à payer</span>
                 <span className="font-display text-[1.8rem] leading-none text-[var(--brand-dark)]">{amountDue.toLocaleString('fr-DZ')} <span className="text-base">DZD</span></span>
               </div>
+              {paymentDeadline(event.start_date, event.payment_deadline_hours) && <p className="flex items-center gap-2 border-t border-[var(--line)] pt-3 text-sm text-[var(--ink-800)]">
+                <Clock className="h-4 w-4 shrink-0 text-[var(--ink-500)]" aria-hidden="true" />
+                À régler avant le <span className="font-semibold text-[var(--ink-950)]">{deadlineLabel(paymentDeadline(event.start_date, event.payment_deadline_hours)!)}</span>
+              </p>}
               {event.payment_instructions && (
                 <div className="mt-3 rounded-[16px] bg-[var(--bg-muted)] p-4">
                   <p className="text-xs font-semibold text-[var(--ink-700)] mb-1">Instructions de paiement</p>

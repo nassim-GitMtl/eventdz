@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
+import { WilayaAlertsSettings } from '@/components/events/WilayaAlerts'
 import { errorMessage } from '@/lib/error-message'
 import toast from 'react-hot-toast'
 
 export default function NotificationSettings() {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const userId = user?.id
   const [preferences, setPreferences] = useState({ messages: true, reminders: true, announcements: true, push_enabled: false })
   const [loading, setLoading] = useState(true)
@@ -117,6 +118,11 @@ export default function NotificationSettings() {
         </label>)}
         <p className="text-xs leading-relaxed text-[var(--ink-700)]">Les confirmations, annulations, décisions et alertes administratives restent visibles dans votre boîte de notifications.</p>
         <Button loading={busy} onClick={saveForm}>Enregistrer</Button>
+        <div className="space-y-3 border-t border-[var(--line)] pt-5">
+          <h2 className="font-semibold">Nouvelles sorties par wilaya</h2>
+          <p className="text-sm text-[var(--ink-700)]">Recevez une notification dès qu’une sortie est publiée dans les wilayas de votre choix.</p>
+          <WilayaAlertsSettings homeWilayaId={profile?.wilaya_id} />
+        </div>
         <div className="space-y-3 border-t border-[var(--line)] pt-5">
           <h2 className="font-semibold">Notifications sur cet appareil</h2>
           <p className="text-sm text-[var(--ink-700)]">Activation facultative. Sur iPhone, ajoutez d’abord le site à l’écran d’accueil. Le contenu des messages n’est pas affiché dans les notifications push.</p>

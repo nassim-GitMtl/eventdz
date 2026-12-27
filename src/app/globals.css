@@ -390,3 +390,6 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* While typing on a phone, fixed bottom bars step aside for the keyboard. */
+html[data-keyboard] .hide-with-keyboard { display: none; }

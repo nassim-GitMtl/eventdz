@@ -30,6 +30,9 @@ export function Modal({ isOpen, onClose, title, children, size = 'md', showClose
     ) ?? []).filter(element => element.getClientRects().length > 0)
     ;(focusable()[0] ?? panel.current)?.focus()
     const handleKey = (event: KeyboardEvent) => {
+      // With a picker open over a dialog, only the top one answers the keyboard.
+      const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+      if (dialogs[dialogs.length - 1] !== panel.current) return
       if (event.key === 'Escape') { event.preventDefault(); close.current() }
       if (event.key !== 'Tab') return
       const elements = focusable()

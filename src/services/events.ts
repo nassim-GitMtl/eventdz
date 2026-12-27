@@ -164,6 +164,7 @@ export async function createEvent(formData: Partial<CreateEventFormData>, organi
     deposit_amount: formData.deposit_amount ?? 0,
     payment_methods: formData.payment_methods ?? ['free'],
     payment_instructions: formData.payment_instructions || null,
+    payment_deadline_hours: formData.pricing_type === 'free' ? null : formData.payment_deadline_hours ?? null,
     max_participants: formData.max_participants ?? null,
     waitlist_enabled: formData.waitlist_enabled ?? false,
     requires_approval: formData.requires_approval ?? false,
@@ -690,5 +691,22 @@ export async function setFollowing(organizerId: string, userId: string, follow: 
     ? await table.insert({ follower_id: userId, organizer_id: organizerId } as never)
     : await table.delete().eq('follower_id', userId).eq('organizer_id', organizerId)
   // Following twice is not an error worth showing.
+  if (error && error.code !== '23505') throw error
+}
+
+// ── Wilaya alerts ─────────────────────────────────────────────────────────
+
+/** The wilayas this member asked to hear about. */
+export async function getWilayaAlerts(userId: string): Promise<number[]> {
+  const { data, error } = await createSupabaseClient().from('wilaya_alerts' as never).select('wilaya_id').eq('user_id', userId)
+  if (error) throw error
+  return ((data ?? []) as { wilaya_id: number }[]).map(row => row.wilaya_id)
+}
+
+export async function setWilayaAlert(userId: string, wilayaId: number, on: boolean) {
+  const table = createSupabaseClient().from('wilaya_alerts' as never)
+  const { error } = on
+    ? await table.insert({ user_id: userId, wilaya_id: wilayaId } as never)
+    : await table.delete().eq('user_id', userId).eq('wilaya_id', wilayaId)
   if (error && error.code !== '23505') throw error
 }

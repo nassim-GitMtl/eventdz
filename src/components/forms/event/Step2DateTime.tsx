@@ -3,6 +3,9 @@
 import { algiersInputNow } from '@/lib/algiers-time'
 import { Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
+import { addMinutes, minutesBetween } from '@/lib/date-picker'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import type { CreateEventFormData } from '@/types'
 
@@ -12,7 +15,24 @@ interface Props {
   errors: Record<string, string>
 }
 
+const DURATIONS = [
+  { minutes: 120, label: '2 h' }, { minutes: 180, label: '3 h' }, { minutes: 240, label: '4 h' },
+  { minutes: 360, label: '6 h' }, { minutes: 480, label: 'Journée' }, { minutes: 1440, label: '24 h' }, { minutes: 2880, label: '2 jours' },
+]
+
+function formatDuration(minutes: number) {
+  const days = Math.floor(minutes / 1440), hours = Math.floor(minutes % 1440 / 60), rest = minutes % 60
+  return [days && `${days} j`, hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ')
+}
+
 export function Step2DateTime({ formData, update, errors }: Props) {
+  const duration = minutesBetween(formData.start_date, formData.end_date)
+  // Moving the start keeps the same length; a first start defaults to three hours.
+  const setStart = (value: string) => {
+    update('start_date', value)
+    update('end_date', addMinutes(value, duration && duration > 0 ? duration : 180))
+  }
+
   const addAgendaItem = () => {
     update('agenda', [...formData.agenda, {
       title: '',
@@ -41,26 +61,35 @@ export function Step2DateTime({ formData, update, errors }: Props) {
         <p className="text-sm text-[var(--ink-700)]">Quand se déroule votre événement ?</p>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        <Input
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DateTimePicker
           label="Début (heure d’Algérie)"
-          type="datetime-local"
           value={formData.start_date}
-          onChange={e => update('start_date', e.target.value)}
+          onChange={setStart}
           error={errors.start_date}
           required
           min={algiersInputNow()}
         />
-        <Input
+        <DateTimePicker
           label="Fin (heure d’Algérie)"
-          type="datetime-local"
           value={formData.end_date}
-          onChange={e => update('end_date', e.target.value)}
+          onChange={value => update('end_date', value)}
           error={errors.end_date}
           required
           min={formData.start_date || algiersInputNow()}
         />
       </div>
+      {formData.start_date && <div>
+        <p className="mb-2 text-xs font-medium text-[var(--ink-700)]">Durée{duration !== null && duration > 0 && <span className="text-[var(--ink-500)]"> · {formatDuration(duration)}</span>}</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Durée">
+          {DURATIONS.map(({ minutes, label }) => <button key={minutes} type="button" aria-pressed={duration === minutes}
+            onClick={() => update('end_date', addMinutes(formData.start_date, minutes))}
+            className={cn('min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors',
+              duration === minutes ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
+            {label}
+          </button>)}
+        </div>
+      </div>}
 
       {/* Recurring */}
       <div>

@@ -3,6 +3,7 @@ import { Fraunces, Manrope, Noto_Sans_Arabic } from 'next/font/google'
 import { Toaster } from 'react-hot-toast'
 import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
+import { KeyboardAware } from '@/components/layout/KeyboardAware'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { LocaleProvider } from '@/contexts/LocaleContext'
 import { ActivityProvider } from '@/contexts/ActivityContext'
@@ -47,6 +48,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   userScalable: true,
+  // Android Chrome: shrink the page above the keyboard instead of covering it.
+  interactiveWidget: 'resizes-content',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -70,6 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {children}
             </AppMain>
             <BottomNav />
+            <KeyboardAware />
             <ServiceWorkerRegistrar />
             <Toaster
               position="top-center"

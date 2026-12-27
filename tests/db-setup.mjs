@@ -43,7 +43,7 @@ export async function freshDatabase() {
   await db.exec(messaging)
   await db.exec(await readFile(new URL('../supabase/migrations/202612050002_release_features.sql', import.meta.url), 'utf8'))
   // Later migrations, each applied twice to prove they can be re-run safely.
-  for (const name of ['202612230001_rejoin_registration', '202612230002_registration_alerts', '202612270001_follows_and_event_updates']) {
+  for (const name of ['202612230001_rejoin_registration', '202612230002_registration_alerts', '202612270001_follows_and_event_updates', '202612270002_wilaya_alerts', '202612270003_payment_deadline']) {
     const sql = await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8')
     await db.exec(sql)
     await db.exec(sql)

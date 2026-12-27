@@ -91,7 +91,7 @@ const EMPTY_TEXT = {
 export const CARRIED_OVER_FIELDS = [
   'category_id', 'language', 'social_links', 'is_public',
   'wilaya_id', 'city_id', 'address', 'meeting_point', 'maps_link', 'is_online',
-  'pricing_type', 'price', 'deposit_amount', 'payment_methods', 'payment_instructions',
+  'pricing_type', 'price', 'deposit_amount', 'payment_methods', 'payment_instructions', 'payment_deadline_hours',
   'max_participants', 'waitlist_enabled', 'min_age', 'max_age', 'gender_restriction',
   'is_family_friendly', 'is_women_only', 'requires_approval', 'requires_emergency_contact',
   'what_to_bring', 'rules', 'cancellation_policy', 'safety_notes', 'what_is_included',

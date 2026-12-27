@@ -11,6 +11,7 @@ import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers
 import { durationLabel, nextWeeklySlot } from '@/lib/event-draft'
 import { errorMessage } from '@/lib/error-message'
 import { participantStatusLabel, paymentStatusLabel } from '@/lib/participant-status'
+import { deadlinePassed } from '@/lib/payment-deadline'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
@@ -21,6 +22,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { cn, formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
 import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement, scheduleEventAgain, approveParticipants } from '@/services/events'
 import { getPaymentProofUrl } from '@/services/payments'
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
 import { Modal } from '@/components/ui/Modal'
 import { Textarea, Input } from '@/components/ui/Input'
 import toast from 'react-hot-toast'
@@ -47,6 +49,8 @@ export default function DashboardPage() {
   const [reviewBusy, setReviewBusy] = useState(false)
 
   // /dashboard?event=<id> (from a notification or "Gérer mon événement") opens that event's participants.
+  // Captured once per visit, to flag payments past their deadline.
+  const [openedAt] = useState(() => Date.now())
   const [requestedEvent, setRequestedEvent] = useState(() =>
     typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('event'))
   if (requestedEvent && events.length) {
@@ -462,6 +466,7 @@ export default function DashboardPage() {
                           <div className="mt-2 flex flex-wrap gap-1">
                             <Badge variant={participantStatusLabel(p.status).tone}>{participantStatusLabel(p.status).label}</Badge>
                             {p.payment_status && <Badge variant={paymentStatusLabel(p.payment_status).tone}>{paymentStatusLabel(p.payment_status).label}</Badge>}
+                            {(p.status === 'payment_pending' || p.status === 'approved') && selectedEvent && selectedEvent.pricing_type !== 'free' && !['proof_uploaded', 'confirmed'].includes(p.payment_status ?? '') && deadlinePassed(selectedEvent.start_date, selectedEvent.payment_deadline_hours, openedAt) && <Badge variant="danger">Paiement en retard</Badge>}
                           </div>
                         </div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
@@ -553,7 +558,7 @@ export default function DashboardPage() {
             <p className="text-sm leading-relaxed text-[var(--ink-700)]">
               « {repeatFor.title} » est copié avec ses photos, son programme, son lieu et ses tarifs. Vous pourrez tout vérifier avant de l’envoyer en modération.
             </p>
-            <Input label="Début (heure d’Algérie)" type="datetime-local" required min={repeatMin} value={repeatStart} onChange={e => setRepeatStart(e.target.value)}
+            <DateTimePicker label="Début (heure d’Algérie)" required min={repeatMin} value={repeatStart} onChange={setRepeatStart}
               hint={`Même durée que l’original : ${durationLabel(repeatFor.start_date, repeatFor.end_date)}`} />
             <div className="flex gap-2">
               <Button type="button" variant="outline" fullWidth disabled={repeatBusy} onClick={() => setRepeatFor(null)}>Annuler</Button>

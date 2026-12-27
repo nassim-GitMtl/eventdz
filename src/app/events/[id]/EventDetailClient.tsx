@@ -8,12 +8,13 @@ import { createSupabaseClient } from '@/lib/supabase'
 import {
   Calendar, MapPin, Users, Share2, Heart, Flag,
   CheckCircle, Clock, ChevronLeft, ExternalLink,
-  MessageSquare, Star, Globe, Backpack, ClipboardList, ShieldAlert,
-  Hourglass, Phone, UserRound, MessageCircle, Link2
+  MessageSquare, Star, Globe, ClipboardList, ShieldAlert,
+  Hourglass, Phone, UserRound, MessageCircle, Link2, CreditCard
 } from 'lucide-react'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
 import { FollowButton } from '@/components/events/FollowButton'
+import { PackingList } from '@/components/events/PackingList'
 import { EventMap } from '@/components/events/EventMap'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -29,6 +30,7 @@ import { buildEventCalendar } from '@/lib/calendar'
 import { RegistrationActions } from '@/components/events/RegistrationActions'
 import { errorMessage } from '@/lib/error-message'
 import { socialLink } from '@/lib/event-media'
+import { deadlineLabel, paymentDeadline, registrationOpenForPayment } from '@/lib/payment-deadline'
 import type { Event } from '@/types'
 import type { EventParticipant } from '@/types'
 
@@ -101,7 +103,10 @@ export function EventDetailClient({ event }: Props) {
   const wilayaCode = event.is_online ? null : getWilayaCode(event)
   const registrationClosed = !!registration && ['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
   const canRejoin = registration?.status === 'cancelled'
-  const canJoin = !isOwner && !joined && (!registrationClosed || canRejoin) && !hasEnded && !(isFull && !event.waitlist_enabled)
+  // Paid outings with a payment deadline close to newcomers once it has gone, unless cash on arrival is accepted.
+  const paymentDue = event.pricing_type !== 'free' ? paymentDeadline(event.start_date, event.payment_deadline_hours) : null
+  const paymentClosed = !registrationOpenForPayment(event, loadedAt)
+  const canJoin = !isOwner && !joined && (!registrationClosed || canRejoin) && !hasEnded && !paymentClosed && !(isFull && !event.waitlist_enabled)
   const needsPayment = !isOwner && joined && event.pricing_type !== 'free' && !!registration && ['approved', 'payment_pending'].includes(registration.status)
   const joinLabel = canRejoin ? 'S’inscrire à nouveau' : isFull ? t('waitlist') : event.requires_approval ? t('requestToJoin') : t('joinEvent')
   const priceLabel = event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)
@@ -342,6 +347,17 @@ export function EventDetailClient({ event }: Props) {
                 </div>
               )}
 
+              {paymentDue && (
+                <div className="flex items-start gap-4 px-4 py-4">
+                  <CreditCard className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-[var(--ink-500)]">Paiement</dt>
+                    <dd className="text-sm font-semibold text-[var(--ink-950)]">Avant le {deadlineLabel(paymentDue)}</dd>
+                    {event.payment_methods?.includes('cash') && <dd className="text-xs text-[var(--ink-700)]">Ou en espèces à l’arrivée</dd>}
+                  </div>
+                </div>
+              )}
+
               {remaining != null && (
                 <div className="flex items-start gap-4 px-4 py-4">
                   <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
@@ -408,12 +424,7 @@ export function EventDetailClient({ event }: Props) {
                   <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_is_included}</p>
                 </div>
               )}
-              {event.what_to_bring && (
-                <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
-                  <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm"><Backpack className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Quoi apporter</h3>
-                  <p className="text-sm text-[var(--ink-700)] whitespace-pre-wrap">{event.what_to_bring}</p>
-                </div>
-              )}
+              {event.what_to_bring && <PackingList eventId={event.id} text={event.what_to_bring} />}
             </div>
 
             {/* Rules */}
@@ -538,11 +549,16 @@ export function EventDetailClient({ event }: Props) {
                         {registration?.status === 'waitlisted' ? 'Sur liste d’attente' : registration?.status === 'pending' ? t('requestSent') : 'Inscrit'}
                       </p>
                       {event.pricing_type !== 'free' && registration && ['approved', 'payment_pending'].includes(registration.status) && (
-                        <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
+                        <>
+                          {paymentDue && <p className="mt-2 text-xs text-[var(--ink-700)]">À régler avant le {deadlineLabel(paymentDue)}</p>}
+                          <Link href={`/events/${event.id}/payment`} className="mt-3 inline-block font-semibold text-[var(--brand-dark)] underline">Continuer vers le paiement</Link>
+                        </>
                       )}
                     </div>
                   ) : registrationClosed && !canJoin ? (
                     <p className="text-sm text-[var(--ink-700)]">Cette inscription est clôturée. Contactez l’organisateur pour une nouvelle demande.</p>
+                  ) : paymentClosed && !hasEnded ? (
+                    <p className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">La date limite de paiement est passée. Les inscriptions sont fermées.</p>
                   ) : hasEnded ? (
                     <p className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">Cette sortie est terminée. Les inscriptions sont fermées.</p>
                   ) : isFull && !event.waitlist_enabled ? (
@@ -578,7 +594,7 @@ export function EventDetailClient({ event }: Props) {
       {/* Mobile booking bar: sits on top of the bottom navigation */}
       {showBookingBar && (
         <div
-          className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--line)] bg-white transition-[transform,opacity] duration-200 ease-out md:hidden ${bookingCardVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'translate-y-0 opacity-100'}`}
+          className={`hide-with-keyboard fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--line)] bg-white transition-[transform,opacity] duration-200 ease-out md:hidden ${bookingCardVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'translate-y-0 opacity-100'}`}
           aria-hidden={bookingCardVisible}
         >
           <div className="mx-auto flex max-w-lg items-center gap-4 px-4 py-3">
@@ -614,6 +630,7 @@ export function EventDetailClient({ event }: Props) {
           <p className="text-xs leading-relaxed text-[var(--ink-700)]">
             {isFull ? 'La sortie est complète : vous serez prévenu si une place se libère.'
               : event.requires_approval ? 'L’organisateur valide chaque demande. Vous recevrez une notification.'
+              : event.pricing_type !== 'free' && paymentDue ? `Votre place est réservée. Réglez avant le ${deadlineLabel(paymentDue)} selon les moyens proposés.`
               : event.pricing_type !== 'free' ? 'Votre place est réservée ; le paiement se fait ensuite selon les moyens proposés.'
               : 'Votre place est confirmée immédiatement.'}
           </p>

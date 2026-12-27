@@ -1,6 +1,8 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/Input'
+import { packingItems, packingSuggestions, togglePackingItem } from '@/lib/packing'
 import type { CreateEventFormData } from '@/types'
 
 interface Props {
@@ -10,6 +12,8 @@ interface Props {
 }
 
 export function Step5Safety({ formData, update }: Props) {
+  const month = formData.start_date ? Number(formData.start_date.slice(5, 7)) - 1 : null
+  const suggestions = packingSuggestions(formData.category_id, month, formData.what_to_bring).slice(0, 10)
   return (
     <div className="space-y-5">
       <div>
@@ -87,13 +91,25 @@ export function Step5Safety({ formData, update }: Props) {
         ))}
       </div>
 
-      <Textarea
-        label="Quoi apporter"
-        value={formData.what_to_bring}
-        onChange={e => update('what_to_bring', e.target.value)}
-        placeholder="Ex: Chaussures de randonnée, eau (1.5L min), repas, crème solaire..."
-        rows={3}
-      />
+      <div className="space-y-2">
+        <Textarea
+          label="Quoi apporter"
+          value={formData.what_to_bring}
+          onChange={e => update('what_to_bring', e.target.value)}
+          placeholder="Un objet par ligne, ou touchez les suggestions ci-dessous"
+          rows={Math.min(8, Math.max(3, packingItems(formData.what_to_bring).length + 1))}
+          hint="Les participants le verront comme une liste à cocher."
+        />
+        {suggestions.length > 0 && <div>
+          <p className="mb-2 text-xs font-medium text-[var(--ink-700)]">Suggestions pour cette sortie</p>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map(item => <button key={item} type="button" onClick={() => update('what_to_bring', togglePackingItem(formData.what_to_bring, item))}
+              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-[var(--line-strong)] bg-white px-3 text-xs font-medium text-[var(--ink-800)] transition-colors hover:border-[var(--ink-500)] hover:bg-[var(--bg-muted)]">
+              <Plus className="h-3 w-3 text-[var(--ink-500)]" aria-hidden="true" />{item}
+            </button>)}
+          </div>
+        </div>}
+      </div>
 
       <Textarea
         label="Règles de l'événement"

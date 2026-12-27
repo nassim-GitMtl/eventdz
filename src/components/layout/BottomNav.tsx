@@ -19,7 +19,7 @@ export function BottomNav() {
     { href: '/messages', icon: MessageSquare, label: t('messages') },
     { href: '/profile', icon: User, label: t('profile') },
   ]
-  return <nav aria-label="Navigation mobile" className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white safe-area-pb md:hidden">
+  return <nav aria-label="Navigation mobile" className="hide-with-keyboard fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white safe-area-pb md:hidden">
     <div className="mx-auto grid max-w-lg grid-cols-5 px-2">
       {items.map(({ href, icon: Icon, label }) => {
         const active = pathname === href || (href !== '/' && pathname?.startsWith(href))

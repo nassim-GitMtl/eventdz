@@ -1,5 +1,7 @@
 'use client'
 
+import { DateTimePicker } from '@/components/ui/DateTimePicker'
+import { WilayaAlertButton } from '@/components/events/WilayaAlerts'
 import { startTransition, Suspense, useDeferredValue, useState, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -301,25 +303,11 @@ function ExploreContent() {
         {/* Dates */}
         <div>
           <FilterSectionLabel>Dates (heure d’Alger)</FilterSectionLabel>
-          <div className="space-y-2">
-            <div>
-              <label className="mb-1.5 block text-[0.75rem] font-medium text-[var(--ink-700)]">Du</label>
-              <input
-                type="date"
-                value={filters.date_from ?? ''}
-                onChange={e => updateFilter('date_from', e.target.value || null)}
-                className="w-full rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-white px-3 py-2 text-[0.875rem] text-[var(--ink-950)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/25"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-[0.75rem] font-medium text-[var(--ink-700)]">Au</label>
-              <input
-                type="date"
-                value={filters.date_to ?? ''}
-                onChange={e => updateFilter('date_to', e.target.value || null)}
-                className="w-full rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-white px-3 py-2 text-[0.875rem] text-[var(--ink-950)] focus:outline-none focus:ring-2 focus:ring-[var(--brand)]/25"
-              />
-            </div>
+          <div className="space-y-3">
+            <DateTimePicker mode="date" label="Du" clearable placeholder="N’importe quand" value={filters.date_from ?? ''}
+              onChange={value => updateFilter('date_from', value || null)} />
+            <DateTimePicker mode="date" label="Au" clearable placeholder="N’importe quand" min={filters.date_from ?? undefined} value={filters.date_to ?? ''}
+              onChange={value => updateFilter('date_to', value || null)} />
           </div>
         </div>
 
@@ -448,6 +436,7 @@ function ExploreContent() {
 
             {/* Save, share and view toggle stay together on one row */}
             <div className="ms-auto flex items-center gap-2">
+            {filters.wilaya_id != null && <WilayaAlertButton wilayaId={filters.wilaya_id} />}
             {currentUrl !== '/explore' && (
               <button type="button" onClick={toggleSavedSearch} aria-pressed={isSaved}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">

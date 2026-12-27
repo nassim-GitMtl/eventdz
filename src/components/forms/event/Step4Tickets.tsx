@@ -1,6 +1,8 @@
 'use client'
 
 import { Input, Textarea } from '@/components/ui/Input'
+import { fromAlgiersInput } from '@/lib/algiers-time'
+import { PAYMENT_DEADLINES, deadlineLabel, paymentDeadline } from '@/lib/payment-deadline'
 import type { CreateEventFormData, PricingType, PaymentMethod } from '@/types'
 
 interface Props {
@@ -24,6 +26,10 @@ export function Step4Tickets({ formData, update, errors }: Props) {
       : [...current, method]
     update('payment_methods', updated)
   }
+
+  const acceptsCash = formData.payment_methods?.includes('cash') ?? false
+  const onlyCash = acceptsCash && formData.payment_methods.filter(m => m !== 'free').length === 1
+  const due = formData.start_date ? paymentDeadline(fromAlgiersInput(formData.start_date), formData.payment_deadline_hours) : null
 
   return (
     <div className="space-y-5">
@@ -114,6 +120,25 @@ export function Step4Tickets({ formData, update, errors }: Props) {
                 </label>
               ))}
             </div>
+          </div>
+
+          <div>
+            <p id="payment-deadline-label" className="mb-2 block text-sm font-medium text-[var(--ink-800)]">Quand payer ?</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="payment-deadline-label">
+              {[{ hours: null, label: onlyCash ? 'Sur place' : 'À tout moment' }, ...PAYMENT_DEADLINES].map(option => {
+                const selected = (formData.payment_deadline_hours ?? null) === option.hours
+                return <button key={option.label} type="button" role="radio" aria-checked={selected}
+                  onClick={() => update('payment_deadline_hours', option.hours)}
+                  className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors ${selected ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]'}`}>
+                  {option.label}
+                </button>
+              })}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--ink-700)]">
+              {due ? <>Paiement attendu avant le <span className="font-semibold text-[var(--ink-950)]">{deadlineLabel(due)}</span>. Les inscrits qui n’ont pas réglé reçoivent un rappel la veille de cette limite.{acceptsCash ? ' Les espèces à l’arrivée restent possibles après la limite.' : ' Après cette limite, les nouvelles inscriptions se ferment.'}</>
+                : formData.payment_deadline_hours ? 'Choisissez la date de la sortie pour voir la date limite.'
+                : 'Les membres peuvent payer jusqu’au jour de la sortie.'}
+            </p>
           </div>
 
           <Textarea

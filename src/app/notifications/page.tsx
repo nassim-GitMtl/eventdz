@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, Check, CheckCheck, Trash2, CalendarDays, MessageSquare, CreditCard, ShieldCheck, Users, ArrowUpRight, RefreshCw, AlertTriangle, CalendarClock, BellRing } from 'lucide-react'
+import { Bell, Check, CheckCheck, Trash2, CalendarDays, MessageSquare, CreditCard, ShieldCheck, Users, ArrowUpRight, RefreshCw, AlertTriangle, CalendarClock, BellRing, MapPin } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { useActivity } from '@/contexts/ActivityContext'
@@ -18,6 +18,7 @@ function notificationIcon(type: string) {
   if (type === 'urgent_announcement') return AlertTriangle
   if (type === 'event_updated') return CalendarClock
   if (type === 'followed_organizer_published') return BellRing
+  if (type === 'wilaya_new_event') return MapPin
   if (type.includes('message') || type.includes('announcement')) return MessageSquare
   if (type.includes('payment')) return CreditCard
   if (type.includes('participant') || type.includes('join') || type.includes('registration')) return Users
