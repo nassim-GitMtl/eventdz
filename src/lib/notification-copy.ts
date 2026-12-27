@@ -10,6 +10,7 @@ export function notificationCopy(type: string, data: NotificationData): { title:
     case 'join_request_approved': return { title: 'Demande acceptée', body: event ? `Votre demande pour « ${event} » a été acceptée.` : 'Votre demande a été acceptée.' }
     case 'join_request_rejected': return { title: 'Demande refusée', body: [event ? `Votre demande pour « ${event} » a été refusée.` : 'Votre demande a été refusée.', reason && `Motif : ${reason}`].filter(Boolean).join('\n') }
     case 'organizer_announcement': return { title: clip(data.title, 120) || 'Annonce de l’organisateur', body: [event && `${event} ·`, clip(data.content, 400)].filter(Boolean).join(' ') }
+    case 'urgent_announcement': return { title: `Urgent · ${clip(data.title, 110) || 'Message de l’organisateur'}`, body: [event && `${event} ·`, clip(data.content, 400)].filter(Boolean).join(' ') }
     case 'event_cancelled': return { title: 'Événement annulé', body: event ? `L’événement « ${event} » a été annulé.` : 'Un événement a été annulé.' }
     case 'event_approved': return { title: 'Événement publié', body: event ? `« ${event} » est maintenant visible sur EventDZ.` : 'Votre événement est maintenant visible sur EventDZ.' }
     case 'organizer_access_reviewed': return { title: 'Demande organisateur refusée', body: reason ? `Motif : ${reason}` : 'Consultez le suivi de votre demande pour connaître le motif.' }

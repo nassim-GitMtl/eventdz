@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Calendar, Users, Star, DollarSign, PlusCircle,
-  Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download
+  Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download, AlertTriangle
 } from 'lucide-react'
 import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
 import { durationLabel, nextWeeklySlot } from '@/lib/event-draft'
@@ -41,7 +41,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [participantsLoading, setParticipantsLoading] = useState(false)
   const [announcementModal, setAnnouncementModal] = useState(false)
-  const [announcement, setAnnouncement] = useState({ title: '', content: '' })
+  const [announcement, setAnnouncement] = useState({ title: '', content: '', urgent: false })
   const [searchParticipant, setSearchParticipant] = useState('')
   const [proofReview, setProofReview] = useState<{ participantId: string; url: string } | null>(null)
   const [reviewBusy, setReviewBusy] = useState(false)
@@ -209,12 +209,12 @@ export default function DashboardPage() {
   const handleAnnouncement = async () => {
     if (!user || !selectedEvent || !announcement.title || !announcement.content) return
     try {
-      const { notified, recipients } = await createAnnouncement(selectedEvent.id, user.id, announcement.title, announcement.content)
+      const { notified, recipients } = await createAnnouncement(selectedEvent.id, user.id, announcement.title, announcement.content, announcement.urgent)
       if (!recipients) toast.success('Annonce publiée. Aucun participant confirmé à prévenir pour le moment.')
-      else if (notified) toast.success(`Annonce envoyée à ${recipients} participant${recipients > 1 ? 's' : ''}`)
+      else if (notified) toast.success(`${announcement.urgent ? 'Alerte urgente envoyée' : 'Annonce envoyée'} à ${recipients} participant${recipients > 1 ? 's' : ''}`)
       else toast('Annonce publiée, mais les notifications n’ont pas pu être envoyées.')
       setAnnouncementModal(false)
-      setAnnouncement({ title: '', content: '' })
+      setAnnouncement({ title: '', content: '', urgent: false })
     } catch { toast.error(t('somethingWentWrong')) }
   }
 
@@ -573,7 +573,7 @@ export default function DashboardPage() {
           </div>
         </div>}
       </Modal>
-      <Modal isOpen={announcementModal} onClose={() => setAnnouncementModal(false)} title="📢 Envoyer une annonce" size="md">
+      <Modal isOpen={announcementModal} onClose={() => setAnnouncementModal(false)} title="Envoyer une annonce" size="md">
         <div className="space-y-3">
           <Input
             label="Titre"
@@ -588,8 +588,15 @@ export default function DashboardPage() {
             placeholder="Votre message aux participants..."
             rows={4}
           />
+          <label className={cn('flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border p-3 transition-colors', announcement.urgent ? 'border-[#e8c4bd] bg-[#fbeeeb]' : 'border-[var(--line)] bg-white')}>
+            <input type="checkbox" checked={announcement.urgent} onChange={e => setAnnouncement(prev => ({ ...prev, urgent: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#a43226]" />
+            <span className="text-sm">
+              <span className="flex items-center gap-1.5 font-semibold text-[var(--ink-950)]"><AlertTriangle className="h-4 w-4 text-[#a43226]" aria-hidden="true" />Urgent</span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-[var(--ink-500)]">Changement de dernière minute : prévient aussi les membres en attente, même s’ils ont coupé les annonces, et l’épingle dans le groupe de l’événement.</span>
+            </span>
+          </label>
           <Button fullWidth onClick={handleAnnouncement} disabled={!announcement.title || !announcement.content}>
-            Envoyer à tous les participants
+            {announcement.urgent ? 'Envoyer l’alerte urgente' : 'Envoyer à tous les participants'}
           </Button>
         </div>
       </Modal>

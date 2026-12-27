@@ -21,3 +21,9 @@ test('every type has a readable title and long text is clipped', () => {
   }
   assert.ok(notificationCopy('admin_warning', { reason: 'x'.repeat(1000) }).body.length <= 220)
 })
+
+test('urgent announcements say so in the title', () => {
+  const copy = notificationCopy('urgent_announcement', { event_title: 'Santa Cruz', title: 'Nouveau lieu', content: 'Rendez-vous au parking du port.' })
+  assert.equal(copy.title, 'Urgent · Nouveau lieu')
+  assert.equal(copy.body, 'Santa Cruz · Rendez-vous au parking du port.')
+})

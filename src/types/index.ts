@@ -281,6 +281,10 @@ export type NotificationType =
   | 'review_request'
   | 'admin_warning'
   | 'new_participant'
+  | 'registration_received'
+  | 'followed_organizer_published'
+  | 'event_updated'
+  | 'urgent_announcement'
 
 export interface Review {
   id: string

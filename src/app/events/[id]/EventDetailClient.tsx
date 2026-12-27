@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventPoster, getWilayaCode } from '@/components/events/EventPoster'
+import { FollowButton } from '@/components/events/FollowButton'
 import { EventMap } from '@/components/events/EventMap'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
@@ -495,6 +496,7 @@ export function EventDetailClient({ event }: Props) {
                       )}
                     </div>
                   </div>
+                  <FollowButton organizerId={event.organizer_id} organizerName={event.organizer.full_name} />
                   {organizerHref ? (
                     <Link
                       href={organizerHref}

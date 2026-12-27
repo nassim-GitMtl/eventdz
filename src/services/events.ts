@@ -633,7 +633,8 @@ export async function createAnnouncement(
   eventId: string,
   organizerId: string,
   title: string,
-  content: string
+  content: string,
+  urgent = false
 ) {
   const supabase = createSupabaseClient()
   const { data, error } = await supabase
@@ -650,9 +651,44 @@ export async function createAnnouncement(
     supabase.from('events').select('title').eq('id', eventId).maybeSingle(),
   ])
   const recipients = (participants ?? []).map(p => p.user_id).filter(id => id !== organizerId)
-  const notified = !participantsError && await notifiedOk(createNotifications(recipients, 'organizer_announcement', {
+  // Urgent notices reach waiting members too, and are not muted by preferences.
+  const urgentRecipients = urgent ? await supabase.from('event_participants').select('user_id').eq('event_id', eventId)
+    .in('status', ['pending', 'waitlisted']).then(r => (r.data ?? []).map(p => p.user_id).filter(id => id !== organizerId)) : []
+  const everyone = [...new Set([...recipients, ...urgentRecipients])]
+  const notified = !participantsError && await notifiedOk(createNotifications(everyone, urgent ? 'urgent_announcement' : 'organizer_announcement', {
     event_id: eventId, event_title: eventData?.title, title, content,
   }))
 
-  return { ...data, notified, recipients: recipients.length }
+  // Also pin it in the event's group chat, where members talk about the outing.
+  if (urgent) {
+    const { data: chat } = await supabase.from('chats').select('id').eq('event_id', eventId).eq('type', 'event').limit(1).maybeSingle()
+    if (chat) await supabase.from('messages').insert({
+      chat_id: chat.id, sender_id: organizerId, content: `Urgent · ${title}\n${content}`,
+      is_system_message: false, is_announcement: true, read_by: [organizerId],
+    })
+  }
+
+  return { ...data, notified, recipients: everyone.length }
+}
+
+// ── Following organizers ──────────────────────────────────────────────────
+
+/** Whether this member follows the organizer, and how many people do. */
+export async function getFollowState(organizerId: string, userId?: string | null) {
+  const supabase = createSupabaseClient()
+  const [count, mine] = await Promise.all([
+    supabase.rpc('organizer_follower_count' as never, { target_organizer: organizerId } as never),
+    userId ? supabase.from('organizer_follows' as never).select('organizer_id').eq('follower_id', userId).eq('organizer_id', organizerId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+  ])
+  if (count.error) throw count.error
+  return { count: Number(count.data ?? 0), following: !!mine.data }
+}
+
+export async function setFollowing(organizerId: string, userId: string, follow: boolean) {
+  const table = createSupabaseClient().from('organizer_follows' as never)
+  const { error } = follow
+    ? await table.insert({ follower_id: userId, organizer_id: organizerId } as never)
+    : await table.delete().eq('follower_id', userId).eq('organizer_id', organizerId)
+  // Following twice is not an error worth showing.
+  if (error && error.code !== '23505') throw error
 }

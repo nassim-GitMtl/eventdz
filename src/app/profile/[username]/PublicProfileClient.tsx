@@ -6,6 +6,7 @@ import { createSupabaseClient } from '@/lib/supabase'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { EventCard } from '@/components/events/EventCard'
+import { FollowButton } from '@/components/events/FollowButton'
 import { formatDate } from '@/lib/utils'
 import { useLocale } from '@/hooks/useLocale'
 import type { PublicProfile, Event } from '@/types'
@@ -16,6 +17,7 @@ export function PublicProfileClient({ profile }: Props) {
   const { locale } = useLocale()
   const [events, setEvents] = useState<Event[]>([])
   const [supabase] = useState(() => createSupabaseClient())
+  const isOrganizer = profile.role === 'organizer' || profile.role === 'verified_organizer' || !!profile.organizer_profile
 
   useEffect(() => {
     let isActive = true
@@ -45,16 +47,21 @@ export function PublicProfileClient({ profile }: Props) {
       <div className="app-pane p-6 mb-6">
         <div className="flex items-start gap-4">
           <Avatar src={profile.avatar_url} name={profile.full_name} size="xl" />
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-gray-900">{profile.full_name}</h1>
-            <p className="text-gray-500 text-sm">@{profile.username}</p>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold text-[var(--ink-950)]">{profile.full_name}</h1>
+                <p className="text-sm text-[var(--ink-500)]">@{profile.username}</p>
+              </div>
+              {isOrganizer && <FollowButton organizerId={profile.user_id} organizerName={profile.full_name} showCount />}
+            </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {profile.is_verified && <VerifiedBadge size="md" />}
-              {profile.role === 'verified_organizer' && <Badge variant="success">🌟 Organisateur vérifié</Badge>}
-              {profile.role === 'organizer' && <Badge variant="default">🎫 Organisateur</Badge>}
+              {profile.role === 'verified_organizer' && <Badge variant="success">Organisateur vérifié</Badge>}
+              {profile.role === 'organizer' && <Badge variant="default">Organisateur</Badge>}
             </div>
-            {profile.bio && <p className="text-gray-600 text-sm mt-3">{profile.bio}</p>}
-            <div className="flex flex-wrap gap-4 mt-3 text-sm text-gray-500">
+            {profile.bio && <p className="mt-3 text-sm text-[var(--ink-700)]">{profile.bio}</p>}
+            <div className="mt-3 flex flex-wrap gap-4 text-sm text-[var(--ink-500)]">
               {profile.wilaya && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{(profile.wilaya as unknown as { name_fr: string }).name_fr}</span>}
               <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />Depuis {formatDate(profile.created_at, locale, 'MMMM yyyy')}</span>
             </div>
@@ -62,18 +69,18 @@ export function PublicProfileClient({ profile }: Props) {
         </div>
 
         {profile.organizer_profile && (
-          <div className="flex gap-6 mt-4 pt-4 border-t border-gray-100">
+          <div className="flex gap-6 mt-4 pt-4 border-t border-[var(--line)]">
             <div className="text-center">
-              <p className="text-xl font-bold text-gray-900">{profile.organizer_profile.total_events}</p>
-              <p className="text-xs text-gray-500">Événements</p>
+              <p className="text-xl font-semibold tabular-nums text-[var(--ink-950)]">{profile.organizer_profile.total_events}</p>
+              <p className="text-xs text-[var(--ink-500)]">Événements</p>
             </div>
             {profile.organizer_profile.average_rating > 0 && (
               <div className="text-center">
-                <p className="text-xl font-bold text-gray-900 flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                <p className="text-xl font-semibold tabular-nums text-[var(--ink-950)] flex items-center gap-1">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                   {profile.organizer_profile.average_rating.toFixed(1)}
                 </p>
-                <p className="text-xs text-gray-500">{profile.organizer_profile.total_reviews} avis</p>
+                <p className="text-xs text-[var(--ink-500)]">{profile.organizer_profile.total_reviews} avis</p>
               </div>
             )}
           </div>

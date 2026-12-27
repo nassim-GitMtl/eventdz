@@ -76,6 +76,8 @@ function CreateEventContent() {
   const [step, setStep] = useState(0)
   const [formData, setFormData] = useState<CreateEventFormData>(defaultFormData)
   const [editEventId, setEditEventId] = useState<string | null>(null)
+  // A live event stays live when edited: participants are told what changed.
+  const [editingLive, setEditingLive] = useState(false)
   const [loading, setLoading] = useState(false)
   const [loadingEdit, setLoadingEdit] = useState(!!editId)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -132,6 +134,7 @@ function CreateEventContent() {
         const d = data as unknown as Record<string, unknown>
         const agendaRaw = (d.agenda as Record<string, unknown>[] | null) ?? []
         setEditEventId(d.id as string)
+        setEditingLive(d.status === 'published')
         setFormData({
           title: (d.title as string) ?? '',
           category_id: (d.category_id as number) ?? 1,
@@ -294,7 +297,7 @@ function CreateEventContent() {
           cancellation_policy: formData.cancellation_policy || null,
           safety_notes: formData.safety_notes || null,
           what_is_included: formData.what_is_included || null,
-          status: 'draft',
+          ...(editingLive ? {} : { status: 'draft' as const }),
         })
         eventId = editEventId
       } else {
@@ -361,6 +364,11 @@ function CreateEventContent() {
         if (agendaError) throw agendaError
       }
 
+      if (editingLive) {
+        toast.success('Modifications publiées. Les participants sont prévenus des changements d’horaire ou de lieu.')
+        router.push(`/events/${eventId}`)
+        return
+      }
       if (!isDraft) await updateEvent(eventId, { status: 'pending_approval' })
       if (draftKey) clearEventDraft(draftKey)
       toast.success(isDraft ? 'Brouillon enregistré' : 'Événement envoyé en modération')
@@ -384,7 +392,7 @@ function CreateEventContent() {
           {editEventId ? 'Modifier l\'événement' : t('createEvent')}
         </h1>
         <p className="text-sm text-[var(--ink-700)]">
-          {editEventId ? 'Modifiez et soumettez votre événement à la modération.' : 'Préparez votre sortie, puis soumettez-la à la modération. Votre saisie est enregistrée sur cet appareil.'}
+          {editingLive ? 'Cet événement est en ligne. Vos modifications sont publiées tout de suite et les inscrits sont prévenus d’un changement d’horaire ou de lieu.' : editEventId ? 'Modifiez et soumettez votre événement à la modération.' : 'Préparez votre sortie, puis soumettez-la à la modération. Votre saisie est enregistrée sur cet appareil.'}
         </p>
       </div>
 
@@ -440,7 +448,7 @@ function CreateEventContent() {
         {step === 2 && <Step3Location {...stepProps} />}
         {step === 3 && <Step4Tickets {...stepProps} />}
         {step === 4 && <Step5Safety {...stepProps} />}
-        {step === 5 && <Step6Publish formData={formData} onDraft={() => handleSubmit(true)} loading={loading} />}
+        {step === 5 && <Step6Publish formData={formData} onDraft={() => handleSubmit(true)} loading={loading} live={editingLive} />}
       </div>
 
       {/* Navigation */}
@@ -459,7 +467,7 @@ function CreateEventContent() {
           </Button>
         ) : (
           <Button onClick={() => handleSubmit(false)} loading={loading} size="lg">
-            {t('publishEvent')}
+            {editingLive ? 'Enregistrer les modifications' : t('publishEvent')}
           </Button>
         )}
       </div>
