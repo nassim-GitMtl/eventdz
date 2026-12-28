@@ -31,6 +31,8 @@ import { RegistrationActions } from '@/components/events/RegistrationActions'
 import { errorMessage } from '@/lib/error-message'
 import { socialLink } from '@/lib/event-media'
 import { deadlineLabel, paymentDeadline, registrationOpenForPayment } from '@/lib/payment-deadline'
+import { canReviewOuting } from '@/lib/reviews'
+import { OutingReviews } from '@/components/events/OutingReviews'
 import type { Event } from '@/types'
 import type { EventParticipant } from '@/types'
 
@@ -122,7 +124,9 @@ export function EventDetailClient({ event }: Props) {
     observer.observe(card)
     return () => observer.disconnect()
   }, [])
-  const showBookingBar = canJoin || needsPayment
+  // Nothing left to book or pay once the outing is over.
+  const showBookingBar = canJoin || (needsPayment && !hasEnded)
+  const canReview = !!user && canReviewOuting({ endDate: event.end_date, now: loadedAt, status: registration?.status, isOrganizer: isOwner })
 
   const handleSave = async () => {
     if (!user) { toast.error(t('loginRequired')); return }
@@ -456,6 +460,8 @@ export function EventDetailClient({ event }: Props) {
               <EventMap meetingPoint={event.meeting_point} address={event.address} city={event.city?.name_fr}
                 wilaya={event.wilaya?.name_fr} mapsLink={event.maps_link} />
             )}
+
+            {hasEnded && <OutingReviews event={event} registration={registration} now={loadedAt} />}
           </div>
 
           {/* Right: join card */}
@@ -542,7 +548,12 @@ export function EventDetailClient({ event }: Props) {
               {/* CTA */}
               {!isOwner && (
                 <>
-                  {joined ? (
+                  {joined && hasEnded ? (
+                    <div className="rounded-[var(--radius-md)] bg-[var(--bg-muted)] p-3 text-center text-sm text-[var(--ink-700)]">
+                      <p>Cette sortie est terminée.</p>
+                      {canReview && <a href="#avis" className="mt-2 inline-block font-semibold text-[var(--brand-dark)] underline">Donner votre avis</a>}
+                    </div>
+                  ) : joined ? (
                     <div className="text-center py-3">
                       <CheckCircle className="w-9 h-9 text-[var(--accent)] mx-auto mb-2" />
                       <p className="text-sm font-semibold text-[var(--accent)]">
@@ -583,7 +594,7 @@ export function EventDetailClient({ event }: Props) {
                   <Button variant="secondary" fullWidth>Gérer mon événement</Button>
                 </Link>
               )}
-              {!isOwner && registration && <RegistrationActions event={event} registration={registration} onCancel={row => { setRegistration(row); router.refresh() }} />}
+              {!isOwner && registration && <RegistrationActions event={event} registration={registration} ended={hasEnded} onCancel={row => { setRegistration(row); router.refresh() }} />}
             </div>
           </div>
         </div>

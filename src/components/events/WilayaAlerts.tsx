@@ -41,18 +41,19 @@ function useWilayaAlerts() {
   return { userId, alerts: userId ? alerts : [], busy, toggle }
 }
 
-/** "Alert me" for the wilaya currently filtered on Explore. */
-export function WilayaAlertButton({ wilayaId }: { wilayaId: number }) {
+/** "Alert me" for the wilaya currently filtered on Explore. `large` matches the page buttons. */
+export function WilayaAlertButton({ wilayaId, large = false, className }: { wilayaId: number; large?: boolean; className?: string }) {
   const router = useRouter()
   const { userId, alerts, busy, toggle } = useWilayaAlerts()
   const on = !!alerts?.includes(wilayaId)
   return <button type="button" aria-pressed={on} disabled={busy || (!!userId && !alerts)}
     aria-label={on ? `Alerte active pour ${wilayaName(wilayaId)} : ne plus être prévenu` : `Être prévenu des nouvelles sorties à ${wilayaName(wilayaId)}`}
     onClick={() => userId ? toggle(wilayaId, !on) : router.push(`/login?redirectTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
-    className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60',
-      on ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : 'border-[var(--line-strong)] text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
-    {on ? <BellRing className="h-3.5 w-3.5" aria-hidden="true" /> : <BellPlus className="h-3.5 w-3.5" aria-hidden="true" />}
-    {on ? 'Alerte active' : 'M’alerter'}
+    className={cn(className, 'inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-semibold transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]',
+      large ? 'min-h-10 gap-2 rounded-xl px-4 py-2.5 text-sm' : 'gap-1.5 rounded-full px-3 py-2 text-xs',
+      on ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : large ? 'border-[var(--brand)] bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]' : 'border-[var(--line-strong)] text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
+    {on ? <BellRing className={large ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" /> : <BellPlus className={large ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />}
+    {on ? 'Alerte active' : large ? `M’alerter pour ${wilayaName(wilayaId)}` : 'M’alerter'}
   </button>
 }
 

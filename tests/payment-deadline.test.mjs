@@ -28,4 +28,5 @@ test('payment reminders open the payment page', async () => {
   const id = '0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d'
   assert.equal(notificationLink({ event_id: id, payment: true }), `/events/${id}/payment`)
   assert.equal(notificationLink({ event_id: id }), `/events/${id}`)
+  assert.equal(notificationLink({ event_id: id, review: true }), `/events/${id}#avis`, 'review requests open the review section')
 })

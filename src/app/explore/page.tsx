@@ -9,7 +9,7 @@ import { SlidersHorizontal, Grid, List, Search, X, ChevronDown, ChevronUp, MapPi
 import { EventCard, EventListCard } from '@/components/events/EventCard'
 import { CategoryIcon } from '@/components/events/CategoryIcon'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
-import { EmptyState } from '@/components/ui/EmptyState'
+import { NoOutingsYet } from '@/components/events/NoOutingsYet'
 import { Button } from '@/components/ui/Button'
 import { useEvents } from '@/hooks/useEvents'
 import { useLocale } from '@/hooks/useLocale'
@@ -342,15 +342,15 @@ function ExploreContent() {
       <div className="app-frame">
 
         {/* Top search bar */}
-        <div className="border-b border-[var(--line)] px-5 py-6 md:px-8">
-          <div className="mb-5">
+        <div className="border-b border-[var(--line)] px-5 py-5 md:px-8 md:py-6">
+          <div className="mb-4 md:mb-5">
             <h1 className="section-title-lg">
               Trouver votre prochaine sortie
             </h1>
           </div>
 
-          {/* Search + wilaya + button */}
-          <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_210px_auto]">
+          {/* Search + wilaya: results update as you type, so there is no search button */}
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_210px]">
             <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white/90 px-4 py-3 focus-within:border-[var(--brand)] focus-within:ring-2 focus-within:ring-[var(--brand-glow)] transition-colors">
               <Search className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" strokeWidth={2} />
               <input
@@ -384,12 +384,6 @@ function ExploreContent() {
               </select>
             </div>
 
-            <button
-              onClick={() => updateFilter('search', filters.search)}
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[var(--brand-dark)] bg-[image:var(--brand-gradient)] px-6 py-3 text-[0.875rem] font-semibold text-white shadow-[var(--shadow-brand)] transition-colors duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-brand-lg)] active:scale-[0.98]"
-            >
-              Rechercher
-            </button>
           </div>
 
           {/* Active chips + view toggle */}
@@ -434,9 +428,10 @@ function ExploreContent() {
               </button>
             )}
 
-            {/* Save, share and view toggle stay together on one row */}
-            <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
-            {filters.wilaya_id != null && <WilayaAlertButton wilayaId={filters.wilaya_id} />}
+            {/* Save, share and view toggle stay together, on the same row as Filtres when they fit */}
+            <div className="ms-auto flex flex-wrap items-center justify-end gap-2">
+            {/* With no results, the empty state carries the alert instead */}
+            {filters.wilaya_id != null && (loading || events.length > 0) && <WilayaAlertButton wilayaId={filters.wilaya_id} />}
             {currentUrl !== '/explore' && (
               <button type="button" onClick={toggleSavedSearch} aria-pressed={isSaved}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
@@ -444,8 +439,8 @@ function ExploreContent() {
                 {isSaved ? 'Enregistrée' : 'Enregistrer'}
               </button>
             )}
-            <button onClick={shareSearch} className="rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[var(--bg-muted)]"><span className="sm:hidden">Partager</span><span className="hidden sm:inline">Partager la recherche</span></button>
-            <div className="ms-auto flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
+            {currentUrl !== '/explore' && <button onClick={shareSearch} className="rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[var(--bg-muted)]"><span className="sm:hidden">Partager</span><span className="hidden sm:inline">Partager la recherche</span></button>}
+            <div className="flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
               <button
                 onClick={() => updateFilter('view', 'grid')}
                 aria-label="Vue grille"
@@ -499,8 +494,8 @@ function ExploreContent() {
           {filterSidebar}
 
           <div className="px-5 py-6 md:px-8">
-            {/* Results header */}
-            <div className="mb-5 flex items-center justify-between gap-3">
+            {/* Results header: hidden when there is nothing to count or sort */}
+            {(loading || error || events.length > 0) && <div className="mb-5 flex items-center justify-between gap-3">
               <p className="text-[0.875rem] text-[var(--ink-700)]">
                 {loading
                   ? 'Chargement…'
@@ -519,18 +514,18 @@ function ExploreContent() {
                   <option value="cheapest">{t('cheapest')}</option>
                 </select>
               </div>
-            </div>
+            </div>}
 
             {/* Events grid or list */}
             {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-white p-4 text-sm"><p>{error}</p><Button variant="outline" onClick={refresh}>Réessayer</Button></div>}
             {loading && events.length === 0 ? (
               <EventListSkeleton count={9} />
             ) : events.length === 0 && !error ? (
-              <EmptyState
-                icon="🔍"
-                title={t('noEvents')}
-                description="Essayez d'élargir votre recherche ou de modifier les filtres."
-                action={{ label: 'Réinitialiser les filtres', onClick: resetFilters }}
+              <NoOutingsYet
+                title={t(activeFilterCount > 0 || filters.search ? 'noMatchingTrips' : 'noUpcomingTrips')}
+                description={t(activeFilterCount > 0 || filters.search ? 'changeTripFilters' : 'upcomingTripsEmpty')}
+                wilayaId={filters.wilaya_id}
+                onReset={activeFilterCount > 0 || filters.search ? resetFilters : undefined}
               />
             ) : filters.view === 'grid' ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

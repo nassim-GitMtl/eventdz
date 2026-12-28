@@ -289,6 +289,7 @@ export type NotificationType =
   | 'urgent_announcement'
   | 'wilaya_new_event'
   | 'payment_reminder'
+  | 'new_review'
 
 export interface Review {
   id: string
@@ -300,8 +301,10 @@ export interface Review {
   tags: string[]
   is_organizer_review: boolean
   created_at: string
+  updated_at?: string | null
   // Joined
-  reviewer?: Profile
+  reviewer?: PublicProfile
+  event_title?: string
   reviewee?: Profile
   event?: Event
 }

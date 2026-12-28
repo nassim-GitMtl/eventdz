@@ -15,6 +15,8 @@ interface EventCardProps {
   onSave?: (id: string) => void
   isSaved?: boolean
   className?: string
+  /** A finished outing: shown as past, without a price. */
+  ended?: boolean
 }
 
 function LocationLine({ event, onlineLabel }: { event: Event; onlineLabel: string }) {
@@ -60,11 +62,11 @@ export function EventCard({ event, onSave, isSaved, className }: EventCardProps)
   </article>
 }
 
-export function EventListCard({ event, className }: EventCardProps) {
+export function EventListCard({ event, className, ended }: EventCardProps) {
   const { locale, t } = useLocale()
   const image = event.images?.find(image => image.is_cover) ?? event.images?.[0]
   return <Link href={`/events/${event.id}`} className={cn('surface-card card-lift flex items-start gap-4 rounded-2xl p-4', className)}>
     <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">{image ? <Image src={image.url} alt={event.title} fill sizes="96px" className="object-cover" /> : <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-[var(--ink-950)] font-display text-3xl tabular-nums text-white/70">{getWilayaCode(event) ?? 'DZ'}</span>}</div>
-    <div className="min-w-0 flex-1"><p className="mb-1 text-xs text-[var(--brand-dark)]">{formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}</p><h3 className="line-clamp-2 text-sm font-semibold leading-relaxed">{event.title}</h3><p className="mt-1 text-xs text-[var(--ink-700)]"><LocationLine event={event} onlineLabel={t('online')} /></p><p className="mt-2 text-sm font-semibold">{event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)}</p></div>
+    <div className="min-w-0 flex-1"><p className={cn('mb-1 text-xs', ended ? 'text-[var(--ink-500)]' : 'text-[var(--brand-dark)]')}>{ended ? `${t('tripEnded')} · ${formatDate(event.start_date, locale, 'EEE d MMM')}` : formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}</p><h3 className="line-clamp-2 text-sm font-semibold leading-relaxed">{event.title}</h3><p className="mt-1 text-xs text-[var(--ink-700)]"><LocationLine event={event} onlineLabel={t('online')} /></p>{!ended && <p className="mt-2 text-sm font-semibold">{event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)}</p>}</div>
   </Link>
 }

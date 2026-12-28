@@ -728,10 +728,11 @@ export type Database = {
           reviewer_id: string
           reviewee_id: string
           rating: number
-          comment: string
+          comment: string | null
           tags: string[]
           is_organizer_review: boolean
           created_at: string
+          updated_at: string | null
         }
         Insert: {
           id?: string
@@ -739,7 +740,7 @@ export type Database = {
           reviewer_id: string
           reviewee_id: string
           rating: number
-          comment: string
+          comment?: string | null
           tags?: string[]
           is_organizer_review?: boolean
           created_at?: string
@@ -750,7 +751,7 @@ export type Database = {
           reviewer_id?: string
           reviewee_id?: string
           rating?: number
-          comment?: string
+          comment?: string | null
           tags?: string[]
           is_organizer_review?: boolean
         }

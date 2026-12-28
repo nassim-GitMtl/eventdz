@@ -7,6 +7,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { EventCard } from '@/components/events/EventCard'
 import { FollowButton } from '@/components/events/FollowButton'
+import { OrganizerReviews } from '@/components/events/OutingReviews'
 import { formatDate } from '@/lib/utils'
 import { useLocale } from '@/hooks/useLocale'
 import type { PublicProfile, Event } from '@/types'
@@ -86,6 +87,8 @@ export function PublicProfileClient({ profile }: Props) {
           </div>
         )}
       </div>
+
+      {isOrganizer && <OrganizerReviews organizerId={profile.user_id} />}
 
       {/* Events */}
       {events.length > 0 && (

@@ -11,7 +11,7 @@ test('brand gradient compiles to a background image with a solid-color fallback'
   assert.match(css, /background-image:\s*var\(--brand-gradient\)/)
   assert.match(css, /background-color:\s*var\(--brand-dark\)/)
   for (const file of [
-    'components/layout/LandingHero.tsx', 'app/explore/page.tsx',
+    'components/layout/LandingHero.tsx',
     'app/(auth)/login/page.tsx', 'app/(auth)/register/page.tsx',
   ]) {
     const source = await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8')

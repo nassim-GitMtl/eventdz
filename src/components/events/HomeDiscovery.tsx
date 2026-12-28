@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CalendarDays } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { LandingHero } from '@/components/layout/LandingHero'
 import { EventCard, EventListCard } from './EventCard'
+import { NoOutingsYet } from './NoOutingsYet'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { Button } from '@/components/ui/Button'
 import { useEvents } from '@/hooks/useEvents'
@@ -61,12 +62,9 @@ export function HomeDiscovery() {
               <div className="hidden sm:block"><EventCard event={event} /></div>
             </div>)}
           </div>
-        ) : !error && <div className="rounded-2xl border border-dashed border-[var(--line-strong)] bg-white/60 p-6" role="status">
-          <CalendarDays className="mb-3 h-6 w-6 text-[var(--brand-dark)]" aria-hidden="true" />
-          <h3 className="font-semibold text-[var(--ink-950)]">{t(filtered ? 'noMatchingTrips' : 'noUpcomingTrips')}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--ink-700)]">{t(filtered ? 'changeTripFilters' : 'upcomingTripsEmpty')}</p>
-          {filtered && <Button className="mt-4" size="sm" variant="outline" onClick={reset}>{t('resetTripFilters')}</Button>}
-        </div>}
+        ) : !error && <NoOutingsYet title={t(filtered ? 'noMatchingTrips' : 'noUpcomingTrips')}
+          description={t(filtered ? 'changeTripFilters' : 'upcomingTripsEmpty')}
+          wilayaId={filters.wilaya_id} onReset={filtered ? reset : undefined} />}
         {hasMore && <div className="mt-6 flex justify-center"><Button variant="outline" loading={loading} onClick={loadMore}>{t('moreTrips')}</Button></div>}
       </section>
     </>

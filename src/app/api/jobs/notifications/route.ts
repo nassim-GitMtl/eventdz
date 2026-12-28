@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       const { data: pref, error: prefError } = await supabase.from('notification_preferences').select('*').eq('user_id',job.user_id).maybeSingle()
       const { data: account, error: accountError } = await supabase.from('profiles').select('is_banned').eq('user_id',job.user_id).maybeSingle()
       if (notificationError || prefError || accountError) continue
-      const optionalDisabled = notification?.type === 'new_message' && !pref?.messages || notification?.type === 'event_reminder' && !pref?.reminders || notification?.type === 'organizer_announcement' && !pref?.announcements
+      const optionalDisabled = notification?.type === 'new_message' && !pref?.messages || (notification?.type === 'event_reminder' || notification?.type === 'review_request') && !pref?.reminders || notification?.type === 'organizer_announcement' && !pref?.announcements
       let muted = false
       if (notification?.type === 'new_message' && typeof notification.data?.chat_id === 'string') {
         const { data: member, error } = await supabase.from('chat_members').select('is_muted').eq('chat_id',notification.data.chat_id).eq('user_id',job.user_id).maybeSingle()

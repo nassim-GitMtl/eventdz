@@ -10,7 +10,7 @@ import type { Event, EventParticipant } from '@/types'
 import type { RefundRequest } from '@/types/database'
 import toast from 'react-hot-toast'
 
-export function RegistrationActions({ event, registration, onCancel }: { event: Event; registration: EventParticipant; onCancel: (row: EventParticipant) => void }) {
+export function RegistrationActions({ event, registration, onCancel, ended = false }: { event: Event; registration: EventParticipant; onCancel: (row: EventParticipant) => void; ended?: boolean }) {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [ticketOpen, setTicketOpen] = useState(false)
   const [refund, setRefund] = useState(false)
@@ -36,9 +36,10 @@ export function RegistrationActions({ event, registration, onCancel }: { event: 
     } catch (error) { toast.error(errorMessage(error)) }
     finally { setBusy(false) }
   }
+  if (ended && !cancelled && !request) return null
   return <div className="space-y-3 border-t border-[var(--line)] pt-4">
-    {eligible && registration.ticket_token && <Button variant="outline" fullWidth onClick={() => setTicketOpen(true)}>Afficher mon billet QR</Button>}
-    {!cancelled && ['pending','waitlisted','approved','payment_pending','paid','confirmed'].includes(registration.status) && <Button variant="ghost" fullWidth onClick={() => setCancelOpen(true)}>Annuler ma participation</Button>}
+    {!ended && eligible && registration.ticket_token && <Button variant="outline" fullWidth onClick={() => setTicketOpen(true)}>Afficher mon billet QR</Button>}
+    {!ended && !cancelled && ['pending','waitlisted','approved','payment_pending','paid','confirmed'].includes(registration.status) && <Button variant="ghost" fullWidth onClick={() => setCancelOpen(true)}>Annuler ma participation</Button>}
     {cancelled && <p className="text-sm text-[var(--ink-700)]">Inscription annulée. Contactez l’organisateur pour une nouvelle demande.</p>}
     {request && <div className="rounded-xl bg-[var(--bg-muted)] p-3 text-sm"><p className="font-semibold">Remboursement : {request.status === 'pending' ? 'demande en attente' : 'demande traitée'}</p>{request.resolution_note && <p className="mt-2 whitespace-pre-wrap">{request.resolution_note}</p>}<p className="mt-2 text-xs">Ce suivi ne constitue pas une preuve de virement.</p></div>}
     <Modal isOpen={ticketOpen} onClose={() => setTicketOpen(false)} title="Mon billet" size="sm"><div className="space-y-4 text-center"><p className="font-semibold">{event.title}</p><div className="mx-auto w-fit bg-white p-4"><QRCode value={`eventdz:ticket:${event.id}:${registration.ticket_token}`} size={200} /></div><p className="text-sm text-[var(--ink-700)]">Présentez ce billet à l’organisateur. Ne partagez pas votre code.</p><p className="break-all text-xs text-[var(--ink-700)]">{registration.ticket_token}</p></div></Modal>

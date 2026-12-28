@@ -141,14 +141,14 @@ export default function NotificationSettings() {
       {loading ? <p role="status">Chargement…</p> : <>
         {([
           { key: 'messages', title: 'Messages des conversations' },
-          { key: 'reminders', title: 'Rappels avant une sortie' },
+          { key: 'reminders', title: 'Rappels avant une sortie et demandes d’avis' },
           { key: 'announcements', title: 'Annonces des organisateurs' },
         ] as const).map(item => <label key={item.key} className="flex items-center justify-between gap-4 border-b border-[var(--line)] pb-4 text-sm">
           <span>{item.title}</span><input type="checkbox" checked={preferences[item.key]} disabled={busy} onChange={event => setPreferences(current => ({ ...current, [item.key]: event.target.checked }))} />
         </label>)}
         <p className="text-xs leading-relaxed text-[var(--ink-700)]">Les confirmations, annulations, décisions et alertes administratives restent visibles dans votre boîte de notifications.</p>
         <Button loading={busy} onClick={saveForm}>Enregistrer</Button>
-        <div className="space-y-3 border-t border-[var(--line)] pt-5">
+        <div id="wilayas" className="scroll-mt-24 space-y-3 border-t border-[var(--line)] pt-5">
           <h2 className="font-semibold">Nouvelles sorties par wilaya</h2>
           <p className="text-sm text-[var(--ink-700)]">Recevez une notification dès qu’une sortie est publiée dans les wilayas de votre choix.</p>
           <WilayaAlertsSettings homeWilayaId={profile?.wilaya_id} />

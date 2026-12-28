@@ -6,7 +6,7 @@ export { notifiedOk }
 import { generateSlug } from '@/lib/utils'
 import { getPublicProfiles } from '@/lib/public-profiles'
 import { eventDateBoundary, containsPattern } from '@/lib/event-filters'
-import type { Event, CreateEventFormData, FilterState, EventParticipant } from '@/types'
+import type { Event, CreateEventFormData, FilterState, EventParticipant, Review } from '@/types'
 
 export async function getEvents(filters?: Partial<FilterState>, limit = 20, offset = 0) {
   const supabase = createSupabaseClient()
@@ -103,6 +103,21 @@ export async function getFeaturedEvents(limit = 6) {
   if (error) throw error
   const profiles = await getPublicProfiles(supabase, data.map(event => event.organizer_id))
   return data.map(event => ({ ...event, organizer: profiles.get(event.organizer_id) })) as unknown as Event[]
+}
+
+/** Recently finished public outings, newest first: shown while nothing is coming up. */
+export async function getRecentPastEvents(limit = 3) {
+  const supabase = createSupabaseClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select('*, category:event_categories(*), wilaya:wilayas(*), city:cities(*), images:event_images(*)')
+    .eq('status', 'published')
+    .eq('is_public', true)
+    .lt('end_date', new Date().toISOString())
+    .order('end_date', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data as unknown as Event[]
 }
 
 export async function getEventByIdOrSlug(idOrSlug: string) {
@@ -533,32 +548,56 @@ export function createNotification(userId: string, type: string, data: Notificat
   return createNotifications([userId], type, data)
 }
 
-export async function submitReview(
-  eventId: string,
-  reviewerId: string,
-  revieweeId: string,
-  rating: number,
-  comment: string,
-  tags: string[],
-  isOrganizerReview: boolean
-) {
+/** Reviews of one outing, newest first, with each reviewer's public profile. */
+export async function getEventReviews(eventId: string): Promise<Review[]> {
   const supabase = createSupabaseClient()
-  const { data, error } = await supabase
-    .from('reviews')
-    .insert({
-      event_id: eventId,
-      reviewer_id: reviewerId,
-      reviewee_id: revieweeId,
-      rating,
-      comment,
-      tags,
-      is_organizer_review: isOrganizerReview,
-    })
-    .select()
-    .single()
+  const { data, error } = await supabase.from('reviews').select('*')
+    .eq('event_id', eventId).eq('is_organizer_review', true)
+    .order('created_at', { ascending: false }).limit(50)
   if (error) throw error
+  const profiles = await getPublicProfiles(supabase, data.map(review => review.reviewer_id))
+  return data.map(review => ({ ...review, reviewer: profiles.get(review.reviewer_id) })) as Review[]
+}
 
-  return data
+/** The latest reviews an organizer received, with the outing each one is about. */
+export async function getOrganizerReviews(organizerId: string, limit = 6): Promise<Review[]> {
+  const supabase = createSupabaseClient()
+  const { data, error } = await supabase.from('reviews').select('*, event:events(title)')
+    .eq('reviewee_id', organizerId).eq('is_organizer_review', true)
+    .order('created_at', { ascending: false }).limit(limit)
+  if (error) throw error
+  const profiles = await getPublicProfiles(supabase, data.map(review => review.reviewer_id))
+  return data.map(({ event, ...review }) => ({
+    ...review,
+    event_title: (event as { title?: string } | null)?.title,
+    reviewer: profiles.get(review.reviewer_id),
+  })) as Review[]
+}
+
+/** Creates the member's review of an outing, or updates it when there is one. */
+export async function saveReview(input: {
+  id?: string
+  eventId: string
+  reviewerId: string
+  organizerId: string
+  rating: number
+  comment: string
+  tags: string[]
+}) {
+  const supabase = createSupabaseClient()
+  const fields = { rating: input.rating, comment: input.comment.trim() || null, tags: input.tags }
+  const query = input.id
+    ? supabase.from('reviews').update(fields).eq('id', input.id).eq('reviewer_id', input.reviewerId)
+    : supabase.from('reviews').insert({ ...fields, event_id: input.eventId, reviewer_id: input.reviewerId, reviewee_id: input.organizerId, is_organizer_review: true })
+  const { data, error } = await query.select().single()
+  if (error) throw error
+  return data as Review
+}
+
+export async function deleteReview(reviewId: string, reviewerId: string) {
+  const supabase = createSupabaseClient()
+  const { error } = await supabase.from('reviews').delete().eq('id', reviewId).eq('reviewer_id', reviewerId)
+  if (error) throw error
 }
 
 export async function reportEvent(
