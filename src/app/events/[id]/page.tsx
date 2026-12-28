@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { EventDetailClient } from './EventDetailClient'
 import { getPublicProfiles } from '@/lib/public-profiles'
+import { eventStructuredData, jsonLdScript } from '@/lib/event-structured-data'
 import type { Event } from '@/types'
 
 interface Props {
@@ -67,5 +68,13 @@ export default async function EventDetailPage({ params }: Props) {
   if (!event) notFound()
 
   const profiles = await getPublicProfiles(supabase, [event.organizer_id])
-  return <EventDetailClient event={{ ...event, organizer: profiles.get(event.organizer_id) } as unknown as Event} />
+  const fullEvent = { ...event, organizer: profiles.get(event.organizer_id) } as unknown as Event
+  // Date, place and price for Google search results.
+  const structured = eventStructuredData(fullEvent, process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz.amplify.app')
+  return (
+    <>
+      {structured && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(structured) }} />}
+      <EventDetailClient event={fullEvent} />
+    </>
+  )
 }

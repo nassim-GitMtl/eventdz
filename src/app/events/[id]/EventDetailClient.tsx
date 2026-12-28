@@ -32,6 +32,7 @@ import { errorMessage } from '@/lib/error-message'
 import { socialLink } from '@/lib/event-media'
 import { deadlineLabel, paymentDeadline, registrationOpenForPayment } from '@/lib/payment-deadline'
 import { canReviewOuting } from '@/lib/reviews'
+import { attendedLabel } from '@/lib/event-structured-data'
 import { OutingReviews } from '@/components/events/OutingReviews'
 import type { Event } from '@/types'
 import type { EventParticipant } from '@/types'
@@ -362,7 +363,15 @@ export function EventDetailClient({ event }: Props) {
                 </div>
               )}
 
-              {remaining != null && (
+              {hasEnded ? event.current_participants > 0 && (
+                <div className="flex items-start gap-4 px-4 py-4">
+                  <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <dt className="text-xs text-[var(--ink-500)]">Participants</dt>
+                    <dd className="text-sm font-semibold tabular-nums text-[var(--ink-950)]">{attendedLabel(event.current_participants)}</dd>
+                  </div>
+                </div>
+              ) : remaining != null && (
                 <div className="flex items-start gap-4 px-4 py-4">
                   <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
                   <div className="min-w-0 flex-1">

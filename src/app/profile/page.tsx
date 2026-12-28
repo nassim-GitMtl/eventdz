@@ -33,6 +33,8 @@ export default function ProfilePage() {
   const [editMode, setEditMode] = useState(false)
   const [loading, setLoading] = useState(false)
   const [eventsLoading, setEventsLoading] = useState(false)
+  // Captured once per visit: which outings are already over.
+  const [loadedAt] = useState(() => Date.now())
   const [events, setEvents] = useState<Event[]>([])
   const [savedEvents, setSavedEvents] = useState<Event[]>([])
   const [joinedEvents, setJoinedEvents] = useState<Event[]>([])
@@ -295,7 +297,7 @@ export default function ProfilePage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {displayedEvents.map(event => (
-            <div key={event.id}>{activeTab === 'created' && event.status !== 'published' && <p className="mb-2 text-xs font-semibold text-[var(--brand-dark)]">{event.status === 'pending_approval' ? 'En attente de modération' : event.status === 'draft' ? 'Brouillon' : event.status === 'cancelled' ? 'Annulé' : 'Archivé'}</p>}<EventCard event={event} /></div>
+            <div key={event.id}>{activeTab === 'created' && event.status !== 'published' && <p className="mb-2 text-xs font-semibold text-[var(--brand-dark)]">{event.status === 'pending_approval' ? 'En attente de modération' : event.status === 'draft' ? 'Brouillon' : event.status === 'cancelled' ? 'Annulé' : 'Archivé'}</p>}<EventCard event={event} ended={Date.parse(event.end_date) < loadedAt} /></div>
           ))}
         </div>
       )}

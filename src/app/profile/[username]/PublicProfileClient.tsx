@@ -17,6 +17,8 @@ interface Props { profile: PublicProfile }
 export function PublicProfileClient({ profile }: Props) {
   const { locale } = useLocale()
   const [events, setEvents] = useState<Event[]>([])
+  // Captured once per visit: which outings are already over.
+  const [loadedAt] = useState(() => Date.now())
   const [supabase] = useState(() => createSupabaseClient())
   const isOrganizer = profile.role === 'organizer' || profile.role === 'verified_organizer' || !!profile.organizer_profile
 
@@ -95,7 +97,7 @@ export function PublicProfileClient({ profile }: Props) {
         <div>
           <h2 className="mb-4 font-display text-[clamp(1.75rem,3vw,2.4rem)] leading-none text-[var(--ink-950)]">Événements organisés</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {events.map(event => <EventCard key={event.id} event={event} />)}
+            {events.map(event => <EventCard key={event.id} event={event} ended={Date.parse(event.end_date) < loadedAt} />)}
           </div>
         </div>
       )}

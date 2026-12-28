@@ -35,7 +35,7 @@ function getLocationLabel(event: Event) {
   return city && wilaya && city !== wilaya ? `${city}, ${wilaya}` : city ?? wilaya ?? 'Lieu à préciser'
 }
 
-export function EventCard({ event, onSave, isSaved, className }: EventCardProps) {
+export function EventCard({ event, onSave, isSaved, className, ended }: EventCardProps) {
   const { locale, t } = useLocale()
   const image = event.images?.find(image => image.is_cover) ?? event.images?.[0]
   const remaining = event.max_participants == null ? null : Math.max(0, event.max_participants - event.current_participants)
@@ -57,7 +57,7 @@ export function EventCard({ event, onSave, isSaved, className }: EventCardProps)
       <p className="mt-3 text-xs text-[var(--ink-700)]"><LocationLine event={event} onlineLabel={t('online')} /></p>
       <p className="mt-2 flex items-center gap-2 text-xs text-[var(--ink-700)]"><CalendarDays className="h-3.5 w-3.5 shrink-0" />{formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}</p>
       {event.organizer && <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--ink-700)]"><span className="truncate">Par {event.organizer.full_name}</span>{event.organizer.is_verified && <VerifiedBadge />}</div>}
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-4"><span className="text-sm font-semibold">{event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)}</span>{remaining === 0 ? <Badge variant="danger">{t('eventFull')}</Badge> : remaining != null ? <span className="flex items-center gap-1.5 text-xs text-[var(--ink-700)]"><Users className="h-3.5 w-3.5" />{remaining} {t('seats')}</span> : <ArrowUpRight className="h-4 w-4 text-[var(--ink-500)]" />}</div>
+      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--line)] pt-4">{ended ? <span className="text-xs text-[var(--ink-500)]">{t('tripEnded')}</span> : <span className="text-sm font-semibold">{event.pricing_type === 'free' ? t('free') : formatPrice(event.price, 'DZD', locale)}</span>}{ended ? <ArrowUpRight className="h-4 w-4 text-[var(--ink-500)]" /> : remaining === 0 ? <Badge variant="danger">{t('eventFull')}</Badge> : remaining != null ? <span className="flex items-center gap-1.5 text-xs text-[var(--ink-700)]"><Users className="h-3.5 w-3.5" />{remaining} {t('seats')}</span> : <ArrowUpRight className="h-4 w-4 text-[var(--ink-500)]" />}</div>
     </div>
   </article>
 }
