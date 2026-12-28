@@ -5,12 +5,12 @@
     "email": {
       "enable_confirmations": false
     },
-    "site_url": "https://eventdz-khaki.vercel.app",
+    "site_url": "https://eventdz.amplify.app",
     "additional_redirect_urls": [
-      "https://eventdz-khaki.vercel.app/auth/callback",
+      "https://eventdz.amplify.app/auth/callback",
       "http://localhost:3000/auth/callback",
       "http://127.0.0.1:3000/auth/callback",
-      "https://eventdz-khaki.vercel.app/auth/recovery",
+      "https://eventdz.amplify.app/auth/recovery",
       "http://localhost:3000/auth/recovery",
       "http://127.0.0.1:3000/auth/recovery"
     ]

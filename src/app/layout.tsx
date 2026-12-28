@@ -17,7 +17,7 @@ const displayFont = Fraunces({ subsets: ['latin'], variable: '--font-display', d
 const arabicFont = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-arabic', display: 'swap' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz.amplify.app'),
   title: 'Event DZ — Découvrez des événements en Algérie',
   description: 'Découvrez les événements publiés en Algérie et demandez à participer. Création réservée aux organisateurs approuvés, publication après modération.',
   keywords: 'événements algérie, sorties alger, randonnée algérie, activités oran, meetup algérie',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fr_DZ',
-    url: process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz-khaki.vercel.app',
+    url: process.env.NEXT_PUBLIC_APP_URL ?? 'https://eventdz.amplify.app',
     title: 'Event DZ — Événements en Algérie',
     description: 'Découvrez des événements, sorties et activités partout en Algérie.',
     siteName: 'Event DZ',

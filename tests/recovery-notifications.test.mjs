@@ -21,7 +21,7 @@ test('password recovery has a dedicated allowlisted callback and a working updat
   assert.ok(callback.includes('exchangeCodeForSession(code)'))
   assert.ok(callback.includes('/auth/update-password'))
   assert.ok(update.includes('auth.updateUser({ password })'))
-  assert.ok(config.auth.additional_redirect_urls.includes('https://eventdz-khaki.vercel.app/auth/recovery'))
+  assert.ok(config.auth.additional_redirect_urls.includes('https://eventdz.amplify.app/auth/recovery'))
   assert.equal(config.auth.email.enable_confirmations, false)
 })
 

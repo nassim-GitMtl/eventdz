@@ -23,7 +23,7 @@ The mobile apps are native shells around the existing EventDZ web product. This 
 - Geolocation prompts for event discovery and maps features.
 - File upload support for event/profile images.
 - `mailto:`, `tel:`, `geo:` and map links open in the host OS.
-- Deep links support `eventdz://explore`, `eventdz://events/<id-or-slug>` and HTTPS links for `event-dz.com`.
+- Deep links support `eventdz://explore`, `eventdz://events/<id-or-slug>` and HTTPS links for `eventdz.amplify.app`.
 - Platform-specific user agents: `EventDZMobile/1.0 iOS` and `EventDZMobile/1.0 Android`.
 
 ## Future native-only upgrades

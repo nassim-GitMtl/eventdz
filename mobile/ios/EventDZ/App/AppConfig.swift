@@ -1,7 +1,7 @@
 import Foundation
 
 enum AppConfig {
-    private static let productionWebURL = URL(string: "https://event-dz.com")!
+    private static let productionWebURL = URL(string: "https://eventdz.amplify.app")!
     private static let developmentWebURL = URL(string: "http://localhost:3000")!
 
     static var webURL: URL {

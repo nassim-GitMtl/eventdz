@@ -10,7 +10,7 @@ This folder adds iOS and Android apps for EventDZ. The first version is a native
 
 ## Configure the web URL
 
-Both apps default to `https://event-dz.com`.
+Both apps default to `https://eventdz.amplify.app`.
 
 - iOS: edit `EventDZWebURL` in `ios/EventDZ/Resources/Info.plist`.
 - Android: edit `EVENTDZ_WEB_URL` in `android/app/build.gradle`.
