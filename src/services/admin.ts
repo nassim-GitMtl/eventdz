@@ -38,6 +38,19 @@ export async function searchAdminEvents({ filter, query, page }: { filter: Admin
   return { events: (data ?? []) as unknown as Event[], total: count ?? 0 }
 }
 
+export async function getAdminEvent(eventId: string): Promise<Event> {
+  const { data, error } = await createSupabaseClient().from('events').select(EVENT_FIELDS).eq('id', eventId).single()
+  if (error) throw error
+  return data as unknown as Event
+}
+
+export async function setReportStatus(reportId: string, status: 'resolved' | 'dismissed', adminId: string) {
+  const { error } = await createSupabaseClient().from('reports')
+    .update({ status, reviewed_by: adminId, reviewed_at: new Date().toISOString() })
+    .eq('id', reportId).select('id').single()
+  if (error) throw error
+}
+
 export async function countActiveParticipants(eventId: string): Promise<number> {
   const { count, error } = await createSupabaseClient().from('event_participants')
     .select('id', { count: 'exact', head: true })
