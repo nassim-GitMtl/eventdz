@@ -35,7 +35,7 @@ export function HowItWorksSection() {
       <div className="rounded-[var(--radius-3xl)] bg-[var(--forest)] px-6 py-10 text-[var(--forest-ink)] sm:px-10 sm:py-14">
 
         <div className="mb-10">
-          <h2 className="section-title text-white">Comment ça marche</h2>
+          <h2 className="section-title !text-white">Comment ça marche</h2>
         </div>
 
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">

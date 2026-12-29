@@ -8,7 +8,7 @@ export function getWilayaCode(event: Pick<Event, 'wilaya_id'>) {
 }
 
 /**
- * Stand-in for events without a photo: an ink panel with the wilaya number
+ * Stand-in for events without a photo: a forest panel with the wilaya number
  * set large, like a trail marker, instead of a grey box with a stock icon.
  */
 export function EventPoster({ event, category, place, size = 'card', className }: {
@@ -20,7 +20,7 @@ export function EventPoster({ event, category, place, size = 'card', className }
 }) {
   const code = event.is_online ? null : getWilayaCode(event)
   const hero = size === 'hero'
-  return <div aria-hidden="true" className={cn('absolute inset-0 overflow-hidden bg-[var(--ink-950)] text-white', className)}>
+  return <div aria-hidden="true" className={cn('absolute inset-0 overflow-hidden bg-[var(--forest)] text-white', className)}>
     <span className={cn(
       'absolute end-0 select-none font-display leading-[0.8] tabular-nums text-white/[0.09]',
       hero ? '-bottom-4 text-[11rem] sm:-bottom-8 sm:text-[17rem]' : '-bottom-3 text-[9rem]',
