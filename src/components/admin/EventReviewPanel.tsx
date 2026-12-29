@@ -25,11 +25,11 @@ const PAYMENT_LABELS: Record<string, string> = {
 
 const DOT: Record<string, string> = {
   'À examiner': 'bg-[var(--brand)]', Publiée: 'bg-green-600', Complète: 'bg-green-600', 'Inscriptions closes': 'bg-green-600',
-  Terminée: 'bg-[var(--ink-500)]', Annulée: 'bg-red-600', Refusée: 'bg-red-600', Brouillon: 'bg-[var(--line-strong)]',
+  Terminée: 'bg-[var(--ink-500)]', Annulée: 'bg-red-600', Refusée: 'bg-red-600', Retirée: 'bg-[var(--ink-500)]', Brouillon: 'bg-[var(--line-strong)]',
 }
 
 export function EventStatus({ event, now }: { event: Event; now: number }) {
-  const label = eventStatusLabel(event.status, event.end_date, now)
+  const label = eventStatusLabel(event.status, event.end_date, now, event.rejection_reason)
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--ink-800)]">
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT[label] ?? 'bg-[var(--ink-500)]'}`} />

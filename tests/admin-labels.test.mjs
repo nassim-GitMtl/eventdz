@@ -12,7 +12,7 @@ const past = '2027-01-09T12:00:00Z'
 test('the outing filters come in review-first order with French labels', () => {
   assert.deepEqual(ADMIN_EVENT_FILTERS.map(f => [f.key, f.label]), [
     ['review', 'À examiner'], ['upcoming', 'À venir'], ['ended', 'Terminées'], ['cancelled', 'Annulées'],
-    ['rejected', 'Refusées'], ['draft', 'Brouillons'], ['all', 'Toutes'],
+    ['rejected', 'Refusées ou retirées'], ['draft', 'Brouillons'], ['all', 'Toutes'],
   ])
   assert.equal(MODERATION_REASON_MAX, 1000)
 })
@@ -34,7 +34,6 @@ test('statuses read in French, and an outing that is over reads as finished', ()
   assert.equal(eventStatusLabel('closed', future, now), 'Inscriptions closes')
   for (const status of ['published', 'full', 'closed', 'completed']) assert.equal(eventStatusLabel(status, past, now), 'Terminée', status)
   assert.equal(eventStatusLabel('cancelled', future, now), 'Annulée')
-  assert.equal(eventStatusLabel('archived', future, now), 'Refusée')
   assert.equal(eventStatusLabel('draft', future, now), 'Brouillon')
   assert.equal(eventStatusLabel('mystery', future, now), 'mystery')
 })
@@ -85,4 +84,11 @@ test('database refusals read in French', () => {
   assert.equal(said('Event not found'), 'Sortie introuvable.')
   assert.equal(said('connection reset'), 'L’action n’a pas abouti. Réessayez.')
   assert.equal(moderationError(null), 'L’action n’a pas abouti. Réessayez.')
+})
+
+test('an archived outing reads as refused only when an admin gave a reason; otherwise the organizer withdrew it', () => {
+  assert.equal(eventStatusLabel('archived', future, now, 'Photos manquantes'), 'Refusée')
+  assert.equal(eventStatusLabel('archived', future, now, null), 'Retirée')
+  assert.equal(eventStatusLabel('archived', future, now), 'Retirée')
+  assert.equal(ADMIN_EVENT_FILTERS.find(f => f.key === 'rejected').label, 'Refusées ou retirées')
 })

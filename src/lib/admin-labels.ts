@@ -12,7 +12,7 @@ export const ADMIN_EVENT_FILTERS: { key: AdminEventFilter; label: string }[] = [
   { key: 'upcoming', label: 'À venir' },
   { key: 'ended', label: 'Terminées' },
   { key: 'cancelled', label: 'Annulées' },
-  { key: 'rejected', label: 'Refusées' },
+  { key: 'rejected', label: 'Refusées ou retirées' },
   { key: 'draft', label: 'Brouillons' },
   { key: 'all', label: 'Toutes' },
 ]
@@ -37,7 +37,11 @@ export function adminEventQuery(filter: AdminEventFilter): {
 
 const hasEnded = (endDate: string, now: number) => Date.parse(endDate) < now
 
-export function eventStatusLabel(status: string, endDate: string, now: number): string {
+/**
+ * Organizers who remove their own outing also leave it archived, so an
+ * archived outing reads as refused only when an admin gave a reason.
+ */
+export function eventStatusLabel(status: string, endDate: string, now: number, rejectionReason?: string | null): string {
   if ((LIVE.includes(status) || status === 'completed') && hasEnded(endDate, now)) return 'Terminée'
   switch (status) {
     case 'pending_approval': return 'À examiner'
@@ -46,7 +50,7 @@ export function eventStatusLabel(status: string, endDate: string, now: number): 
     case 'closed': return 'Inscriptions closes'
     case 'completed': return 'Terminée'
     case 'cancelled': return 'Annulée'
-    case 'archived': return 'Refusée'
+    case 'archived': return rejectionReason?.trim() ? 'Refusée' : 'Retirée'
     case 'draft': return 'Brouillon'
     default: return status
   }
