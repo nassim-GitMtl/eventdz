@@ -38,3 +38,26 @@ test('the profile page keeps a phone and saves social links', async () => {
   assert.match(update.slice(0, 900), /instagram:/)
   assert.match(update.slice(0, 900), /facebook:/)
 })
+
+test("the organizer opens a participant's contact card", async () => {
+  const dashboard = await source('src/app/(dashboard)/dashboard/page.tsx')
+  assert.match(dashboard, /import \{ ParticipantContactCard \} from '@\/components\/dashboard\/ParticipantContactCard'/)
+  assert.match(dashboard, /<ParticipantContactCard participant=\{contactFor\}/)
+  assert.match(dashboard, /<button[^>]*aria-label=\{`Voir la fiche de \$\{[^`]+\}`\}[^>]*onClick=\{\(\) => setContactFor\(p\)\}/)
+})
+
+test('the contact card offers call, WhatsApp, email and social links', async () => {
+  const card = await source('src/components/dashboard/ParticipantContactCard.tsx')
+  for (const needle of ['title="Fiche contact"', 'telLink(', 'whatsappLink(', 'mailto:', 'Appeler', 'WhatsApp', 'E-mail', 'Instagram', 'Facebook', 'Contact d’urgence', 'Message'])
+    assert.ok(card.includes(needle), needle)
+  const blankTargets = card.match(/target="_blank"[^>]*/g) ?? []
+  assert.ok(blankTargets.length >= 3, 'WhatsApp, Instagram and Facebook open in a new tab')
+  for (const tag of blankTargets) assert.match(tag, /rel="noopener noreferrer"/)
+})
+
+test('the contact card hides call buttons when there is no phone', async () => {
+  const card = await source('src/components/dashboard/ParticipantContactCard.tsx')
+  assert.match(card, /Pas de numéro/)
+  assert.match(card, /\{call && \(/)
+  assert.match(card, /\{whatsapp && \(/)
+})

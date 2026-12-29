@@ -17,6 +17,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
+import { ParticipantContactCard } from '@/components/dashboard/ParticipantContactCard'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn, formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
@@ -43,6 +44,7 @@ export default function DashboardPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null)
   const [participants, setParticipants] = useState<EventParticipant[]>([])
+  const [contactFor, setContactFor] = useState<EventParticipant | null>(null)
   const [loading, setLoading] = useState(true)
   const [participantsLoading, setParticipantsLoading] = useState(false)
   const [announcementModal, setAnnouncementModal] = useState(false)
@@ -445,7 +447,7 @@ export default function DashboardPage() {
                     <div key={p.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-[var(--ink-950)]">{p.profile?.full_name}</p>
+                          <button type="button" aria-label={`Voir la fiche de ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => setContactFor(p)} className="block max-w-full truncate text-start text-sm font-semibold text-[var(--ink-950)] underline-offset-2 hover:underline">{p.profile?.full_name}</button>
                           <p className="truncate text-xs text-[var(--ink-700)]">{p.profile?.email}</p>
                           <div className="mt-2 flex flex-wrap gap-1">
                             <Badge variant={participantStatusLabel(p.status).tone}>{participantStatusLabel(p.status).label}</Badge>
@@ -480,6 +482,7 @@ export default function DashboardPage() {
                   ))}
                 </div>
               )}
+              <ParticipantContactCard participant={contactFor} onClose={() => setContactFor(null)} />
             </>
           )}
         </div>
