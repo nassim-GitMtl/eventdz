@@ -70,13 +70,13 @@ export function DateTimePicker({ label, value, onChange, mode = 'datetime', min,
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       <span id={`${id}-label`} className="text-sm font-semibold text-[var(--ink-800)]">
-        {label}{required && <span className="ml-1 text-[#bf442d]">*</span>}
+        {label}{required && <span className="ms-1 text-[var(--danger)]">*</span>}
       </span>
       <div className="relative">
         <button type="button" onClick={openPicker} aria-labelledby={`${id}-label ${id}-value`}
           aria-describedby={error || hint ? `${id}-description` : undefined} aria-haspopup="dialog"
-          className={cn('flex w-full items-center gap-3 rounded-[var(--radius-xl)] border bg-white px-4 py-3 text-left text-[0.875rem] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)]',
-            error ? 'border-[#bf442d]' : 'border-[var(--line-strong)] hover:border-[var(--ink-500)]', clearable && value && 'pe-11')}>
+          className={cn('flex w-full items-center gap-3 rounded-[var(--radius-md)] border-[1.5px] bg-[var(--bg-card)] px-4 py-3 text-start text-[0.875rem] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)]',
+            error ? 'border-[var(--danger)]' : 'border-[var(--line-strong)] hover:border-[var(--ink-500)]', clearable && value && 'pe-11')}>
           <CalendarDays className="h-4 w-4 shrink-0 text-[var(--ink-500)]" aria-hidden="true" />
           <span id={`${id}-value`} className={cn('truncate', value ? 'text-[var(--ink-950)]' : 'text-[var(--ink-500)]')}>
             {value ? pickerLabel(value) : placeholder ?? (withTime ? 'Choisir la date et l’heure' : 'Choisir une date')}
@@ -87,7 +87,7 @@ export function DateTimePicker({ label, value, onChange, mode = 'datetime', min,
           <X className="h-4 w-4" aria-hidden="true" />
         </button>}
       </div>
-      {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+      {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
       {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
 
       <Modal isOpen={open} onClose={() => setOpen(false)} title={label} size="sm">
@@ -113,7 +113,7 @@ export function DateTimePicker({ label, value, onChange, mode = 'datetime', min,
                   aria-pressed={selected} aria-label={pickerLabel(cell.date)}
                   className={cn('flex h-10 items-center justify-center rounded-xl text-sm tabular-nums transition-colors',
                     !cell.inMonth && 'invisible',
-                    selected ? 'bg-[var(--ink-950)] font-semibold text-white' : 'text-[var(--ink-950)] hover:bg-[var(--bg-muted)]',
+                    selected ? 'bg-[var(--forest)] font-semibold text-[var(--forest-ink)]' : 'text-[var(--ink-950)] hover:bg-[var(--bg-muted)]',
                     disabled && cell.inMonth && 'text-[var(--ink-500)] opacity-40 hover:bg-transparent')}>
                   {cell.day}
                 </button>
@@ -129,7 +129,7 @@ export function DateTimePicker({ label, value, onChange, mode = 'datetime', min,
                 return <button key={h} type="button" disabled={disabled} onClick={() => { setHour(h); if (day && tooEarly(day, h, minute)) setMinute(MINUTES.find(m => !tooEarly(day, h, m)) ?? minute) }}
                   aria-pressed={hour === h}
                   className={cn('h-10 rounded-lg text-sm tabular-nums transition-colors',
-                    hour === h ? 'bg-[var(--ink-950)] font-semibold text-white' : 'bg-[var(--bg-muted)] text-[var(--ink-800)] hover:bg-[var(--line)]',
+                    hour === h ? 'bg-[var(--forest)] font-semibold text-[var(--forest-ink)]' : 'bg-[var(--bg-muted)] text-[var(--ink-800)] hover:bg-[var(--line)]',
                     disabled && 'opacity-30 hover:bg-[var(--bg-muted)]')}>
                   {h}
                 </button>
@@ -140,7 +140,7 @@ export function DateTimePicker({ label, value, onChange, mode = 'datetime', min,
                 const disabled = !!day && tooEarly(day, hour, m)
                 return <button key={m} type="button" disabled={disabled} onClick={() => setMinute(m)} aria-pressed={minute === m}
                   className={cn('h-10 rounded-lg text-sm tabular-nums transition-colors',
-                    minute === m ? 'bg-[var(--ink-950)] font-semibold text-white' : 'bg-[var(--bg-muted)] text-[var(--ink-800)] hover:bg-[var(--line)]',
+                    minute === m ? 'bg-[var(--forest)] font-semibold text-[var(--forest-ink)]' : 'bg-[var(--bg-muted)] text-[var(--ink-800)] hover:bg-[var(--line)]',
                     disabled && 'opacity-30')}>
                   :{m}
                 </button>

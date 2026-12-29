@@ -47,7 +47,7 @@ export function NoOutingsYet({ title, description, wilayaId, onReset }: {
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-700)]">{description}</p>
       <div className="mt-5 flex flex-wrap gap-2">
         {wilayaId ? <WilayaAlertButton wilayaId={wilayaId} large className="w-full sm:w-auto" /> : !onReset && <Link href="/notifications/settings#wilayas"
-          className={`${linkButton} bg-[var(--brand)] text-white hover:bg-[var(--brand-dark)]`}>
+          className={`${linkButton} bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-dark)]`}>
           <BellPlus className="h-4 w-4" aria-hidden="true" />{t('alertMeNewTrips')}
         </Link>}
         {onReset && <Button className="w-full sm:w-auto" variant="outline" onClick={onReset}>{t('resetTripFilters')}</Button>}

@@ -401,7 +401,7 @@ function ExploreContent() {
               <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
               Filtres
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[0.625rem] font-bold text-white">
+                <span className="flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--brand)] px-1 text-[0.625rem] font-bold text-[var(--brand-ink)]">
                   {activeFilterCount}
                 </span>
               )}

@@ -45,7 +45,7 @@ export function TopNav() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           {user ? <>
-            <Link href={isOrganizer ? '/events/create' : '/organizer-access'} className="hidden items-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[var(--brand-dark)] lg:inline-flex"><Plus className="h-4 w-4" />{isOrganizer ? t('createEvent') : 'Devenir organisateur'}</Link>
+            <Link href={isOrganizer ? '/events/create' : '/organizer-access'} className="hidden items-center gap-2 rounded-xl bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-dark)] lg:inline-flex"><Plus className="h-4 w-4" />{isOrganizer ? t('createEvent') : 'Devenir organisateur'}</Link>
             <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} non lues` : 'Notifications'} className="icon-btn relative h-11 w-11 text-[var(--ink-700)]">
               <Bell className="h-5 w-5" />
               {unread != null && unread > 0 && <span className="absolute end-0 top-0 min-w-4 rounded-full bg-[var(--brand-dark)] px-1 text-center text-[10px] font-semibold leading-4 text-white">{unread > 99 ? '99+' : unread}</span>}
@@ -65,7 +65,7 @@ export function TopNav() {
                 <button onClick={async () => { await signOut(); close() }} className="account-link w-full border-t border-[var(--line)] text-[#a43226]"><LogOut className="h-4 w-4" />{t('logout')}</button>
               </div>}
             </div>
-          </> : <><Link href="/login" className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ink-700)]">{t('login')}</Link><Link href="/register" className="hidden rounded-xl bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-white sm:block">{t('register')}</Link></>}
+          </> : <><Link href="/login" className="rounded-xl px-3 py-2.5 text-sm font-semibold text-[var(--ink-700)]">{t('login')}</Link><Link href="/register" className="hidden rounded-xl bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] sm:block">{t('register')}</Link></>}
         </div>
       </div>
     </header>

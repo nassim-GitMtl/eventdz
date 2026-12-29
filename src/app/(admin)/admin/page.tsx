@@ -279,7 +279,7 @@ export default function AdminPage() {
                   : 'border-transparent text-[var(--ink-700)] hover:text-[var(--ink-950)]'}`}>
                 <tab.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
                 {tab.label}
-                {tab.count ? <span className="rounded-full bg-[var(--brand)] px-1.5 text-[11px] font-semibold leading-5 tabular-nums text-white">{tab.count}</span> : null}
+                {tab.count ? <span className="rounded-full bg-[var(--brand)] px-1.5 text-[11px] font-semibold leading-5 tabular-nums text-[var(--brand-ink)]">{tab.count}</span> : null}
               </button>
             </li>
           ))}

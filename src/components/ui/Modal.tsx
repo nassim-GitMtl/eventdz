@@ -64,20 +64,20 @@ export function Modal({ isOpen, onClose, title, children, size = 'md', showClose
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="absolute inset-0 bg-[var(--ink-950)]/40 backdrop-blur-md" onClick={onClose} />
+      <div className="absolute inset-0 bg-[rgba(10,20,17,0.5)] backdrop-blur-sm" onClick={onClose} />
       <div ref={panel} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : 'Dialogue'} tabIndex={-1} className={cn(
         'relative w-full z-10',
         'surface-card',
-        'rounded-t-[28px] sm:rounded-[28px]',
+        'rounded-t-[var(--radius-3xl)] sm:rounded-[var(--radius-3xl)]',
         'max-h-[90vh] overflow-y-auto',
         'animate-scale-in',
         sizes[size]
       )}>
         {(title || showClose) && (
           <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--line)]">
-            {title && <h2 id={titleId} className="font-display text-[1.4rem] leading-none text-[var(--ink-950)]">{title}</h2>}
+            {title && <h2 id={titleId} className="font-display text-[1.375rem] leading-tight text-[var(--ink-950)]">{title}</h2>}
             {showClose && (
-              <button aria-label="Fermer" onClick={onClose} className="ml-auto p-2 rounded-xl hover:bg-[var(--bg-muted)] text-[var(--ink-500)] transition-colors">
+              <button aria-label="Fermer" onClick={onClose} className="ms-auto flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--ink-700)] transition-colors hover:bg-[var(--line-strong)]">
                 <X className="w-4 h-4" />
               </button>
             )}

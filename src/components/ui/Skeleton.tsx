@@ -6,7 +6,7 @@ interface SkeletonProps {
 
 export function Skeleton({ className }: SkeletonProps) {
   return (
-    <div className={cn('motion-safe:animate-pulse rounded-[14px] bg-[rgba(200,174,148,0.28)]', className)} />
+    <div className={cn('motion-safe:animate-pulse rounded-[14px] bg-[var(--bg-muted)]', className)} />
   )
 }
 
@@ -21,7 +21,7 @@ export function EventCardSkeleton() {
           <Skeleton className="h-6 w-16 rounded-full" />
           <Skeleton className="h-6 w-20 rounded-full" />
         </div>
-        <div className="flex justify-between items-center pt-2 border-t border-[rgba(117,88,59,0.08)]">
+        <div className="flex justify-between items-center pt-2 border-t border-[var(--line)]">
           <Skeleton className="h-5 w-24 rounded-full" />
           <Skeleton className="h-7 w-20 rounded-full" />
         </div>

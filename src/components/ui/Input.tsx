@@ -10,11 +10,11 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 const baseInput = [
-  'w-full rounded-[var(--radius-xl)]',
-  'border border-[var(--line-strong)]',
-  'bg-white px-4 py-3 text-[0.875rem]',
+  'w-full rounded-[var(--radius-md)]',
+  'border-[1.5px] border-[var(--line-strong)]',
+  'bg-[var(--bg-card)] px-4 py-3 text-[0.9375rem]',
   'text-[var(--ink-950)] placeholder:text-[var(--ink-500)]',
-  'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
+  'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand-dark)]',
   'disabled:bg-[var(--bg-muted)] disabled:text-[var(--ink-500)] disabled:cursor-not-allowed',
   'transition-colors duration-150',
 ].join(' ')
@@ -28,7 +28,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
             {label}
-            {props.required && <span className="text-[#bf442d] ml-1">*</span>}
+            {props.required && <span className="ms-1 text-[var(--danger)]">*</span>}
           </label>
         )}
         <div className="relative">
@@ -42,7 +42,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             className={cn(
               baseInput,
-              error && 'border-[#bf442d] focus:ring-[#bf442d]/30 focus:border-[#bf442d]',
+              error && 'border-[var(--danger)] focus:ring-[var(--danger-soft)] focus:border-[var(--danger)]',
               leftIcon && 'ps-11',
               rightIcon && 'pe-11',
               className
@@ -53,7 +53,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             <div className="absolute end-4 top-1/2 -translate-y-1/2 text-[var(--ink-500)]">{rightIcon}</div>
           )}
         </div>
-        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
         {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
       </div>
     )
@@ -76,7 +76,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         {label && (
           <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
             {label}
-            {props.required && <span className="text-[#bf442d] ml-1">*</span>}
+            {props.required && <span className="ms-1 text-[var(--danger)]">*</span>}
           </label>
         )}
         <textarea
@@ -85,17 +85,17 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={error || hint ? `${id}-description` : undefined}
           ref={ref}
           className={cn(
-            'w-full rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white px-4 py-3 text-[0.875rem]',
+            'w-full rounded-[var(--radius-md)] border-[1.5px] border-[var(--line-strong)] bg-[var(--bg-card)] px-4 py-3 text-[0.875rem]',
             'text-[var(--ink-950)] placeholder:text-[var(--ink-500)] resize-y min-h-[100px]',
-            'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
+            'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand-dark)]',
             'disabled:bg-[var(--bg-muted)] disabled:text-[var(--ink-500)] disabled:cursor-not-allowed',
             'transition-colors duration-200',
-            error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
+            error && 'border-[var(--danger)] focus:ring-[var(--danger-soft)] focus:border-[var(--danger)]',
             className
           )}
           {...props}
         />
-        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+        {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
         {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
       </div>
     )
@@ -119,7 +119,7 @@ export function Select({ label, error, hint, options, placeholder, className, ..
       {label && (
         <label htmlFor={id} className="text-sm font-semibold text-[var(--ink-800)]">
           {label}
-          {props.required && <span className="text-[#bf442d] ml-1">*</span>}
+          {props.required && <span className="ms-1 text-[var(--danger)]">*</span>}
         </label>
       )}
       <select
@@ -127,12 +127,12 @@ export function Select({ label, error, hint, options, placeholder, className, ..
         aria-invalid={!!error}
         aria-describedby={error || hint ? `${id}-description` : undefined}
         className={cn(
-          'w-full rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white px-4 py-3 text-[0.875rem]',
+          'w-full rounded-[var(--radius-md)] border-[1.5px] border-[var(--line-strong)] bg-[var(--bg-card)] px-4 py-3 text-[0.875rem]',
           'text-[var(--ink-950)]',
-          'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand)]',
+          'focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)] focus:border-[var(--brand-dark)]',
           'disabled:bg-[var(--bg-muted)] disabled:cursor-not-allowed',
           'transition-colors duration-200',
-          error && 'border-[#bf442d] focus:ring-[rgba(191,68,45,0.18)] focus:border-[#bf442d]',
+          error && 'border-[var(--danger)] focus:ring-[var(--danger-soft)] focus:border-[var(--danger)]',
           className
         )}
         {...props}
@@ -142,7 +142,7 @@ export function Select({ label, error, hint, options, placeholder, className, ..
           <option key={opt.value} value={opt.value}>{opt.label}</option>
         ))}
       </select>
-      {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[#bf442d]">{error}</p>}
+      {error && <p id={`${id}-description`} role="alert" className="text-xs font-medium text-[var(--danger)]">{error}</p>}
       {hint && !error && <p id={`${id}-description`} className="text-xs text-[var(--ink-700)]">{hint}</p>}
     </div>
   )

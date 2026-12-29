@@ -75,3 +75,36 @@ test('the page background is flat', async () => {
   assert.doesNotMatch(css, /body::before/)
   assert.doesNotMatch(css, /linear-gradient\(180deg, #fbfaf7/)
 })
+
+const classStrings = text => [...text.matchAll(/(['"`])((?:(?!\1)[^\n])*)\1/g)].map(match => match[2])
+
+test('primary buttons are orange pills with dark text, secondary buttons are forest', async () => {
+  const button = await source('components/ui/Button.tsx')
+  assert.match(button, /primary: '[^']*bg-\[var\(--brand\)\][^']*text-\[var\(--brand-ink\)\]/)
+  assert.match(button, /secondary: '[^']*bg-\[var\(--forest\)\][^']*text-\[var\(--forest-ink\)\]/)
+  assert.match(button.match(/const base = '([^']*)'/)[1], /rounded-full/)
+})
+
+test('no white text on an orange fill anywhere', async () => {
+  const offenders = []
+  for (const file of (await sourceFiles()).filter(path => path.endsWith('.tsx'))) {
+    for (const value of classStrings(await read(file))) {
+      if (/(^|\s)bg-\[var\(--brand\)\]/.test(value) && /(^|\s)text-white\b/.test(value)) offenders.push(file)
+    }
+  }
+  assert.deepEqual([...new Set(offenders)], [])
+})
+
+test('badges are borderless soft fills', async () => {
+  const badge = await source('components/ui/Badge.tsx')
+  const variants = badge.match(/const variants = \{([\s\S]*?)\n {2}\}/)[1]
+  assert.doesNotMatch(variants, /\bborder\b/)
+  for (const tone of ['success-soft', 'warning-soft', 'danger-soft']) assert.match(variants, new RegExp(`var\\(--${tone}\\)`))
+})
+
+test('building blocks use status tokens, not red and brown literals', async () => {
+  for (const file of ['Input', 'Modal', 'Avatar', 'EmptyState', 'Skeleton', 'Button', 'Badge']) {
+    const text = await source(`components/ui/${file}.tsx`)
+    assert.doesNotMatch(text, /#bf442d|#b33f30|#932e23|#17665f|#155f58|#eee6dc|rgba\((191|200|117|28|49|169|184), ?\d+/i, file)
+  }
+})
