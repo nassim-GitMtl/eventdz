@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Manrope, Noto_Sans_Arabic } from 'next/font/google'
+import { Bricolage_Grotesque, Noto_Sans_Arabic } from 'next/font/google'
 import { Toaster } from 'react-hot-toast'
 import { TopNav } from '@/components/layout/TopNav'
 import { BottomNav } from '@/components/layout/BottomNav'
@@ -12,8 +12,9 @@ import { AppMain } from '@/components/layout/AppMain'
 import { ServiceWorkerRegistrar } from '@/components/layout/ServiceWorkerRegistrar'
 import './globals.css'
 
-const uiFont = Manrope({ subsets: ['latin'], variable: '--font-ui', display: 'swap' })
-const displayFont = Fraunces({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+// One family for headings and interface text; optical sizing keeps small labels readable.
+const uiFont = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], axes: ['opsz'], variable: '--font-ui', display: 'swap' })
+const displayFont = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], axes: ['opsz'], variable: '--font-display', display: 'swap' })
 const arabicFont = Noto_Sans_Arabic({ subsets: ['arabic'], variable: '--font-arabic', display: 'swap' })
 
 export const metadata: Metadata = {
@@ -45,7 +46,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#b84e2b',
+  themeColor: '#0f2f28',
   width: 'device-width',
   initialScale: 1,
   userScalable: true,
@@ -82,16 +83,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               toastOptions={{
                 duration: 3000,
                 style: {
-                  background: 'rgba(27, 36, 42, 0.94)',
-                  color: '#fffdf9',
-                  borderRadius: '18px',
+                  background: '#0f2f28',
+                  color: '#e7efe9',
+                  borderRadius: '16px',
                   padding: '12px 16px',
                   fontSize: '14px',
                   border: '1px solid rgba(255, 255, 255, 0.08)',
-                  boxShadow: '0 18px 40px rgba(23, 30, 35, 0.18)',
+                  boxShadow: '0 12px 32px rgba(16, 32, 28, 0.2)',
                 },
-                success: { iconTheme: { primary: '#1c8a79', secondary: '#fff' } },
-                error: { iconTheme: { primary: '#d8593f', secondary: '#fff' } },
+                success: { iconTheme: { primary: '#4ade80', secondary: '#0f2f28' } },
+                error: { iconTheme: { primary: '#ff6a2b', secondary: '#0f2f28' } },
               }}
             />
             </ActivityProvider>

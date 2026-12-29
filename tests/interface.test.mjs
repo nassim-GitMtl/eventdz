@@ -12,7 +12,7 @@ const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math
 test('shared brand actions and secondary text meet normal-text contrast targets', async () => {
   const css = await source('app/globals.css')
   const token = name => css.match(new RegExp(`--${name}: (#[\\da-f]{6});`, 'i'))[1]
-  assert.ok(contrast(token('brand'), '#ffffff') >= 4.5)
+  assert.ok(contrast(token('brand'), token('brand-ink')) >= 4.5)
   assert.ok(contrast(token('ink-500'), token('bg-app')) >= 4.5)
   assert.match(css, /prefers-reduced-motion: reduce/)
 })
