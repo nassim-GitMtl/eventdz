@@ -175,7 +175,7 @@ export function EventReviewPanel({ event, onClose, onChanged }: EventReviewPanel
           </Fact>
           <Fact label="Prix">
             {event.pricing_type === 'free' ? 'Gratuit' : formatPrice(event.price, 'DZD', 'fr')}
-            {(event.deposit_amount ?? 0) > 0 && <span className="block text-xs text-[var(--ink-700)]">Acompte : {formatPrice(event.deposit_amount ?? 0, 'DZD', 'fr')}</span>}
+            {event.pricing_type !== 'free' && (event.deposit_amount ?? 0) > 0 && <span className="block text-xs text-[var(--ink-700)]">Acompte : {formatPrice(event.deposit_amount ?? 0, 'DZD', 'fr')}</span>}
           </Fact>
           {event.pricing_type !== 'free' && (
             <Fact label="Paiement">

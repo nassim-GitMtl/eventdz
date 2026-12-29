@@ -32,6 +32,8 @@ test('outings change status only through the moderation function', async () => {
   const form = await read('src/components/admin/ModerationForm.tsx')
   assert.match(form, /reviewEvent\(event\.id, mode, reason\.trim\(\)\)/)
   assert.match(form, /disabled=\{!reason\.trim\(\)\}/, 'no reason, no confirm')
+  assert.match(form, /scrollIntoView\(/, 'the reason form comes into view at the bottom of a long panel')
+  assert.match(form, /textarea'\)\?\.focus\(/, 'and the reason box takes the focus')
 })
 
 test('no emoji anywhere in the admin screens', async () => {
@@ -42,4 +44,19 @@ test('no emoji anywhere in the admin screens', async () => {
     const found = source.match(/\p{Extended_Pictographic}/gu)
     assert.equal(found, null, `${file}: ${found?.join(' ')}`)
   }
+})
+
+test('scrolling rows bleed only as far as the phone gutter, and free outings show no deposit', async () => {
+  // .page-shell leaves 0.75rem each side on phones: a wider bleed makes the page scroll sideways.
+  const dir = new URL('../src/components/admin/', import.meta.url)
+  const files = [PAGE, ...(await readdir(dir)).filter(name => name.endsWith('.tsx')).map(name => `src/components/admin/${name}`)]
+  for (const file of files) assert.ok(!/(^|\s|")-mx-(4|6)\b/.test(await read(file)), `${file} bleeds past the phone gutter`)
+  const panel = await read('src/components/admin/EventReviewPanel.tsx')
+  assert.match(panel, /event\.pricing_type !== 'free' && \(event\.deposit_amount \?\? 0\) > 0/)
+})
+
+test('on phones, member actions wrap below the name instead of squeezing it', async () => {
+  const page = await read(PAGE)
+  assert.match(page, /<div className="min-w-0 flex-1 basis-48">/, 'the name keeps at least 12rem before the actions wrap')
+  assert.match(page, /<div className="ms-auto flex flex-wrap items-center gap-1">\{actions\}<\/div>/)
 })

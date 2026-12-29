@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Textarea } from '@/components/ui/Input'
 import { MODERATION_REASON_MAX, moderationError } from '@/lib/admin-labels'
@@ -36,6 +36,13 @@ export function ModerationForm({ mode, event, onBack, onDone }: ModerationFormPr
   const [error, setError] = useState('')
   const [told, setTold] = useState<number | null>(null)
   const copy = COPY[mode]
+  const form = useRef<HTMLElement>(null)
+
+  // The form opens at the bottom of a long panel: bring it into view, ready to type.
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    form.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus({ preventScroll: true })
+  }, [mode])
 
   useEffect(() => {
     if (mode !== 'cancel') return
@@ -60,7 +67,7 @@ export function ModerationForm({ mode, event, onBack, onDone }: ModerationFormPr
   }
 
   return (
-    <section aria-labelledby="moderation-title" className="space-y-4">
+    <section ref={form} aria-labelledby="moderation-title" className="space-y-4">
       <h3 id="moderation-title" className="font-display text-xl text-[var(--ink-950)]">{copy.title}</h3>
       {mode === 'cancel' && (
         <p role="status" className="rounded-xl bg-[var(--bg-muted)] px-4 py-3 text-sm text-[var(--ink-800)]">

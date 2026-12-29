@@ -246,14 +246,14 @@ export default function AdminPage() {
   const memberRow = (u: Profile, actions: React.ReactNode) => (
     <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
       <Avatar person={u} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-48">
         <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-[var(--ink-950)]">
           {u.full_name || 'Sans nom'}{u.is_verified && <VerifiedBadge />}
           {u.is_banned && <span className="text-xs font-medium text-red-700">Suspendu</span>}
         </p>
         <p className="truncate text-xs text-[var(--ink-700)]">{[u.email, u.username && `@${u.username}`, roleLabel(u.role)].filter(Boolean).join(' · ')}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-1">{actions}</div>
+      <div className="ms-auto flex flex-wrap items-center gap-1">{actions}</div>
     </li>
   )
 
@@ -269,7 +269,7 @@ export default function AdminPage() {
         </Button>
       </header>
 
-      <nav aria-label="Sections de l’administration" className="-mx-4 mb-6 overflow-x-auto border-b border-[var(--line)] px-4 no-scrollbar">
+      <nav aria-label="Sections de l’administration" className="-mx-3 mb-6 overflow-x-auto border-b border-[var(--line)] px-3 no-scrollbar sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1">
           {tabs.map(tab => (
             <li key={tab.key}>

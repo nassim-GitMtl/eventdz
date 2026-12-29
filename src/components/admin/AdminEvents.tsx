@@ -90,7 +90,7 @@ export function AdminEvents({ initialFilter = 'all', onChanged }: { initialFilte
           <input type="search" value={typed} onChange={e => setTyped(e.target.value)} placeholder="Rechercher par titre"
             className="w-full bg-transparent text-sm text-[var(--ink-950)] placeholder:text-[var(--ink-500)] focus:outline-none" />
         </label>
-        <div role="group" aria-label="Filtrer les sorties" className="-mx-4 flex gap-1 overflow-x-auto px-4 no-scrollbar lg:mx-0 lg:px-0">
+        <div role="group" aria-label="Filtrer les sorties" className="-mx-3 flex gap-1 overflow-x-auto px-3 no-scrollbar lg:mx-0 lg:px-0">
           {ADMIN_EVENT_FILTERS.map(option => (
             <button key={option.key} type="button" aria-pressed={filter === option.key} onClick={() => choose(option.key)}
               className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${filter === option.key ? 'bg-[var(--ink-950)] text-white' : 'bg-[var(--bg-muted)] text-[var(--ink-700)] hover:bg-[var(--line)]'}`}>
