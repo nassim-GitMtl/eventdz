@@ -108,3 +108,27 @@ test('building blocks use status tokens, not red and brown literals', async () =
     assert.doesNotMatch(text, /#bf442d|#b33f30|#932e23|#17665f|#155f58|#eee6dc|rgba\((191|200|117|28|49|169|184), ?\d+/i, file)
   }
 })
+
+const physicalSides = /(^|[\s"'`])(-?(left|right|ml|mr|pl|pr)-[\w[\]./-]+|text-left|text-right)/
+
+test('one logo across the bar and the footer', async () => {
+  const logo = await source('components/layout/Logo.tsx')
+  assert.match(logo, /export function Logo\(\{ tone = 'dark', className \}/)
+  for (const file of ['components/layout/TopNav.tsx', 'components/layout/Footer.tsx']) {
+    const text = await source(file)
+    assert.match(text, /<Logo /, file)
+    assert.doesNotMatch(text, />Event<span/, file)
+  }
+})
+
+test('the footer is forest', async () => {
+  const footer = await source('components/layout/Footer.tsx')
+  assert.match(footer, /bg-\[var\(--forest\)\]/)
+  assert.doesNotMatch(footer, /#a89882|#f3ebe0|#e2d5c0|#e0ad8b|#e88c52/)
+})
+
+test('chrome mirrors in Arabic', async () => {
+  for (const file of ['Logo', 'TopNav', 'BottomNav', 'Footer']) {
+    assert.doesNotMatch(await source(`components/layout/${file}.tsx`), physicalSides, file)
+  }
+})

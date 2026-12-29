@@ -19,11 +19,11 @@ export function BottomNav() {
     { href: '/messages', icon: MessageSquare, label: t('messages') },
     { href: '/profile', icon: User, label: t('profile') },
   ]
-  return <nav aria-label="Navigation mobile" className="hide-with-keyboard fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white safe-area-pb md:hidden">
+  return <nav aria-label="Navigation mobile" className="hide-with-keyboard fixed inset-x-0 bottom-0 z-40 border-t border-[var(--line)] bg-white/95 backdrop-blur safe-area-pb md:hidden">
     <div className="mx-auto grid max-w-lg grid-cols-5 px-2">
       {items.map(({ href, icon: Icon, label }) => {
         const active = pathname === href || (href !== '/' && pathname?.startsWith(href))
-        return <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-semibold', active ? 'text-[var(--brand-dark)]' : 'text-[var(--ink-700)]')}><Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.75} /><span>{label}</span></Link>
+        return <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold', active ? 'text-[var(--brand-dark)]' : 'text-[var(--ink-500)]')}><span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-[var(--brand-light)]')}><Icon className="h-5 w-5" strokeWidth={active ? 2.2 : 1.75} /></span><span>{label}</span></Link>
       })}
     </div>
   </nav>
