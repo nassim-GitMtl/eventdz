@@ -14,6 +14,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -118,6 +120,12 @@ public class MainActivity extends Activity {
         // Full-screen app: the website provides its own header and tab bar.
         // System back navigates history (onBackPressed).
 
+        // The status bar sits on a forest band (the site's theme color) with light icons;
+        // the page starts below it and ends above the navigation bar and the keyboard.
+        View statusBand = new View(this);
+        statusBand.setBackgroundColor(0xFF0F2F28);
+        root.addView(statusBand, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setVisibility(View.GONE);
@@ -128,7 +136,7 @@ public class MainActivity extends Activity {
         errorView.setText("Connexion impossible. Vérifiez votre réseau puis touchez pour réessayer.");
         errorView.setGravity(Gravity.CENTER);
         errorView.setPadding(dp(24), dp(24), dp(24), dp(24));
-        errorView.setTextColor(0xFF20272C);
+        errorView.setTextColor(0xFF10201C);
         errorView.setTextSize(16);
         errorView.setBackgroundColor(0xFFFFFFFF);
         errorView.setVisibility(View.GONE);
@@ -157,6 +165,42 @@ public class MainActivity extends Activity {
         ));
 
         setContentView(root);
+        layOutEdgeToEdge(root, statusBand);
+    }
+
+    private void layOutEdgeToEdge(LinearLayout root, View statusBand) {
+        // Same layout on every Android version: draw behind the system bars, then pad.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsAppearance(
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS | WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            }
+        } else {
+            root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                top = bars.top;
+                bottom = bars.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            ViewGroup.LayoutParams band = statusBand.getLayoutParams();
+            if (band.height != top) {
+                band.height = top;
+                statusBand.setLayoutParams(band);
+            }
+            view.setPadding(0, 0, 0, bottom);
+            return insets;
+        });
+        root.requestApplyInsets();
     }
 
     @SuppressLint("SetJavaScriptEnabled")

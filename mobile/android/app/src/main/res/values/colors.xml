@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#D86D38</color>
-    <color name="brand_dark">#9C4926</color>
-    <color name="cream">#FFFCF7</color>
+    <!-- Aventure palette, as on the website -->
+    <color name="brand">#FF6A2B</color>
+    <color name="brand_dark">#C2410C</color>
+    <color name="brand_ink">#10201C</color>
+    <color name="forest">#0F2F28</color>
+    <color name="surface">#FFFFFF</color>
 </resources>

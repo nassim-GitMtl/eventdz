@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace "com.eventdz.mobile"
-    compileSdk 35
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.eventdz.mobile"
@@ -13,7 +13,8 @@ android {
         versionCode 1
         versionName "1.0"
 
-        buildConfigField "String", "EVENTDZ_WEB_URL", "\"https://eventdz.amplify.app\""
+        // Production by default; `gradle -PeventdzWebUrl=https://…` points a test build elsewhere.
+        buildConfigField "String", "EVENTDZ_WEB_URL", "\"${project.findProperty('eventdzWebUrl') ?: 'https://eventdz.amplify.app'}\""
     }
 
     buildFeatures {

@@ -35,7 +35,7 @@ struct EventDZWebView: UIViewRepresentable {
         webView.scrollView.contentInsetAdjustmentBehavior = .never
 
         let refresh = UIRefreshControl()
-        refresh.tintColor = UIColor(red: 0.72, green: 0.31, blue: 0.17, alpha: 1)
+        refresh.tintColor = UIColor(red: 1.0, green: 0.416, blue: 0.169, alpha: 1)
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.pullToRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
 

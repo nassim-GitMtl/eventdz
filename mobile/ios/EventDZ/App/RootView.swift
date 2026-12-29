@@ -5,8 +5,10 @@ struct RootView: View {
     @ObservedObject private var push = PushBridge.shared
 
     private let homeURL = AppConfig.webURL
-    // EventDZ brand terracotta (#b84e2b).
-    static let brand = Color(red: 0.72, green: 0.31, blue: 0.17)
+    // EventDZ brand orange (#ff6a2b), as on the website.
+    static let brand = Color(red: 1.0, green: 0.416, blue: 0.169)
+    // Forest (#0f2f28), the website's theme color: fills the status bar area.
+    static let forest = Color(red: 0.059, green: 0.184, blue: 0.157)
 
     var body: some View {
         // Full-screen app: the website already provides the header and the
@@ -31,7 +33,16 @@ struct RootView: View {
                 .padding(.top, 16)
             }
         }
-        .background(Color.white.ignoresSafeArea())
+        .background {
+            // A forest band behind the status bar (light text, see Info.plist), white below.
+            GeometryReader { proxy in
+                VStack(spacing: 0) {
+                    Self.forest.frame(height: proxy.safeAreaInsets.top)
+                    Color.white
+                }
+                .ignoresSafeArea()
+            }
+        }
         .animation(.easeOut(duration: 0.2), value: navigator.isLoading)
         .onReceive(push.$pendingURL) { url in
             // A tapped notification opens its page.

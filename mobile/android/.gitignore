@@ -1,0 +1,6 @@
+# Gradle and Android Studio output, and the machine's own SDK path
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
