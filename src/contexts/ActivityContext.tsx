@@ -4,24 +4,30 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import { useAuth } from '@/hooks/useAuth'
 import { createSupabaseClient } from '@/lib/supabase'
 
-const ActivityContext = createContext({ unread: null as number | null, revision: 0, refresh: () => {} })
+const ActivityContext = createContext({ unread: null as number | null, unreadMessages: null as number | null, revision: 0, refresh: () => {} })
 
 export function ActivityProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const userId = user?.id
-  const [unread, setUnread] = useState<number | null>(null)
+  // unread: every unread alert (the bell); unreadMessages: the new-message ones (the Messages tab).
+  const [counts, setCounts] = useState<{ unread: number | null; unreadMessages: number | null }>({ unread: null, unreadMessages: null })
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision(value => value + 1), [])
 
   useEffect(() => {
-    setUnread(null)
+    setCounts({ unread: null, unreadMessages: null })
     if (!userId) return
     let active = true
     const supabase = createSupabaseClient()
-    void supabase.from('notifications').select('id', { count: 'exact', head: true })
-      .eq('user_id', userId).eq('is_read', false).then(({ count, error }) => {
-        if (active && !error) setUnread(count ?? 0)
-      })
+    const unreadAlerts = () => supabase.from('notifications').select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).eq('is_read', false)
+    void Promise.all([unreadAlerts(), unreadAlerts().eq('type', 'new_message')]).then(([all, messages]) => {
+      if (!active) return
+      setCounts(current => ({
+        unread: all.error ? current.unread : all.count ?? 0,
+        unreadMessages: messages.error ? current.unreadMessages : messages.count ?? 0,
+      }))
+    })
     return () => { active = false }
   }, [userId, revision])
 
@@ -49,7 +55,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, refresh])
 
-  return <ActivityContext.Provider value={{ unread, revision, refresh }}>{children}</ActivityContext.Provider>
+  return <ActivityContext.Provider value={{ unread: counts.unread, unreadMessages: counts.unreadMessages, revision, refresh }}>{children}</ActivityContext.Provider>
 }
 
 export const useActivity = () => useContext(ActivityContext)

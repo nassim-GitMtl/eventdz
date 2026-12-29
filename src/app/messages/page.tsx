@@ -8,6 +8,7 @@ import { Send, ImagePlus, ArrowLeft, Search, MessageSquare, Users, RefreshCw, Ar
 import { createSupabaseClient, uploadFile, getPrivateImageUrl } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
+import { useActivity } from '@/contexts/ActivityContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { sendMessage } from '@/services/events'
@@ -29,6 +30,7 @@ export default function MessagesPage() {
 
 function MessagesContent() {
   const { user, loading: authLoading } = useAuth()
+  const { refresh: refreshActivity } = useActivity()
   const userId = user?.id
   const { locale } = useLocale()
   const router = useRouter()
@@ -141,7 +143,13 @@ function MessagesContent() {
       if (!active || !stickToBottom.current || document.visibilityState !== 'visible') return
       const { error } = await supabase.from('chat_members').update({ last_read_at: through }).eq('chat_id', chatId).eq('user_id', userId)
         .or(`last_read_at.is.null,last_read_at.lt.${through}`)
-      if (active && !error) setChats(current => current.map(chat => chat.id === chatId && (!chat.last_read_at || through > chat.last_read_at) ? { ...chat, last_read_at: through } : chat))
+      if (!active || error) return
+      setChats(current => current.map(chat => chat.id === chatId && (!chat.last_read_at || through > chat.last_read_at) ? { ...chat, last_read_at: through } : chat))
+      // The conversation is read, so its alerts leave the bell and the Messages tab.
+      const { error: alertsError } = await supabase.from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', userId).eq('type', 'new_message').eq('is_read', false).eq('data->>chat_id', chatId)
+      if (active && !alertsError) refreshActivity()
     }
     const load = async () => {
       const request = ++requestVersion
@@ -180,7 +188,7 @@ function MessagesContent() {
     return () => { active = false; clearInterval(timer); window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(channel) }
     // hydrate uses only the singleton client; this effect owns the selected thread's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId, userId, supabase, revision])
+  }, [selectedId, userId, supabase, revision, refreshActivity])
 
   useEffect(() => {
     const element = scrollRef.current

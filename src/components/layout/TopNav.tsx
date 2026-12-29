@@ -15,7 +15,8 @@ import { SHELL_ROUTES } from '@/components/layout/AppShell'
 export function TopNav() {
   const { t } = useLocale()
   const { user, profile, isAdmin, isOrganizer, signOut } = useAuth()
-  const { unread } = useActivity()
+  const { unread, unreadMessages } = useActivity()
+  const messagesBadge = unreadMessages != null && unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : unreadMessages) : null
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [atTop, setAtTop] = useState(true)
@@ -52,8 +53,9 @@ export function TopNav() {
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 md:flex">
           {links.map(link => {
             const active = pathname === link.href || (link.href !== '/' && pathname?.startsWith(link.href))
-            return <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined}
-              className={cn('rounded-full px-3.5 py-2 text-sm font-semibold transition-colors', active ? (clear ? 'bg-white/20 text-white' : 'bg-[var(--forest)] text-[var(--forest-ink)]') : clear ? 'text-white/85 hover:bg-white/15 hover:text-white' : 'text-[var(--ink-700)] hover:bg-[var(--bg-muted)] hover:text-[var(--ink-950)]')}>{link.label}</Link>
+            const isMessages = link.href === '/messages'
+            return <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} aria-label={isMessages && messagesBadge ? `${link.label}, ${unreadMessages} non lus` : undefined}
+              className={cn('rounded-full px-3.5 py-2 text-sm font-semibold transition-colors', active ? (clear ? 'bg-white/20 text-white' : 'bg-[var(--forest)] text-[var(--forest-ink)]') : clear ? 'text-white/85 hover:bg-white/15 hover:text-white' : 'text-[var(--ink-700)] hover:bg-[var(--bg-muted)] hover:text-[var(--ink-950)]')}>{link.label}{isMessages && messagesBadge && <span aria-hidden="true" className="ms-1.5 inline-block min-w-4 rounded-full bg-[var(--brand)] px-1 text-center text-[10px] font-bold leading-4 text-[var(--brand-ink)]">{messagesBadge}</span>}</Link>
           })}
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
