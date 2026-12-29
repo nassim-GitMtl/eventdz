@@ -29,9 +29,19 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
     private static final int LOCATION_PERMISSION_REQUEST = 1002;
+    // WhatsApp, Instagram and Facebook links open in their own apps, not inside EventDZ.
+    private static final Set<String> EXTERNAL_HOSTS = new HashSet<>(Arrays.asList(
+            "wa.me", "api.whatsapp.com",
+            "instagram.com", "www.instagram.com",
+            "facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"));
 
     private WebView webView;
     private ProgressBar progressBar;
@@ -248,7 +258,10 @@ public class MainActivity extends Activity {
         String scheme = uri.getScheme();
         if (scheme == null) return false;
 
-        if (scheme.equals("http") || scheme.equals("https") || scheme.equals("about")) {
+        if (scheme.equals("http") || scheme.equals("https")) {
+            String host = uri.getHost();
+            if (host == null || !EXTERNAL_HOSTS.contains(host.toLowerCase(Locale.ROOT))) return false;
+        } else if (scheme.equals("about")) {
             return false;
         }
 

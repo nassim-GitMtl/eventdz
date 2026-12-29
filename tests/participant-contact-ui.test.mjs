@@ -61,3 +61,15 @@ test('the contact card hides call buttons when there is no phone', async () => {
   assert.match(card, /\{call && \(/)
   assert.match(card, /\{whatsapp && \(/)
 })
+
+test('both apps send WhatsApp, Instagram and Facebook links to their own apps', async () => {
+  const hosts = ['wa.me', 'api.whatsapp.com', 'instagram.com', 'www.instagram.com', 'facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com', 'www.fb.com']
+  const swift = await source('mobile/ios/EventDZ/Web/EventDZWebView.swift')
+  const java = await source('mobile/android/app/src/main/java/com/eventdz/mobile/MainActivity.java')
+  for (const host of hosts) {
+    assert.ok(swift.includes(`"${host}"`), `iOS lists ${host}`)
+    assert.ok(java.includes(`"${host}"`), `Android lists ${host}`)
+  }
+  assert.match(swift, /externalHosts\.contains\(/)
+  assert.match(java, /EXTERNAL_HOSTS\.contains\(/)
+})

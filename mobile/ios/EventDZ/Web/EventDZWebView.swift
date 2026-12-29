@@ -91,9 +91,28 @@ struct EventDZWebView: UIViewRepresentable {
             show(error)
         }
 
+        /// WhatsApp, Instagram and Facebook links open in their own apps, not inside EventDZ.
+        static let externalHosts: Set<String> = [
+            "wa.me", "api.whatsapp.com",
+            "instagram.com", "www.instagram.com",
+            "facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com",
+        ]
+
+        static func opensOutside(_ url: URL) -> Bool {
+            let scheme = url.scheme?.lowercased() ?? ""
+            guard scheme == "http" || scheme == "https", let host = url.host?.lowercased() else { return false }
+            return externalHosts.contains(host)
+        }
+
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = navigationAction.request.url else {
                 decisionHandler(.allow)
+                return
+            }
+
+            if Self.opensOutside(url) {
+                UIApplication.shared.open(url, options: [:])
+                decisionHandler(.cancel)
                 return
             }
 
@@ -115,7 +134,11 @@ struct EventDZWebView: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if navigationAction.targetFrame == nil, let url = navigationAction.request.url {
-                webView.load(URLRequest(url: url))
+                if Self.opensOutside(url) {
+                    UIApplication.shared.open(url, options: [:])
+                } else {
+                    webView.load(URLRequest(url: url))
+                }
             }
             return nil
         }
