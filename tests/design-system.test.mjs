@@ -237,7 +237,7 @@ test('old decorative utilities are gone', async () => {
   assert.deepEqual(users, [])
 })
 
-const clientPages = ['app/profile/page.tsx', 'app/profile/[username]/PublicProfileClient.tsx', 'app/notifications/page.tsx', 'app/notifications/settings/page.tsx', 'app/messages/page.tsx', 'app/organizer-access/page.tsx', 'app/(pages)/contact/page.tsx', 'app/(pages)/privacy/page.tsx', 'app/(pages)/safety/page.tsx', 'app/(pages)/terms/page.tsx', 'app/offline/page.tsx', 'app/not-found.tsx', 'app/error.tsx', 'components/layout/PWAInstallBanner.tsx']
+const clientPages = ['components/events/TicketScanner.tsx', 'app/(dashboard)/dashboard/check-in/page.tsx', 'app/profile/page.tsx', 'app/profile/[username]/PublicProfileClient.tsx', 'app/notifications/page.tsx', 'app/notifications/settings/page.tsx', 'app/messages/page.tsx', 'app/organizer-access/page.tsx', 'app/(pages)/contact/page.tsx', 'app/(pages)/privacy/page.tsx', 'app/(pages)/safety/page.tsx', 'app/(pages)/terms/page.tsx', 'app/offline/page.tsx', 'app/not-found.tsx', 'app/error.tsx', 'components/layout/PWAInstallBanner.tsx']
 
 test('client pages are drawn with tokens, not the framed box or raw palette colors', async () => {
   const problems = []
@@ -295,4 +295,17 @@ test('organizer dashboard uses the shell', async () => {
 test('status chips use the status tokens', async () => {
   const utils = await source('lib/utils.ts')
   assert.doesNotMatch(utils, /(?:bg|text)-(?:gray|yellow|green|orange|red|blue)-\d{2,3}/)
+})
+
+test('outing wizard shows its progress in orange', async () => {
+  const page = await source('app/events/create/page.tsx')
+  assert.match(page, /role="progressbar"/)
+  assert.match(page, /aria-valuenow=\{step \+ 1\}/)
+  assert.match(page, /bg-\[var\(--brand\)\][^"]*"[^>]*style=\{\{ width:/)
+  assert.doesNotMatch(page, /app-frame|bg-\[var\(--ink-950\)\] text-white/)
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    const files = { 1: 'Step1BasicInfo', 2: 'Step2DateTime', 3: 'Step3Location', 4: 'Step4Tickets', 5: 'Step5Safety', 6: 'Step6Publish' }
+    const step = await source(`components/forms/event/${files[n]}.tsx`)
+    assert.match(step, /<h2 className="section-title/, files[n])
+  }
 })

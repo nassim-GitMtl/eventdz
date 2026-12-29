@@ -9,5 +9,5 @@ export default async function CheckInPage() {
   if (profile.role !== 'admin') query = query.eq('organizer_id',profile.user_id)
   const { data, error } = await query
   if (error) throw error
-  return <div className="app-page"><h1 className="section-title mb-6">Contrôle des billets</h1><TicketScanner events={data ?? []} /></div>
+  return <div className="app-page pt-2"><h1 className="section-title-lg mb-6">Contrôle des billets</h1><TicketScanner events={data ?? []} /></div>
 }

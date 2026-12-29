@@ -17,7 +17,7 @@ export function Step5Safety({ formData, update }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Règles & Sécurité</h2>
+        <h2 className="section-title mb-1">Règles & Sécurité</h2>
         <p className="text-sm text-[var(--ink-700)]">Définissez les conditions de participation.</p>
       </div>
 

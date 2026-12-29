@@ -34,7 +34,7 @@ export function Step4Tickets({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Tickets & Capacité</h2>
+        <h2 className="section-title mb-1">Tickets & Capacité</h2>
         <p className="text-sm text-[var(--ink-700)]">Définissez le prix et le nombre de places.</p>
       </div>
 
@@ -129,7 +129,7 @@ export function Step4Tickets({ formData, update, errors }: Props) {
                 const selected = (formData.payment_deadline_hours ?? null) === option.hours
                 return <button key={option.label} type="button" role="radio" aria-checked={selected}
                   onClick={() => update('payment_deadline_hours', option.hours)}
-                  className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors ${selected ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]'}`}>
+                  className={`min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors ${selected ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]'}`}>
                   {option.label}
                 </button>
               })}

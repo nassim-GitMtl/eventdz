@@ -28,12 +28,12 @@ export function Step6Publish({ formData, onDraft, loading, live = false }: Props
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Prêt à publier ?</h2>
+        <h2 className="section-title mb-1">Prêt à publier ?</h2>
         <p className="text-sm text-[var(--ink-700)]">Vérifiez votre événement avant de le publier.</p>
       </div>
 
       {/* Preview card */}
-      <div className="bg-gradient-to-br from-[var(--bg-muted)] to-[var(--bg-muted)] border border-[var(--line-strong)] rounded-2xl p-4 space-y-3">
+      <div className="space-y-3 rounded-[var(--radius-xl)] bg-[var(--bg-muted)] p-4">
         {existingCover ? <div className="relative h-40 overflow-hidden rounded-xl"><Image src={existingCover.url} alt="Photo principale" fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover" /></div> : formData.images[0] ? <div className="h-40 overflow-hidden rounded-xl"><PhotoPreview file={formData.images[0]} /></div> : null}
         <p className="text-xs text-[var(--ink-700)]">{(formData.existing_images?.length ?? 0) + formData.images.length} / 3 photos</p>
         <div className="flex flex-wrap gap-2">{(formData.social_links ?? []).map((link, i) => {
@@ -81,11 +81,11 @@ export function Step6Publish({ formData, onDraft, loading, live = false }: Props
       {/* Publication notes */}
       <div className="bg-[var(--bg-muted)] border border-[var(--line)] rounded-xl p-4">
         <h4 className="mb-2 font-semibold text-[var(--ink-800)]">À savoir</h4>
-        {live ? <ul className="list-disc space-y-1 pl-4 text-sm text-[var(--ink-800)]">
+        {live ? <ul className="list-disc space-y-1 ps-4 text-sm text-[var(--ink-800)]">
           <li>Vos modifications sont publiées immédiatement.</li>
           <li>Les inscrits reçoivent une notification si l’horaire, le point de rendez-vous ou le lien change.</li>
           <li>Pour un imprévu de dernière minute, envoyez aussi une annonce urgente depuis le tableau de bord.</li>
-        </ul> : <ul className="list-disc space-y-1 pl-4 text-sm text-[var(--ink-800)]">
+        </ul> : <ul className="list-disc space-y-1 ps-4 text-sm text-[var(--ink-800)]">
           <li>Votre événement sera soumis à modération avant publication.</li>
           <li>Une fois approuvé, il sera visible par tous les utilisateurs.</li>
           <li>Vous pouvez modifier votre événement après publication.</li>

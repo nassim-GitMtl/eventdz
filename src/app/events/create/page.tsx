@@ -391,7 +391,7 @@ function CreateEventContent() {
     <div className="mx-auto max-w-3xl px-4 py-4">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="section-title mb-3">
+        <h1 id="wizard-title" className="section-title-lg mb-3">
           {editEventId ? 'Modifier l\'événement' : t('createEvent')}
         </h1>
         <p className="text-sm text-[var(--ink-700)]">
@@ -425,27 +425,31 @@ function CreateEventContent() {
       )}
 
       {/* Step indicator */}
-      <div className="flex items-center gap-1 mb-8 overflow-x-auto no-scrollbar">
-        {STEPS.map((s, i) => (
-          <div key={i} className="flex items-center gap-1 flex-shrink-0">
+      <div className="mb-8">
+        <div role="progressbar" aria-labelledby="wizard-title" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-valuetext={`${step + 1} / ${STEPS.length} · ${STEPS[step].label}`}
+          className="mb-4 h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+          <div className="h-full rounded-full bg-[var(--brand)] transition-[width] duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+        </div>
+        <div className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 no-scrollbar">
+          {STEPS.map((s, i) => (
             <button
+              key={i}
+              type="button"
               onClick={() => i < step && setStep(i)}
               disabled={i > step}
+              aria-current={i === step ? 'step' : undefined}
               className={cn(
-                'flex min-h-10 items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors',
-                i === step ? 'bg-[var(--ink-950)] text-white' :
-                i < step ? 'bg-[var(--bg-muted)] text-[var(--ink-800)] cursor-pointer' :
-                'bg-white text-[var(--ink-500)]'
+                'flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors',
+                i === step ? 'bg-[var(--forest)] text-[var(--forest-ink)]' :
+                i < step ? 'cursor-pointer bg-white text-[var(--ink-800)] ring-1 ring-inset ring-[var(--line)] hover:bg-[var(--bg-muted)]' :
+                'text-[var(--ink-500)]'
               )}
             >
-              {i < step ? <Check className="w-3 h-3" /> : <span>{i + 1}</span>}
+              {i < step ? <Check className="h-3.5 w-3.5 text-[var(--success)]" /> : <span className="tabular-nums">{i + 1}</span>}
               <span>{s.label}</span>
             </button>
-            {i < STEPS.length - 1 && (
-              <ChevronRight className={`h-3 w-3 shrink-0 ${i < step ? 'text-[var(--ink-500)]' : 'text-[var(--line-strong)]'}`} aria-hidden="true" />
-            )}
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       {/* Step content */}
@@ -462,7 +466,7 @@ function CreateEventContent() {
       <div className="flex gap-3 justify-between">
         {step > 0 ? (
           <Button variant="ghost" onClick={() => setStep(s => s - 1)} size="lg">
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="h-4 w-4 rtl:-scale-x-100" />
             {t('previous')}
           </Button>
         ) : <div />}
@@ -470,7 +474,7 @@ function CreateEventContent() {
         {step < STEPS.length - 1 ? (
           <Button onClick={handleNext} size="lg">
             {t('next')}
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="h-4 w-4 rtl:-scale-x-100" />
           </Button>
         ) : (
           <Button onClick={() => handleSubmit(false)} loading={loading} size="lg">
@@ -484,7 +488,7 @@ function CreateEventContent() {
 
 export default function CreateEventPage() {
   return (
-    <Suspense fallback={<div className="app-page"><div className="app-frame p-10 text-center text-[var(--ink-700)]">Chargement…</div></div>}>
+    <Suspense fallback={<div className="app-page"><div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-10 text-center text-[var(--ink-700)]">Chargement…</div></div>}>
       <CreateEventContent />
     </Suspense>
   )

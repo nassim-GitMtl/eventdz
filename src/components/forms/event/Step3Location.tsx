@@ -16,7 +16,7 @@ export function Step3Location({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Lieu</h2>
+        <h2 className="section-title mb-1">Lieu</h2>
         <p className="text-sm text-[var(--ink-700)]">Où se déroule votre événement ?</p>
       </div>
 

@@ -57,7 +57,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Date & Horaire</h2>
+        <h2 className="section-title mb-1">Date & Horaire</h2>
         <p className="text-sm text-[var(--ink-700)]">Quand se déroule votre événement ?</p>
       </div>
 
@@ -85,7 +85,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
           {DURATIONS.map(({ minutes, label }) => <button key={minutes} type="button" aria-pressed={duration === minutes}
             onClick={() => update('end_date', addMinutes(formData.start_date, minutes))}
             className={cn('min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors',
-              duration === minutes ? 'border-[var(--ink-950)] bg-[var(--ink-950)] text-white' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
+              duration === minutes ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
             {label}
           </button>)}
         </div>

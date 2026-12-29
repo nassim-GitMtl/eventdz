@@ -62,7 +62,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-xl text-[var(--ink-950)] mb-1">Informations de base</h2>
+        <h2 className="section-title mb-1">Informations de base</h2>
         <p className="text-sm text-[var(--ink-700)]">Décrivez votre événement pour attirer les participants.</p>
       </div>
 
@@ -119,7 +119,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
               key={String(opt.value)}
               type="button"
               onClick={() => update('is_public', opt.value)}
-              className={`p-3 rounded-xl border-2 text-left transition-colors ${
+              className={`p-3 rounded-xl border-2 text-start transition-colors ${
                 formData.is_public === opt.value
                   ? 'border-[var(--brand)] bg-[var(--brand-light)]'
                   : 'border-[var(--line)] hover:border-[var(--line-strong)]'
@@ -142,15 +142,15 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
           {existing.map((image, i) => (
             <div key={image.id} className="relative aspect-square rounded-xl overflow-hidden bg-[var(--bg-muted)]">
               <Image src={image.url} alt={`Photo enregistrée ${i + 1}`} fill sizes="(max-width: 640px) 33vw, 200px" className="object-cover" />
-              <button type="button" aria-label={`Retirer la photo enregistrée ${i + 1}`} onClick={() => update('existing_images', existing.filter(photo => photo.id !== image.id))} className="absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-4 w-4" /></button>
-              <span className="absolute bottom-1 left-1 text-xs bg-black/70 text-white rounded px-2 py-1">{i === 0 ? 'Principale' : 'Enregistrée'}</span>
+              <button type="button" aria-label={`Retirer la photo enregistrée ${i + 1}`} onClick={() => update('existing_images', existing.filter(photo => photo.id !== image.id))} className="absolute top-1 end-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white"><X className="h-4 w-4" /></button>
+              <span className="absolute bottom-1 start-1 text-xs bg-black/70 text-white rounded px-2 py-1">{i === 0 ? 'Principale' : 'Enregistrée'}</span>
             </div>
           ))}
           {formData.images.map((file, i) => (
             <div key={i} className="relative aspect-square rounded-xl overflow-hidden bg-[var(--bg-muted)]">
               <PhotoPreview file={file} />
               {existing.length === 0 && i === 0 && (
-                <span className="absolute top-1 left-1 text-xs bg-black/50 text-white rounded-full px-1.5 py-0.5">
+                <span className="absolute top-1 start-1 text-xs bg-black/50 text-white rounded-full px-1.5 py-0.5">
                   Principale
                 </span>
               )}
@@ -158,7 +158,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
                 type="button"
                 onClick={() => removeImage(i)}
                 aria-label={`Retirer la photo ${existing.length + i + 1}`}
-                className="absolute top-1 right-1 w-5 h-5 bg-[var(--danger)] text-white rounded-full flex items-center justify-center"
+                className="absolute top-1 end-1 w-5 h-5 bg-[var(--danger)] text-white rounded-full flex items-center justify-center"
               >
                 <X className="w-3 h-3" />
               </button>
