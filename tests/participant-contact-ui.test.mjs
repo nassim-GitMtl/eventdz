@@ -29,3 +29,12 @@ test('the profile gate waits for the profile and lets setup through', async () =
   const layout = await source('src/app/layout.tsx')
   assert.match(layout, /<ProfileGate \/>/)
 })
+
+test('the profile page keeps a phone and saves social links', async () => {
+  const profilePage = await source('src/app/profile/page.tsx')
+  for (const needle of ['normalizePhone(', "normalizeSocialLink('instagram'", "normalizeSocialLink('facebook'", 'label="Instagram"', 'label="Facebook"', 'Visible seulement par les organisateurs de vos sorties'])
+    assert.ok(profilePage.includes(needle), needle)
+  const update = profilePage.slice(profilePage.indexOf(".from('profiles')\n        .update({"))
+  assert.match(update.slice(0, 900), /instagram:/)
+  assert.match(update.slice(0, 900), /facebook:/)
+})

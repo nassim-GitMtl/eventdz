@@ -20,6 +20,7 @@ import { formatDate } from '@/lib/utils'
 import toast from 'react-hot-toast'
 import type { Profile, Event, Review } from '@/types'
 import { errorMessage } from '@/lib/error-message'
+import { normalizePhone, normalizeSocialLink } from '@/lib/profile-contact'
 import type { Locale } from '@/lib/i18n'
 
 type Tab = 'joined' | 'created' | 'saved' | 'reviews'
@@ -128,14 +129,23 @@ export default function ProfilePage() {
 
   const handleSave = async () => {
     if (!user) return
+    if (!formData.full_name?.trim()) { toast.error('Votre nom est requis'); return }
+    const phone = normalizePhone(formData.phone)
+    if (!phone) { toast.error('Numéro algérien requis (ex : 0551234567)'); return }
+    const instagram = normalizeSocialLink('instagram', formData.instagram ?? '')
+    if (instagram === null) { toast.error('Lien Instagram invalide'); return }
+    const facebook = normalizeSocialLink('facebook', formData.facebook ?? '')
+    if (facebook === null) { toast.error('Lien Facebook invalide'); return }
     setLoading(true)
     try {
       const { error } = await supabase
         .from('profiles')
         .update({
-          full_name: formData.full_name,
+          full_name: formData.full_name.trim(),
           username: formData.username,
-          phone: formData.phone,
+          phone,
+          instagram: instagram || null,
+          facebook: facebook || null,
           bio: formData.bio,
           wilaya_id: formData.wilaya_id,
           languages: formData.languages,
@@ -324,7 +334,27 @@ export default function ProfilePage() {
             value={formData.phone ?? ''}
             onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
             placeholder="0551 234 567"
+            hint="Les organisateurs de vos sorties pourront vous appeler."
+            autoComplete="tel"
+            required
           />
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Input
+              label="Instagram"
+              value={formData.instagram ?? ''}
+              onChange={e => setFormData(prev => ({ ...prev, instagram: e.target.value }))}
+              placeholder="@votre.nom"
+              autoCapitalize="none"
+            />
+            <Input
+              label="Facebook"
+              value={formData.facebook ?? ''}
+              onChange={e => setFormData(prev => ({ ...prev, facebook: e.target.value }))}
+              placeholder="facebook.com/votre.nom"
+              autoCapitalize="none"
+            />
+          </div>
+          <p className="-mt-2 text-xs text-[var(--ink-500)]">Visible seulement par les organisateurs de vos sorties</p>
           <Select
             label="Wilaya"
             value={formData.wilaya_id ?? ''}
