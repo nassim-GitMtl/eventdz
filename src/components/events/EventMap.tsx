@@ -15,7 +15,7 @@ export function EventMap(place: PlaceParts) {
   const organizerLink = safeMapsLink(place.mapsLink)
   const lines = [place.meetingPoint, place.address].map(line => line?.trim()).filter(Boolean)
 
-  return <section aria-labelledby="meeting-point-title" className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--line)]">
+  return <section aria-labelledby="meeting-point-title" className="overflow-hidden rounded-[var(--radius-xl)] bg-white">
     <div className="flex items-start gap-4 p-4">
       <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
       <div className="min-w-0 flex-1">
@@ -24,11 +24,11 @@ export function EventMap(place: PlaceParts) {
           : <p className="mt-0.5 text-sm font-semibold text-[var(--ink-950)]">{[place.city, place.wilaya].filter(Boolean).join(', ')}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={directionsUrl(query)} target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--ink-950)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--ink-800)]">
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--forest)] px-4 text-sm font-semibold text-[var(--forest-ink)] transition-colors hover:bg-[var(--ink-800)]">
             <Navigation className="h-4 w-4" aria-hidden="true" />Itinéraire
           </a>
           {organizerLink && <a href={organizerLink} target="_blank" rel="noopener noreferrer nofollow ugc"
-            className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--line-strong)] px-4 text-sm font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--line-strong)] px-4 text-sm font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
             <ExternalLink className="h-4 w-4" aria-hidden="true" />Lien de l’organisateur
           </a>}
         </div>

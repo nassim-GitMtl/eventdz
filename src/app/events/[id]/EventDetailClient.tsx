@@ -18,7 +18,7 @@ import { PackingList } from '@/components/events/PackingList'
 import { EventMap } from '@/components/events/EventMap'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
-import { Badge, VerifiedBadge, WomenOnlyBadge, FamilyBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
+import { Badge, VerifiedBadge, FreeBadge, FeaturedBadge } from '@/components/ui/Badge'
 import { Avatar } from '@/components/ui/Avatar'
 import { Modal } from '@/components/ui/Modal'
 import { useAuth } from '@/hooks/useAuth'
@@ -225,112 +225,99 @@ export function EventDetailClient({ event }: Props) {
 
   return (
     <div className="app-page">
-      <div className="pt-4 sm:pt-6">
-      {/* Back button */}
-      <Link
-        href="/explore"
-        className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] pe-3 text-sm font-medium text-[var(--ink-700)] transition-colors hover:text-[var(--ink-950)]"
-      >
-        <ChevronLeft className="w-4 h-4" />
-        Retour aux événements
-      </Link>
+      {/* Photo header: the outing opens on its photo with the title over it */}
+      <header className="relative -mx-2 isolate flex min-h-[420px] flex-col justify-end overflow-hidden bg-[var(--forest)] sm:mx-0 sm:mt-2 sm:min-h-[460px] sm:rounded-[var(--radius-3xl)] lg:min-h-[520px]">
+        {coverImage ? (
+          <Image
+            src={images[currentImageIndex]?.url ?? coverImage.url}
+            alt={event.title}
+            fill
+            sizes="(max-width: 1240px) 100vw, 1240px"
+            className="-z-10 object-cover"
+            priority
+          />
+        ) : (
+          <EventPoster event={event} size="hero" className="-z-10" />
+        )}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/25 to-black/30" />
 
-      <div className="app-frame">
-        {/* Hero image */}
-        <div className={`relative overflow-hidden bg-[var(--ink-950)] ${coverImage ? 'h-64 sm:h-96' : 'h-56 sm:h-72'}`}>
-          {coverImage ? (
-            <Image
-              src={images[currentImageIndex]?.url ?? coverImage.url}
-              alt={event.title}
-              fill
-              sizes="(max-width: 639px) 100vw, 1200px"
-              className="object-cover"
-              priority
-            />
-          ) : (
-            <EventPoster event={event} size="hero" category={categoryLabel} place={event.is_online ? t('online') : locationLabel} />
-          )}
-          {coverImage && <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />}
-
-          {/* Dot indicators */}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-4 sm:p-5">
+          <Link href="/explore" aria-label="Retour aux événements"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--ink-950)] shadow-sm transition-colors hover:bg-[var(--bg-muted)]">
+            <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+          </Link>
           {images.length > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+            <div className="flex gap-1.5">
               {images.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => setCurrentImageIndex(i)}
-                  className={`h-1.5 rounded-full transition-colors ${i === currentImageIndex ? 'bg-white w-6' : 'bg-white/50 w-1.5'}`}
+                  aria-label={`Photo ${i + 1} sur ${images.length}`}
+                  aria-current={i === currentImageIndex ? 'true' : undefined}
+                  className={`h-1.5 rounded-full transition-[width,background-color] ${i === currentImageIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/50'}`}
                 />
               ))}
             </div>
           )}
-
-          {/* Top overlays */}
-          <div className="absolute top-4 left-4 flex flex-wrap gap-1.5">
-            {event.is_featured && <FeaturedBadge />}
-            {event.is_women_only && <WomenOnlyBadge />}
-            {event.is_family_friendly && <FamilyBadge />}
-          </div>
-          <div className="absolute top-4 right-4 flex gap-2">
+          <div className="flex gap-2">
+            <button
+              onClick={() => setShowReportModal(true)}
+              aria-label="Signaler l’événement"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--ink-950)] shadow-sm transition-colors hover:bg-[var(--bg-muted)]"
+            >
+              <Flag className="h-4 w-4" />
+            </button>
+            <button
+              onClick={openShare}
+              aria-label="Partager l'événement"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--ink-950)] shadow-sm transition-colors hover:bg-[var(--bg-muted)]"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
             <button
               onClick={handleSave}
               disabled={saving || registrationLoading}
               aria-label={saved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               aria-pressed={saved}
-              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50`}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[var(--ink-950)] shadow-sm transition-colors hover:bg-[var(--bg-muted)]"
             >
-              <Heart className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-            </button>
-            <button
-              onClick={openShare}
-              aria-label="Partager l'événement"
-              className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors border border-white/20 bg-black/30 text-white/90 backdrop-blur-sm hover:bg-black/50`}
-            >
-              <Share2 className="w-4 h-4" />
+              <Heart className={`h-4 w-4 ${saved ? 'fill-[var(--brand)] text-[var(--brand)]' : ''}`} />
             </button>
           </div>
         </div>
 
+        <div className="relative px-5 pb-5 pt-24 sm:px-8 sm:pb-8">
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {categoryLabel && <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand)] px-2 py-1 text-xs font-bold text-[var(--brand-ink)]">{event.category && <CategoryIcon slug={event.category.slug} className="h-3.5 w-3.5" />}{categoryLabel}</span>}
+            {event.is_featured && <FeaturedBadge />}
+            {event.is_women_only && <span className="rounded-lg bg-black/35 px-2 py-1 text-xs font-semibold text-white">Femmes</span>}
+            {event.is_family_friendly && <span className="rounded-lg bg-black/35 px-2 py-1 text-xs font-semibold text-white">Famille</span>}
+          </div>
+          <h1 className="max-w-[20ch] font-display text-[2.25rem] leading-[0.98] text-white sm:text-[3rem] lg:text-[3.75rem]">{event.title}</h1>
+          <p className="mt-3 flex items-center gap-1.5 text-sm text-white/85">
+            {event.is_online ? <Globe className="h-4 w-4" aria-hidden="true" /> : <MapPin className="h-4 w-4" aria-hidden="true" />}
+            {event.is_online ? t('online') : [event.meeting_point, locationLabel].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      </header>
+
         {/* Content */}
-        <div className="px-5 py-6 md:px-8 grid md:grid-cols-3 gap-6">
+        <div className="grid gap-8 pt-6 sm:pt-8 md:grid-cols-3">
           {/* Left: event info */}
           <div className="md:col-span-2 space-y-6">
             {(event.social_links ?? []).some(link => socialLink(link)) && (
               <section aria-label="Réseaux sociaux" className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-sm text-[var(--ink-500)]">Réseaux sociaux</span>
+                <span className="me-1 text-sm text-[var(--ink-500)]">Réseaux sociaux</span>
                 {(event.social_links ?? []).map(link => {
                   const safe = socialLink(link)
-                  return safe ? <a key={safe.url} href={safe.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-3 py-2 text-sm hover:bg-[var(--paper)]">{safe.label}<ExternalLink className="h-3.5 w-3.5" aria-label="Nouvel onglet" /></a> : null
+                  return safe ? <a key={safe.url} href={safe.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-3 py-2 text-sm hover:bg-white">{safe.label}<ExternalLink className="h-3.5 w-3.5" aria-label="Nouvel onglet" /></a> : null
                 })}
               </section>
             )}
-            {/* Title */}
-            <div>
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <h1 className="font-display text-[2rem] leading-tight text-[var(--ink-950)]">{event.title}</h1>
-                <button
-                  onClick={() => setShowReportModal(true)}
-                  className="p-2 rounded-xl text-[var(--ink-500)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors flex-shrink-0"
-                  title="Signaler"
-                >
-                  <Flag className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {event.category && (
-                  <Badge variant="default" size="md">
-                    <CategoryIcon slug={event.category.slug} className="h-3.5 w-3.5" />{' '}
-                    {event.category[`name_${locale}` as 'name_fr' | 'name_ar' | 'name_en'] ?? event.category.name_fr}
-                  </Badge>
-                )}
-                {event.pricing_type === 'free' && <FreeBadge />}
-              </div>
-            </div>
-
             {/* Key facts */}
-            <dl className="divide-y divide-[var(--line)] rounded-[var(--radius-xl)] border border-[var(--line)]">
-              <div className="flex items-start gap-4 px-4 py-4">
-                <Calendar className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                <Calendar className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <dt className="text-xs text-[var(--ink-500)]">Date</dt>
                   <dd className="text-sm font-semibold text-[var(--ink-950)] first-letter:uppercase">{formatDate(event.start_date, locale, 'EEEE d MMMM yyyy')}</dd>
@@ -339,8 +326,8 @@ export function EventDetailClient({ event }: Props) {
               </div>
 
               {(event.wilaya || event.city || event.address) && (
-                <div className="flex items-start gap-4 px-4 py-4">
-                  <MapPin className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                  <MapPin className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Lieu</dt>
                     <dd className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-950)]">
@@ -353,8 +340,8 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {paymentDue && (
-                <div className="flex items-start gap-4 px-4 py-4">
-                  <CreditCard className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                  <CreditCard className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Paiement</dt>
                     <dd className="text-sm font-semibold text-[var(--ink-950)]">Avant le {deadlineLabel(paymentDue)}</dd>
@@ -364,23 +351,23 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {hasEnded ? event.current_participants > 0 && (
-                <div className="flex items-start gap-4 px-4 py-4">
-                  <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                  <Users className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Participants</dt>
                     <dd className="text-sm font-semibold tabular-nums text-[var(--ink-950)]">{attendedLabel(event.current_participants)}</dd>
                   </div>
                 </div>
               ) : remaining != null && (
-                <div className="flex items-start gap-4 px-4 py-4">
-                  <Users className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                  <Users className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Participants</dt>
                     <dd className="text-sm font-semibold tabular-nums text-[var(--ink-950)]">{event.current_participants} / {event.max_participants}</dd>
                     <dd className="text-xs text-[var(--ink-700)]">{remaining > 0 ? `${remaining} places restantes` : 'Complet'}</dd>
                   </div>
                   {event.max_participants ? (
-                    <span aria-hidden="true" className="mt-2 h-1 w-20 shrink-0 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                    <span aria-hidden="true" className="h-1.5 w-full shrink-0 overflow-hidden rounded-full bg-[var(--bg-muted)]">
                       <span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${Math.min(100, (event.current_participants / event.max_participants) * 100)}%` }} />
                     </span>
                   ) : null}
@@ -388,8 +375,8 @@ export function EventDetailClient({ event }: Props) {
               )}
 
               {event.is_online && (
-                <div className="flex items-start gap-4 px-4 py-4">
-                  <Globe className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[var(--ink-500)]" strokeWidth={1.5} aria-hidden="true" />
+                <div className="flex flex-col gap-2 rounded-[var(--radius-xl)] bg-white p-4">
+                  <Globe className="h-5 w-5 shrink-0 text-[var(--brand-dark)]" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Format</dt>
                     <dd className="text-sm font-semibold text-[var(--ink-950)]">Événement en ligne</dd>
@@ -401,7 +388,7 @@ export function EventDetailClient({ event }: Props) {
             {/* Description */}
             {event.description && (
               <div>
-                <h2 className="font-display text-[1.4rem] leading-none text-[var(--ink-950)] mb-3">Description</h2>
+                <h2 className="section-title mb-3">Description</h2>
                 <p className="text-[var(--ink-700)] text-sm leading-relaxed whitespace-pre-wrap">{event.description}</p>
               </div>
             )}
@@ -409,11 +396,11 @@ export function EventDetailClient({ event }: Props) {
             {/* Agenda */}
             {event.agenda && event.agenda.length > 0 && (
               <div>
-                <h2 className="font-display text-[1.4rem] leading-none text-[var(--ink-950)] mb-3">Programme</h2>
+                <h2 className="section-title mb-3">Programme</h2>
                 <div className="space-y-2">
                   {event.agenda.map(item => (
-                    <div key={item.id} className="flex gap-3 p-4 rounded-[18px] bg-white/80 border border-[var(--line)]">
-                      <div className="flex items-center gap-1 text-xs text-[var(--brand)] font-semibold w-16 flex-shrink-0">
+                    <div key={item.id} className="flex gap-3 rounded-[var(--radius-xl)] bg-white p-4">
+                      <div className="flex w-16 flex-shrink-0 items-center gap-1 text-xs font-bold text-[var(--brand-dark)]">
                         <Clock className="w-3 h-3" />
                         {item.start_time}
                       </div>
@@ -430,7 +417,7 @@ export function EventDetailClient({ event }: Props) {
             {/* What's included / What to bring */}
             <div className="grid sm:grid-cols-2 gap-4">
               {event.what_is_included && (
-                <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+                <div className="rounded-[var(--radius-xl)] bg-white p-4">
                   <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm">
                     <CheckCircle className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Ce qui est inclus
                   </h3>
@@ -442,7 +429,7 @@ export function EventDetailClient({ event }: Props) {
 
             {/* Rules */}
             {event.rules && (
-              <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+              <div className="rounded-[var(--radius-xl)] bg-white p-4">
                 <h3 className="font-semibold text-[var(--ink-950)] mb-2 flex items-center gap-2 text-sm"><ClipboardList className="w-4 h-4 text-[var(--ink-500)]" aria-hidden="true" /> Règles</h3>
                 <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.rules}</p>
               </div>
@@ -450,7 +437,7 @@ export function EventDetailClient({ event }: Props) {
 
             {/* Safety notes */}
             {event.safety_notes && (
-              <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+              <div className="rounded-[var(--radius-xl)] bg-white p-4">
                 <h3 className="font-semibold text-[var(--brand-dark)] mb-2 flex items-center gap-2 text-sm"><ShieldAlert className="w-4 h-4" aria-hidden="true" /> Notes de sécurité</h3>
                 <p className="text-sm text-[var(--ink-800)] whitespace-pre-wrap">{event.safety_notes}</p>
               </div>
@@ -475,7 +462,7 @@ export function EventDetailClient({ event }: Props) {
 
           {/* Right: join card */}
           <div className="md:col-span-1">
-            <div ref={bookingCardRef} className="sticky top-24 rounded-2xl border border-[var(--line)] bg-white p-5 space-y-4">
+            <div ref={bookingCardRef} className="sticky top-28 space-y-4 rounded-[var(--radius-2xl)] bg-white p-5 shadow-[var(--shadow-soft)]">
               {/* Price */}
               <div className="text-center py-3 border-b border-[var(--line)]">
                 {event.pricing_type === 'free' ? (
@@ -485,7 +472,7 @@ export function EventDetailClient({ event }: Props) {
                   </div>
                 ) : (
                   <div>
-                    <p className="font-display text-[2.2rem] leading-none text-[var(--ink-950)]">
+                    <p className="font-display text-[2.25rem] leading-none tabular-nums text-[var(--ink-950)]">
                       {formatPrice(event.price, 'DZD', locale)}
                     </p>
                     {(event.deposit_amount ?? 0) > 0 && (
@@ -607,27 +594,25 @@ export function EventDetailClient({ event }: Props) {
             </div>
           </div>
         </div>
-      </div>
       {showBookingBar && <div aria-hidden="true" className="h-20 md:hidden" />}
-      </div>
 
       {/* Mobile booking bar: sits on top of the bottom navigation */}
       {showBookingBar && (
         <div
-          className={`hide-with-keyboard fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--line)] bg-white transition-[transform,opacity] duration-200 ease-out md:hidden ${bookingCardVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'translate-y-0 opacity-100'}`}
+          className={`hide-with-keyboard fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 bg-[var(--forest)] text-[var(--forest-ink)] transition-[transform,opacity] duration-200 ease-out md:hidden ${bookingCardVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'translate-y-0 opacity-100'}`}
           aria-hidden={bookingCardVisible}
         >
           <div className="mx-auto flex max-w-lg items-center gap-4 px-4 py-3">
             <div className="min-w-0 flex-1">
-              <p className="font-display text-lg leading-tight tabular-nums text-[var(--ink-950)]">{priceLabel}</p>
-              <p className="truncate text-xs text-[var(--ink-700)] first-letter:uppercase">
+              <p className="font-display text-lg leading-tight tabular-nums text-white">{priceLabel}</p>
+              <p className="truncate text-xs text-[var(--forest-ink)]/75 first-letter:uppercase">
                 {formatDate(event.start_date, locale, 'EEE d MMM · HH:mm')}
                 {remaining != null && remaining > 0 ? ` · ${remaining} places` : ''}
               </p>
             </div>
             {needsPayment ? (
               <Link href={`/events/${event.id}/payment`} tabIndex={bookingCardVisible ? -1 : undefined}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[var(--brand-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[#ff7d45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
                 Payer
               </Link>
             ) : (
@@ -696,7 +681,7 @@ export function EventDetailClient({ event }: Props) {
             <button
               key={reason}
               onClick={() => setReportReason(reason)}
-              className={`w-full p-3.5 rounded-[18px] text-left text-sm font-medium transition-colors ${
+              className={`w-full p-3.5 rounded-[var(--radius-md)] text-start text-sm font-medium transition-colors ${
                 reportReason === reason
                   ? 'bg-[var(--danger-soft)] border border-[var(--danger)]/20 text-[var(--danger)]'
                   : 'hover:bg-[var(--bg-muted)] border border-[var(--line)] text-[var(--ink-800)]'

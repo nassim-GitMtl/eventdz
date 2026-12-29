@@ -179,3 +179,28 @@ test('outing cards put the text on the photo', async () => {
   assert.doesNotMatch(card, physicalSides)
   assert.match(await source('components/events/EventPoster.tsx'), /bg-\[var\(--forest\)\]/)
 })
+
+test('the outing page opens on the photo with the title over it', async () => {
+  const detail = await source('app/events/[id]/EventDetailClient.tsx')
+  const header = detail.match(/<header[\s\S]*?<\/header>/)?.[0] ?? ''
+  assert.match(header, /bg-gradient-to-t from-black/)
+  assert.match(header, /<h1 className="[^"]*text-white/)
+  assert.match(header, /aria-label="Retour aux événements"/)
+  assert.match(header, /aria-label=\{saved \? 'Retirer des favoris' : 'Ajouter aux favoris'\}/)
+  assert.match(header, /aria-label="Signaler l’événement"/)
+  assert.doesNotMatch(detail, /app-frame/)
+  assert.doesNotMatch(header, physicalSides)
+})
+
+test('the outing facts are tiles: date, places and place', async () => {
+  const detail = await source('app/events/[id]/EventDetailClient.tsx')
+  const facts = detail.match(/<dl className="grid[\s\S]*?<\/dl>/)?.[0] ?? ''
+  assert.match(facts, /formatDate\(event\.start_date/)
+  assert.match(facts, /max_participants/)
+  assert.match(facts, /wilayaCode/)
+})
+
+test('the phone booking bar is forest with the orange action', async () => {
+  const detail = await source('app/events/[id]/EventDetailClient.tsx')
+  assert.match(detail, /hide-with-keyboard fixed[^`]*bg-\[var\(--forest\)\]/)
+})

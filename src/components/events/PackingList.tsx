@@ -28,7 +28,7 @@ export function PackingList({ eventId, text }: { eventId: string; text: string }
     try { localStorage.setItem(storageKey(eventId), JSON.stringify(next)) } catch { /* private mode */ }
     window.dispatchEvent(new Event(CHANGED))
   }
-  return <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-panel)] p-4">
+  return <div className="rounded-[var(--radius-xl)] bg-white p-4">
     <div className="mb-3 flex items-center justify-between gap-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--ink-950)]"><Backpack className="h-4 w-4 text-[var(--ink-500)]" aria-hidden="true" /> Quoi apporter</h3>
       <span className="text-xs tabular-nums text-[var(--ink-500)]" aria-live="polite">{done === items.length ? 'Sac prêt' : `${done} / ${items.length} prêts`}</span>

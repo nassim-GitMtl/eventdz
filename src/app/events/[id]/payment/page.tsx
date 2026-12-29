@@ -121,7 +121,7 @@ export default function PaymentPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {participant.payment_status === 'rejected' && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Votre preuve a été refusée. Vérifiez les instructions puis envoyez une nouvelle preuve.</p>}
+            {participant.payment_status === 'rejected' && <p role="alert" className="rounded-[var(--radius-xl)] bg-[var(--danger-soft)] p-4 text-sm text-[var(--danger)]">Votre preuve a été refusée. Vérifiez les instructions puis envoyez une nouvelle preuve.</p>}
             {/* Payment info */}
             <div className="surface-card rounded-[24px] p-5">
               <div className="flex justify-between items-center mb-3">

@@ -57,7 +57,7 @@ function ReviewForm({ initial, busy, onSubmit, onCancel }: {
   const [comment, setComment] = useState(initial?.comment ?? '')
   const [tags, setTags] = useState<string[]>(initial?.tags ?? [])
   const [missingRating, setMissingRating] = useState(false)
-  return <form className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-4 sm:p-5" onSubmit={event => {
+  return <form className="rounded-[var(--radius-xl)] bg-white p-4 sm:p-5" onSubmit={event => {
     event.preventDefault()
     if (!rating) { setMissingRating(true); return }
     onSubmit({ rating, comment, tags })
@@ -95,7 +95,7 @@ function ReviewForm({ initial, busy, onSubmit, onCancel }: {
       <span className="text-sm font-semibold text-[var(--ink-950)]">Commentaire <span className="font-normal text-[var(--ink-500)]">(facultatif)</span></span>
       <textarea value={comment} maxLength={REVIEW_COMMENT_MAX} rows={3} onChange={event => setComment(event.target.value)}
         placeholder="Ce qui vous a plu, ce qui pourrait être mieux"
-        className="mt-2 block w-full resize-y rounded-xl border border-[var(--line)] bg-[var(--bg-app)] px-3 py-2.5 text-sm focus:border-[var(--brand)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)]" />
+        className="mt-2 block w-full resize-y rounded-[var(--radius-md)] border-[1.5px] border-[var(--line-strong)] bg-[var(--bg-app)] px-3 py-2.5 text-sm focus:border-[var(--brand-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-glow)]" />
       <span className="mt-1 block text-end text-xs tabular-nums text-[var(--ink-500)]">{comment.length} / {REVIEW_COMMENT_MAX}</span>
     </label>
 

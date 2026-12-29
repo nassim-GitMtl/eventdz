@@ -45,7 +45,7 @@ export function FollowButton({ organizerId, organizerName, showCount = false, cl
   const following = !!state?.following
   return <button type="button" onClick={toggle} disabled={busy || !state} aria-pressed={following}
     aria-label={following ? `Ne plus suivre ${organizerName}` : `Suivre ${organizerName}`}
-    className={cn('inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[var(--radius-md)] px-3 text-xs font-semibold transition-colors disabled:opacity-60',
+    className={cn('inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors disabled:opacity-60',
       following ? 'border border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]' : 'bg-[var(--ink-950)] text-white hover:bg-[var(--ink-800)]', className)}>
     {following ? <BellRing className="h-3.5 w-3.5" aria-hidden="true" /> : <BellPlus className="h-3.5 w-3.5" aria-hidden="true" />}
     {following ? 'Suivi' : 'Suivre'}
