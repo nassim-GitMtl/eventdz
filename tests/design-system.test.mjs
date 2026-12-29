@@ -258,3 +258,21 @@ test('orange fills keep their dark text readable on hover', async () => {
   }
   assert.deepEqual(offenders, [])
 })
+
+test('dashboard shell has a forest sidebar and a scrolling pill row on phones', async () => {
+  const shell = await source('components/layout/AppShell.tsx')
+  assert.match(shell, /export function AppShell\(/)
+  assert.match(shell, /export interface ShellItem/)
+  assert.match(shell, /export const SHELL_ROUTES = \['\/dashboard', '\/admin'\] as const/)
+  assert.match(shell, /bg-\[var\(--forest\)\]/)
+  assert.match(shell, /aria-current=/)
+  assert.match(shell, /overflow-x-auto no-scrollbar/)
+  assert.match(shell, /lg:ps-\[248px\]/)
+  assert.doesNotMatch(shell, physicalSides)
+  const nav = await source('components/layout/TopNav.tsx')
+  assert.match(nav, /SHELL_ROUTES/)
+  assert.match(nav, /lg:hidden/)
+  const main = await source('components/layout/AppMain.tsx')
+  assert.match(main, /SHELL_ROUTES/)
+  assert.match(main, /lg:pt-0/)
+})

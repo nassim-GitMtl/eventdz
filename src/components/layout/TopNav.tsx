@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useActivity } from '@/contexts/ActivityContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Logo } from '@/components/layout/Logo'
+import { SHELL_ROUTES } from '@/components/layout/AppShell'
 
 export function TopNav() {
   const { t } = useLocale()
@@ -39,9 +40,11 @@ export function TopNav() {
   if (['/login', '/register', '/reset-password', '/auth/update-password', '/setup-profile'].some(path => pathname?.startsWith(path))) return null
   const close = () => setOpen(false)
   const clear = pathname === '/' && atTop && !open
+  // Dashboard and admin carry their own sidebar from lg up.
+  const shell = (SHELL_ROUTES as readonly string[]).includes(pathname ?? '')
   const links = [{ href: '/', label: t('home') }, { href: '/explore', label: t('explore') }, ...(user ? [{ href: '/messages', label: t('messages') }] : [])]
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200', clear ? 'border-transparent bg-transparent' : 'border-[var(--line)] bg-white/95 backdrop-blur')}>
+    <header className={cn('fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200', shell && 'lg:hidden', clear ? 'border-transparent bg-transparent' : 'border-[var(--line)] bg-white/95 backdrop-blur')}>
       <div className="page-shell flex h-20 items-center justify-between gap-4">
         <Link href="/" aria-label="EventDZ, accueil" className="flex shrink-0 items-center">
           <Logo tone={clear ? 'light' : 'dark'} />
