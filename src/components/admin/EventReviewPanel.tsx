@@ -24,8 +24,8 @@ const PAYMENT_LABELS: Record<string, string> = {
 }
 
 const DOT: Record<string, string> = {
-  'À examiner': 'bg-[var(--brand)]', Publiée: 'bg-green-600', Complète: 'bg-green-600', 'Inscriptions closes': 'bg-green-600',
-  Terminée: 'bg-[var(--ink-500)]', Annulée: 'bg-red-600', Refusée: 'bg-red-600', Retirée: 'bg-[var(--ink-500)]', Brouillon: 'bg-[var(--line-strong)]',
+  'À examiner': 'bg-[var(--brand)]', Publiée: 'bg-[var(--success)]', Complète: 'bg-[var(--success)]', 'Inscriptions closes': 'bg-[var(--success)]',
+  Terminée: 'bg-[var(--ink-500)]', Annulée: 'bg-[var(--danger)]', Refusée: 'bg-[var(--danger)]', Retirée: 'bg-[var(--ink-500)]', Brouillon: 'bg-[var(--line-strong)]',
 }
 
 export function EventStatus({ event, now }: { event: Event; now: number }) {
@@ -145,7 +145,7 @@ export function EventReviewPanel({ event, onClose, onChanged }: EventReviewPanel
         </header>
 
         {event.status === 'archived' && event.rejection_reason && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">Motif du refus : {event.rejection_reason}</p>
+          <p className="rounded-[var(--radius-md)] bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">Motif du refus : {event.rejection_reason}</p>
         )}
 
         {organizer && (

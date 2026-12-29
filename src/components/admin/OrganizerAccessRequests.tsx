@@ -65,7 +65,7 @@ export function OrganizerAccessRequests() {
       <p className="text-sm text-[var(--ink-700)]">Contactez chaque candidat avant d&apos;approuver. Cette approbation donne accès à la création, pas au statut vérifié.</p>
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       {loading ? <p role="status">Chargement…</p> : !requests.length ? <p>Aucune demande en attente.</p> : requests.map(request => (
-        <article key={request.id} className="surface-card space-y-3 rounded-[20px] p-5">
+        <article key={request.id} className="space-y-3 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5">
           <h4 className="font-semibold">{request.full_name}</h4>
           <a className="text-[var(--brand-dark)] underline" href={`tel:${request.phone}`}>{request.phone}</a>
           <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{request.message}</p>

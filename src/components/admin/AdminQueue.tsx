@@ -57,7 +57,7 @@ export function AdminQueue({ counts, onOpenTab, onChanged }: AdminQueueProps) {
       <p className="text-sm text-[var(--ink-700)] tabular-nums">
         {counts.members} membre{counts.members > 1 ? 's' : ''} · {counts.upcoming} sortie{counts.upcoming > 1 ? 's' : ''} à venir
       </p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       {loading && <p role="status" className="text-sm text-[var(--ink-500)]">Chargement…</p>}
 
       {nothing && (

@@ -63,7 +63,7 @@ export function AdminReports({ onWarn, onBan, onChanged }: AdminReportsProps) {
   }
 
   if (loading) return <p role="status" className="text-sm text-[var(--ink-500)]">Chargement…</p>
-  if (error) return <p role="alert" className="text-sm text-red-700">{error}</p>
+  if (error) return <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>
   if (!reports.length) {
     return (
       <div className="rounded-2xl border border-[var(--line)] bg-white px-6 py-10 text-center">

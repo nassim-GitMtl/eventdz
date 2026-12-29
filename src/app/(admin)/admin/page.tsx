@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { VerifiedBadge } from '@/components/ui/Badge'
 import { Modal, ConfirmModal } from '@/components/ui/Modal'
+import { AppShell } from '@/components/layout/AppShell'
 import { OrganizerAccessRequests } from '@/components/admin/OrganizerAccessRequests'
 import { RuntimeErrors } from '@/components/admin/RuntimeErrors'
 import { AdminQueue } from '@/components/admin/AdminQueue'
@@ -249,7 +250,7 @@ export default function AdminPage() {
       <div className="min-w-0 flex-1 basis-48">
         <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-[var(--ink-950)]">
           {u.full_name || 'Sans nom'}{u.is_verified && <VerifiedBadge />}
-          {u.is_banned && <span className="text-xs font-medium text-red-700">Suspendu</span>}
+          {u.is_banned && <span className="text-xs font-medium text-[var(--danger)]">Suspendu</span>}
         </p>
         <p className="truncate text-xs text-[var(--ink-700)]">{[u.email, u.username && `@${u.username}`, roleLabel(u.role)].filter(Boolean).join(' · ')}</p>
       </div>
@@ -258,34 +259,17 @@ export default function AdminPage() {
   )
 
   return (
-    <div className="page-shell py-6 pb-24 md:pb-8">
-      <header className="mb-6 flex items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-[var(--ink-500)]">EventDZ</p>
-          <h1 className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-none text-[var(--ink-950)]">Administration</h1>
-        </div>
+    <AppShell
+      title="Administration"
+      items={tabs}
+      active={activeTab}
+      onSelect={key => openTab(key as AdminTab)}
+      headerExtra={
         <Button variant="outline" size="sm" onClick={refresh}>
           <RefreshCw className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" /> Actualiser
         </Button>
-      </header>
-
-      <nav aria-label="Sections de l’administration" className="-mx-3 mb-6 overflow-x-auto border-b border-[var(--line)] px-3 no-scrollbar sm:mx-0 sm:px-0">
-        <ul className="flex min-w-max gap-1">
-          {tabs.map(tab => (
-            <li key={tab.key}>
-              <button type="button" onClick={() => openTab(tab.key)} aria-current={activeTab === tab.key ? 'page' : undefined}
-                className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors ${activeTab === tab.key
-                  ? 'border-[var(--brand)] font-semibold text-[var(--ink-950)]'
-                  : 'border-transparent text-[var(--ink-700)] hover:text-[var(--ink-950)]'}`}>
-                <tab.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                {tab.label}
-                {tab.count ? <span className="rounded-full bg-[var(--brand)] px-1.5 text-[11px] font-semibold leading-5 tabular-nums text-[var(--brand-ink)]">{tab.count}</span> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
+      }
+    >
       <div key={`${activeTab}-${refreshKey}`}>
         {activeTab === 'queue' && <AdminQueue counts={stats} onOpenTab={openTab} onChanged={fetchStats} />}
 
@@ -464,6 +448,6 @@ export default function AdminPage() {
           </div>
         )}
       </Modal>
-    </div>
+    </AppShell>
   )
 }

@@ -86,7 +86,7 @@ export function ModerationForm({ mode, event, onBack, onDone }: ModerationFormPr
         onChange={e => setReason(e.target.value)}
       />
       <p className="text-end text-xs tabular-nums text-[var(--ink-500)]">{reason.length} / {MODERATION_REASON_MAX}</p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="ghost" onClick={onBack} disabled={busy}>Retour</Button>
         <Button variant="danger" onClick={submit} loading={busy} disabled={!reason.trim()}>{copy.confirm}</Button>

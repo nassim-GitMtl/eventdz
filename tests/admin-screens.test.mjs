@@ -60,3 +60,29 @@ test('on phones, member actions wrap below the name instead of squeezing it', as
   assert.match(page, /<div className="min-w-0 flex-1 basis-48">/, 'the name keeps at least 12rem before the actions wrap')
   assert.match(page, /<div className="ms-auto flex flex-wrap items-center gap-1">\{actions\}<\/div>/)
 })
+
+test('admin sits in the shared shell: eight sections in order, counts, and links that survive a reload', async () => {
+  const page = await read(PAGE)
+  assert.match(page, /<AppShell/)
+  assert.match(page, /items=\{tabs\}/)
+  assert.match(page, /onSelect=\{key => openTab\(key as AdminTab\)\}/)
+  assert.match(page, /headerExtra=\{[\s\S]*?Actualiser/)
+  const labels = [...page.matchAll(/\{ key: '\w+', label: '([^']+)', icon: \w+/g)].map(match => match[1])
+  assert.deepEqual(labels, ['À traiter', 'Sorties', 'Membres', 'Signalements', 'Organisateurs', 'Activité', 'Paramètres', 'Suivi technique'])
+  assert.match(page, /label: 'À traiter', icon: Inbox, count: /)
+  assert.match(page, /window\.history\.replaceState\(null, '', tab === 'queue' \? '\/admin'/)
+  assert.ok(!/border-b-2/.test(page), 'the old underline tab row is gone')
+})
+
+test('admin screens are drawn with tokens', async () => {
+  const dir = new URL('../src/components/admin/', import.meta.url)
+  const files = [PAGE, ...(await readdir(dir)).filter(name => name.endsWith('.tsx')).map(name => `src/components/admin/${name}`)]
+  const problems = []
+  for (const file of files) {
+    const text = await read(file)
+    if (/app-frame|surface-card|surface-panel/.test(text)) problems.push(`${file}: framed box`)
+    const raw = text.match(/(^|[\s"'`:])(?:bg|text|border|ring|fill)-(?:gray|orange|amber|slate|red|green|blue|yellow|emerald|rose|purple|teal)-\d{2,3}/g)
+    if (raw) problems.push(`${file}: ${raw.join(' ').trim()}`)
+  }
+  assert.deepEqual(problems, [])
+})

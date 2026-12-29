@@ -103,7 +103,7 @@ export function AdminEvents({ initialFilter = 'all', onChanged }: { initialFilte
       <p role="status" className="text-xs text-[var(--ink-500)] tabular-nums">
         {loading && page === 0 ? 'Chargement…' : `${total} sortie${total > 1 ? 's' : ''}`}
       </p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
 
       {!loading && !error && events.length === 0 ? (
         <div className="rounded-2xl border border-[var(--line)] bg-white px-6 py-10 text-center">
