@@ -223,3 +223,38 @@ test('sign-in pages share the split screen with the coast photo', async () => {
     assert.doesNotMatch(text, /text-gradient|gray-\d00|orange-\d00/, page)
   }
 })
+
+test('old decorative utilities are gone', async () => {
+  const old = ['glass', 'glass-dark', 'app-pane-soft', 'text-gradient-accent', 'text-gradient-white', 'border-gradient', 'btn-glow', 'animate-float', 'animate-pulse-ring']
+  const css = await source('app/globals.css')
+  assert.deepEqual(old.filter(name => new RegExp(`\\.${name}(?![\\w-])`).test(css)), [], 'globals.css still defines these')
+  const users = []
+  for (const file of await sourceFiles()) {
+    if (file.endsWith('.css')) continue
+    const text = await readFile(file, 'utf8')
+    for (const name of old) if (new RegExp(`(^|[\\s"'\`])${name}(?![\\w-])`).test(text)) users.push(`${file.split('/src/')[1]}: ${name}`)
+  }
+  assert.deepEqual(users, [])
+})
+
+const clientPages = ['app/profile/page.tsx', 'app/profile/[username]/PublicProfileClient.tsx', 'app/notifications/page.tsx', 'app/notifications/settings/page.tsx', 'app/messages/page.tsx', 'app/organizer-access/page.tsx', 'app/(pages)/contact/page.tsx', 'app/(pages)/privacy/page.tsx', 'app/(pages)/safety/page.tsx', 'app/(pages)/terms/page.tsx', 'app/offline/page.tsx', 'app/not-found.tsx', 'app/error.tsx', 'components/layout/PWAInstallBanner.tsx']
+
+test('client pages are drawn with tokens, not the framed box or raw palette colors', async () => {
+  const problems = []
+  for (const page of clientPages) {
+    const text = await source(page)
+    if (/app-frame|surface-card/.test(text)) problems.push(`${page}: framed box`)
+    const raw = text.match(/(^|[\s"'`:])(?:bg|text|border|fill|ring)-(?:gray|orange|amber|slate|red|green|blue|yellow)-\d{2,3}/g)
+    if (raw) problems.push(`${page}: ${raw.join(' ').trim()}`)
+    if (physicalSides.test(text)) problems.push(`${page}: physical side`)
+  }
+  assert.deepEqual(problems, [])
+})
+
+test('orange fills keep their dark text readable on hover', async () => {
+  const offenders = []
+  for (const file of (await sourceFiles()).filter(path => path.endsWith('.tsx'))) {
+    for (const cls of classStrings(await read(file))) if (cls.includes('bg-[var(--brand)]') && cls.includes('hover:bg-[var(--brand-dark)]')) offenders.push(file)
+  }
+  assert.deepEqual(offenders, [])
+})

@@ -52,7 +52,7 @@ export function PWAInstallBanner() {
 
   return (
     <section className="page-shell py-8" aria-labelledby="install-title">
-      <div className="surface-card flex flex-col gap-4 rounded-[var(--radius-2xl)] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:flex-row sm:items-center">
         <div className="flex-1">
           <h2 id="install-title" className="font-display text-[1.25rem] text-[var(--ink-950)]">Installer l&apos;app EventDZ</h2>
           <p className="mt-1 text-sm text-[var(--ink-700)]">
@@ -62,7 +62,7 @@ export function PWAInstallBanner() {
         <div className="flex items-center gap-2">
           <Button onClick={install}><Download className="h-4 w-4" aria-hidden="true" /> Installer</Button>
           <button type="button" onClick={dismiss} aria-label="Masquer la proposition d'installation"
-            className="rounded-[var(--radius-md)] p-2 text-[var(--ink-500)] hover:bg-[var(--bg-muted)]">
+            className="rounded-full p-2 text-[var(--ink-500)] hover:bg-[var(--bg-muted)]">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>

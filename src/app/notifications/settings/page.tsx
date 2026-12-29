@@ -133,10 +133,10 @@ export default function NotificationSettings() {
     finally { setBusy(false) }
   }
 
-  return <div className="app-page">
-    <Link href="/notifications" className="text-sm text-[var(--brand-dark)]">Retour aux notifications</Link>
-    <h1 className="section-title my-6">Mes préférences</h1>
-    <section className="app-frame max-w-2xl space-y-6 p-6">
+  return <div className="app-page pt-2">
+    <Link href="/notifications" className="text-sm font-semibold text-[var(--brand-dark)]">Retour aux notifications</Link>
+    <h1 className="section-title-lg my-6">Mes préférences</h1>
+    <section className="max-w-2xl space-y-6 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:p-6">
       {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       {loading ? <p role="status">Chargement…</p> : <>
         {([

@@ -52,10 +52,10 @@ export default function SafetyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <div className="mb-10 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--line)] bg-white">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-light)]">
           <ShieldCheck className="h-6 w-6 text-[var(--brand-dark)]" strokeWidth={1.5} aria-hidden="true" />
         </div>
-        <h1 className="mb-2 mt-4 font-display text-[clamp(2rem,4vw,2.75rem)] leading-none text-[var(--ink-950)]">Votre sécurité</h1>
+        <h1 className="section-title-lg mb-3 mt-4">Votre sécurité</h1>
         <p className="mx-auto max-w-md text-[var(--ink-700)]">
           Quelques réflexes pour participer en confiance, avant et pendant chaque sortie.
         </p>
@@ -63,22 +63,22 @@ export default function SafetyPage() {
 
       <div className="mb-10 grid gap-4 sm:grid-cols-2">
         {safetyTips.map(tip => (
-          <div key={tip.title} className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-white p-5">
-            <tip.icon className="h-5 w-5 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" />
+          <div key={tip.title} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5">
+            <tip.icon className="h-5 w-5 text-[var(--brand-dark)]" strokeWidth={1.5} aria-hidden="true" />
             <h3 className="mb-2 mt-3 font-semibold text-[var(--ink-950)]">{tip.title}</h3>
             <p className="text-sm leading-relaxed text-[var(--ink-700)]">{tip.desc}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-[var(--radius-xl)] border border-[var(--line)] bg-[var(--bg-muted)] p-6 text-center">
-        <h2 className="mb-2 text-lg font-semibold text-[var(--ink-950)]">Avant de participer</h2>
-        <p className="mb-4 text-sm text-[var(--ink-700)]">
+      <div className="rounded-[var(--radius-2xl)] bg-[var(--forest)] p-6 text-center text-[var(--forest-ink)]">
+        <h2 className="mb-2 font-display text-[1.375rem] text-white">Avant de participer</h2>
+        <p className="mb-5 text-sm text-[var(--forest-ink)]/75">
           {serviceCopy.refunds} {serviceCopy.support}
         </p>
         <Link
           href="/contact"
-          className="inline-block rounded-xl bg-[var(--ink-950)] px-6 py-2.5 font-medium text-white transition-colors hover:bg-[var(--ink-800)]"
+          className="inline-block rounded-full bg-[var(--brand)] px-6 py-2.5 font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[#ff7d45]"
         >
           Consulter les options de contact
         </Link>

@@ -44,16 +44,15 @@ export function PublicProfileClient({ profile }: Props) {
   }, [profile.user_id, supabase])
 
   return (
-    <div className="app-page">
-      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
+    <div className="app-page pt-2">
       {/* Header */}
-      <div className="app-pane p-6 mb-6">
+      <div className="mb-6 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:p-6">
         <div className="flex items-start gap-4">
           <Avatar src={profile.avatar_url} name={profile.full_name} size="xl" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <h1 className="text-xl font-semibold text-[var(--ink-950)]">{profile.full_name}</h1>
+                <h1 className="font-display text-[1.75rem] leading-tight text-[var(--ink-950)]">{profile.full_name}</h1>
                 <p className="text-sm text-[var(--ink-500)]">@{profile.username}</p>
               </div>
               {isOrganizer && <FollowButton organizerId={profile.user_id} organizerName={profile.full_name} showCount />}
@@ -74,13 +73,13 @@ export function PublicProfileClient({ profile }: Props) {
         {profile.organizer_profile && (
           <div className="flex gap-6 mt-4 pt-4 border-t border-[var(--line)]">
             <div className="text-center">
-              <p className="text-xl font-semibold tabular-nums text-[var(--ink-950)]">{profile.organizer_profile.total_events}</p>
+              <p className="font-display text-[1.5rem] tabular-nums text-[var(--ink-950)]">{profile.organizer_profile.total_events}</p>
               <p className="text-xs text-[var(--ink-500)]">Événements</p>
             </div>
             {profile.organizer_profile.average_rating > 0 && (
               <div className="text-center">
-                <p className="text-xl font-semibold tabular-nums text-[var(--ink-950)] flex items-center gap-1">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <p className="flex items-center gap-1 font-display text-[1.5rem] tabular-nums text-[var(--ink-950)]">
+                  <Star className="h-4 w-4 fill-[var(--brand)] text-[var(--brand)]" />
                   {profile.organizer_profile.average_rating.toFixed(1)}
                 </p>
                 <p className="text-xs text-[var(--ink-500)]">{profile.organizer_profile.total_reviews} avis</p>
@@ -95,13 +94,12 @@ export function PublicProfileClient({ profile }: Props) {
       {/* Events */}
       {events.length > 0 && (
         <div>
-          <h2 className="mb-4 font-display text-[clamp(1.75rem,3vw,2.4rem)] leading-none text-[var(--ink-950)]">Événements organisés</h2>
+          <h2 className="section-title mb-4">Événements organisés</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {events.map(event => <EventCard key={event.id} event={event} ended={Date.parse(event.end_date) < loadedAt} />)}
           </div>
         </div>
       )}
-      </div>
     </div>
   )
 }

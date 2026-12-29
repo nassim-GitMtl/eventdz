@@ -7,20 +7,20 @@ export const metadata: Metadata = { title: 'Politique de confidentialité — Ev
 export default function PrivacyPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">Politique de confidentialité</h1>
-      <p className="text-gray-500 text-sm mb-8">Dernière mise à jour : 4 décembre 2026</p>
+      <h1 className="section-title-lg mb-3">Politique de confidentialité</h1>
+      <p className="mb-8 text-sm text-[var(--ink-500)]">Dernière mise à jour : 4 décembre 2026</p>
 
-      <div className="space-y-6">
+      <div className="space-y-8 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-6 sm:p-8">
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Données collectées</h2>
-          <p className="text-gray-600 leading-relaxed">
+          <h2 className="mb-3 font-display text-[1.375rem] text-[var(--ink-950)]">Données collectées</h2>
+          <p className="text-[var(--ink-700)] leading-relaxed">
             Nous collectons : nom, email, téléphone, photo de profil, localisation (wilaya), centres d&apos;intérêt, et données de participation aux événements. Ces données sont nécessaires au fonctionnement du service.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Utilisation des données</h2>
-          <ul className="list-disc list-inside space-y-2 text-gray-600">
+          <h2 className="mb-3 font-display text-[1.375rem] text-[var(--ink-950)]">Utilisation des données</h2>
+          <ul className="list-disc list-inside space-y-2 text-[var(--ink-700)]">
             <li>Personnaliser votre expérience et recommandations</li>
             <li>Faciliter la communication avec les organisateurs</li>
             <li>Assurer la sécurité de la plateforme</li>
@@ -29,16 +29,16 @@ export default function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Stockage et sécurité</h2>
-          <p className="text-gray-600 leading-relaxed">
+          <h2 className="mb-3 font-display text-[1.375rem] text-[var(--ink-950)]">Stockage et sécurité</h2>
+          <p className="text-[var(--ink-700)] leading-relaxed">
             Les données de l’application sont hébergées via Supabase. Votre profil public expose notamment votre nom, votre photo et votre biographie, mais pas votre email ou votre téléphone. {serviceCopy.privacy} Les preuves de paiement sont privées et accessibles au participant concerné et aux personnes autorisées à les examiner.
           </p>
         </section>
 
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-3">Vos droits</h2>
-          <p className="text-gray-600 leading-relaxed">
-            Vous pouvez consulter et modifier les informations proposées sur votre profil. La suppression de compte en libre-service n’est pas disponible actuellement. Pour les options de contact concernant vos données, consultez la <Link href="/contact" className="text-orange-500 hover:underline">page d’aide et de contact</Link>.
+          <h2 className="mb-3 font-display text-[1.375rem] text-[var(--ink-950)]">Vos droits</h2>
+          <p className="text-[var(--ink-700)] leading-relaxed">
+            Vous pouvez consulter et modifier les informations proposées sur votre profil. La suppression de compte en libre-service n’est pas disponible actuellement. Pour les options de contact concernant vos données, consultez la <Link href="/contact" className="font-semibold text-[var(--brand-dark)] hover:underline">page d’aide et de contact</Link>.
           </p>
         </section>
       </div>

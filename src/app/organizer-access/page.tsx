@@ -71,9 +71,9 @@ export default function OrganizerAccessPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-16">
-      <div className="surface-card rounded-[28px] p-6 sm:p-8">
+      <div className="rounded-[var(--radius-3xl)] border border-[var(--line)] bg-white p-6 sm:p-8">
         <ShieldCheck className="mb-4 h-8 w-8 text-[var(--brand-dark)]" aria-hidden="true" />
-        <h1 className="font-display text-3xl text-[var(--ink-950)]">Devenir organisateur</h1>
+        <h1 className="section-title-lg">Devenir organisateur</h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--ink-700)]">
           La création d&apos;événements est réservée aux organisateurs approuvés.
           Présentez votre projet et laissez votre numéro : notre équipe vous contactera avant de décider.
@@ -86,13 +86,13 @@ export default function OrganizerAccessPage() {
         ) : loadError ? (
           <div className="mt-6 space-y-3"><p role="alert">{loadError}</p><Button onClick={() => setRetry(value => value + 1)}>Réessayer</Button></div>
         ) : request?.status === 'pending' ? (
-          <div className="mt-6 rounded-2xl border border-[var(--line)] bg-[var(--bg-muted)] p-5" role="status">
+          <div className="mt-6 rounded-[var(--radius-xl)] bg-[var(--success-soft)] p-5" role="status">
             <h2 className="font-semibold">Demande envoyée</h2>
             <p className="mt-2 text-sm leading-relaxed">Notre équipe examinera votre demande et vous contactera au {request.phone}. Vous pourrez créer des événements après son approbation.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-5">
-            {request?.status === 'rejected' && <div role="status" className="rounded-2xl border border-[var(--line)] p-4 text-sm">
+            {request?.status === 'rejected' && <div role="status" className="rounded-[var(--radius-xl)] bg-[var(--warning-soft)] p-4 text-sm">
               <p className="font-semibold">Votre demande n&apos;a pas été approuvée.</p>
               <p className="mt-2">{request.review_note}</p>
               <p className="mt-2">Vous pouvez envoyer une nouvelle demande avec plus de précisions.</p>

@@ -503,7 +503,7 @@ export function EventDetailClient({ event }: Props) {
                       {event.organizer.is_verified && <VerifiedBadge />}
                       {(event.organizer.organizer_profile?.average_rating ?? 0) > 0 && (
                         <span className="text-xs text-[var(--ink-700)] flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <Star className="h-3 w-3 fill-[var(--brand)] text-[var(--brand)]" />
                           {event.organizer.organizer_profile?.average_rating?.toFixed(1)}
                         </span>
                       )}

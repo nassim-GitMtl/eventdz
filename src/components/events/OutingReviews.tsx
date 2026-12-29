@@ -17,7 +17,7 @@ import type { Event, EventParticipant, PublicProfile, Review } from '@/types'
 export function Stars({ rating, className }: { rating: number; className?: string }) {
   return <span className={cn('inline-flex items-center gap-0.5', className)} role="img" aria-label={`${rating} sur 5`}>
     {[1, 2, 3, 4, 5].map(value => <Star key={value} aria-hidden="true"
-      className={cn('h-3.5 w-3.5', value <= rating + 0.25 ? 'fill-amber-400 text-amber-400' : 'text-[var(--line-strong)]')} />)}
+      className={cn('h-3.5 w-3.5', value <= rating + 0.25 ? 'fill-[var(--brand)] text-[var(--brand)]' : 'text-[var(--line-strong)]')} />)}
   </span>
 }
 
@@ -69,7 +69,7 @@ function ReviewForm({ initial, busy, onSubmit, onCancel }: {
           {[1, 2, 3, 4, 5].map(value => <label key={value} className="cursor-pointer rounded-md p-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--brand-dark)]">
             <input type="radio" name="rating" value={value} checked={rating === value} className="sr-only"
               onChange={() => { setRating(value); setMissingRating(false) }} aria-label={`${value} sur 5, ${ratingLabel(value)}`} />
-            <Star aria-hidden="true" className={cn('h-7 w-7 transition-colors', value <= rating ? 'fill-amber-400 text-amber-400' : 'text-[var(--line-strong)] hover:text-amber-300')} />
+            <Star aria-hidden="true" className={cn('h-7 w-7 transition-colors', value <= rating ? 'fill-[var(--brand)] text-[var(--brand)]' : 'text-[var(--line-strong)] hover:text-[var(--brand)]')} />
           </label>)}
         </div>
         <span className="text-sm text-[var(--ink-700)]" aria-live="polite">{rating ? ratingLabel(rating) : ''}</span>

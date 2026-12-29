@@ -154,12 +154,12 @@ export default function ProfilePage() {
     finally { setLoading(false) }
   }
 
-  if (authLoading) return <div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500" /></div>
+  if (authLoading) return <div className="flex items-center justify-center min-h-screen"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--brand)]" /></div>
   if (!user) return null
   if (!authProfile) return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-gray-500">
+    <div className="flex flex-col items-center justify-center min-h-screen gap-4 text-[var(--ink-700)]">
       <p>Profil introuvable.</p>
-      <button onClick={() => router.push('/')} className="text-orange-500 underline">Retour à l&apos;accueil</button>
+      <button onClick={() => router.push('/')} className="font-semibold text-[var(--brand-dark)] underline">Retour à l&apos;accueil</button>
     </div>
   )
 
@@ -169,17 +169,16 @@ export default function ProfilePage() {
     : []
 
   return (
-    <div className="app-page">
-      <div className="app-frame px-4 py-5 sm:px-5 md:px-6 md:py-6">
+    <div className="app-page pt-2">
       {/* Profile header */}
-      <div className="border-b border-[var(--line)] p-2 pb-6 mb-6">
+      <div className="mb-4 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:p-6">
         <div className="flex items-start gap-4">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
             <Avatar src={authProfile.avatar_url} name={authProfile.full_name} size="xl" />
-            <label className="absolute bottom-0 right-0 w-7 h-7 bg-orange-500 rounded-full flex items-center justify-center cursor-pointer shadow-md hover:bg-orange-600">
-              <Camera className="w-3.5 h-3.5 text-white" />
-              <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+            <label className="absolute bottom-0 end-0 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] ring-2 ring-white hover:bg-[#ff7d45]">
+              <Camera className="h-3.5 w-3.5" />
+              <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" aria-label="Changer la photo" />
             </label>
           </div>
 
@@ -187,7 +186,7 @@ export default function ProfilePage() {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h1 className="font-display text-2xl text-[var(--ink-950)]">{authProfile.full_name}</h1>
+                <h1 className="font-display text-[1.75rem] leading-tight text-[var(--ink-950)]">{authProfile.full_name}</h1>
                 {authProfile.username && <p className="text-[var(--ink-700)] text-sm">@{authProfile.username}</p>}
                 <div className="flex flex-wrap gap-1 mt-2">
                   {authProfile.is_verified && <VerifiedBadge />}
@@ -202,10 +201,10 @@ export default function ProfilePage() {
             </div>
 
             {authProfile.bio && (
-              <p className="text-gray-600 text-sm mt-3 leading-relaxed">{authProfile.bio}</p>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-700)]">{authProfile.bio}</p>
             )}
 
-            <div className="flex flex-wrap gap-4 mt-3 text-sm text-gray-500">
+            <div className="mt-3 flex flex-wrap gap-4 text-sm text-[var(--ink-500)]">
               {authProfile.wilaya_id && (
                 <span className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5" />
@@ -230,8 +229,8 @@ export default function ProfilePage() {
       </div>
 
       {/* Language switcher */}
-      <div className="app-pane-soft mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-gray-700">
+      <div className="mb-6 flex flex-col gap-3 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 text-[var(--ink-800)]">
           <Globe className="w-4 h-4" />
           <span className="text-sm font-medium">Langue de l&apos;interface</span>
         </div>
@@ -240,8 +239,9 @@ export default function ProfilePage() {
             <button
               key={lang}
               onClick={() => setLocale(lang)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                locale === lang ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              aria-pressed={locale === lang}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                locale === lang ? 'bg-[var(--forest)] text-[var(--forest-ink)]' : 'bg-[var(--bg-muted)] text-[var(--ink-800)] hover:bg-[var(--line-strong)]'
               }`}
             >
               {lang === 'fr' ? 'Français' : lang === 'ar' ? 'العربية' : 'English'}
@@ -251,7 +251,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="mb-6 flex gap-2 overflow-x-auto border-b border-[var(--line)]" aria-label="Rubriques du profil">
+      <div className="no-scrollbar mb-6 flex gap-2 overflow-x-auto" aria-label="Rubriques du profil">
         {[
           { key: 'joined' as Tab, label: 'Rejoints' },
           { key: 'created' as Tab, label: 'Créés' },
@@ -262,8 +262,8 @@ export default function ProfilePage() {
             key={tab.key}
             onClick={() => handleTabChange(tab.key)}
             aria-pressed={activeTab === tab.key}
-            className={`flex-1 border-b-2 px-3 py-3 text-sm font-semibold transition-colors ${
-              activeTab === tab.key ? 'border-[var(--brand-dark)] text-[var(--brand-dark)]' : 'border-transparent text-[var(--ink-700)]'
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === tab.key ? 'bg-[var(--forest)] text-[var(--forest-ink)]' : 'bg-white text-[var(--ink-800)] ring-1 ring-inset ring-[var(--line)] hover:bg-[var(--bg-muted)]'
             }`}
           >
             {tab.label}
@@ -272,8 +272,8 @@ export default function ProfilePage() {
       </div>
 
       {/* Events grid */}
-      {tabError ? <div role="alert" className="rounded-xl border p-5"><p>{tabError}</p><Button className="mt-3" variant="outline" onClick={() => setRevision(value => value + 1)}>Réessayer</Button></div> : eventsLoading ? <EventListSkeleton count={6} /> : activeTab === 'reviews' ? (
-        reviews.length ? <div className="divide-y divide-[var(--line)]">{reviews.map(review => <article key={review.id} className="py-5"><div className="flex items-center gap-2 text-sm font-semibold"><Star className="h-4 w-4 text-[var(--brand-dark)]" />{review.rating} / 5<time dateTime={review.created_at} className="ms-auto text-xs font-normal text-[var(--ink-700)]">{formatDate(review.created_at, locale)}</time></div>{review.comment && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--ink-700)]">{review.comment}</p>}</article>)}</div> : <EmptyState icon="⭐" title="Aucun avis reçu" description="Les avis reçus après vos sorties apparaîtront ici." />
+      {tabError ? <div role="alert" className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5"><p>{tabError}</p><Button className="mt-3" variant="outline" onClick={() => setRevision(value => value + 1)}>Réessayer</Button></div> : eventsLoading ? <EventListSkeleton count={6} /> : activeTab === 'reviews' ? (
+        reviews.length ? <div className="divide-y divide-[var(--line)] rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white px-5">{reviews.map(review => <article key={review.id} className="py-5"><div className="flex items-center gap-2 text-sm font-semibold"><Star className="h-4 w-4 text-[var(--brand-dark)]" />{review.rating} / 5<time dateTime={review.created_at} className="ms-auto text-xs font-normal text-[var(--ink-700)]">{formatDate(review.created_at, locale)}</time></div>{review.comment && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--ink-700)]">{review.comment}</p>}</article>)}</div> : <EmptyState icon="⭐" title="Aucun avis reçu" description="Les avis reçus après vos sorties apparaîtront ici." />
       ) :
       displayedEvents.length === 0 ? (
         <EmptyState
@@ -301,7 +301,6 @@ export default function ProfilePage() {
           ))}
         </div>
       )}
-      </div>
 
       {/* Edit profile modal */}
       <Modal isOpen={editMode} onClose={() => setEditMode(false)} title="Modifier mon profil" size="lg">
@@ -340,8 +339,8 @@ export default function ProfilePage() {
             placeholder="Parlez-vous de vous..."
             rows={3}
           />
-          <div className="border-t pt-4">
-            <h4 className="font-medium text-gray-900 mb-3">Contact d&apos;urgence (pour les voyages)</h4>
+          <div className="border-t border-[var(--line)] pt-4">
+            <h4 className="mb-3 font-semibold text-[var(--ink-950)]">Contact d&apos;urgence (pour les voyages)</h4>
             <div className="grid sm:grid-cols-2 gap-3">
               <Input
                 label="Nom"

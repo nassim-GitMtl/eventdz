@@ -19,10 +19,10 @@ export default function Error({
 
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--line)] bg-white">
-        <AlertTriangle className="h-6 w-6 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" />
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--danger-soft)]">
+        <AlertTriangle className="h-6 w-6 text-[var(--danger)]" strokeWidth={1.5} aria-hidden="true" />
       </div>
-      <h2 className="mb-2 font-display text-[1.75rem] leading-tight text-[var(--ink-950)]">Une erreur est survenue</h2>
+      <h2 className="section-title mb-2">Une erreur est survenue</h2>
       <p className="mb-6 max-w-xs text-sm text-[var(--ink-700)]">
         La page n’a pas pu être chargée. Réessayez ou revenez à l’accueil.
       </p>
