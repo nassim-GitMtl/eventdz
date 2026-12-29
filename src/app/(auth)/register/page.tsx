@@ -85,7 +85,7 @@ export default function RegisterPage() {
         {/* Brand mark */}
         <div className="mb-7 text-center">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[var(--brand-dark)] bg-[image:var(--brand-gradient)] text-white shadow-[var(--shadow-brand)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
               <Compass className="h-5 w-5" strokeWidth={1.5} />
             </div>
             <span className="font-display text-[1.75rem] tracking-tight text-[var(--ink-950)]">

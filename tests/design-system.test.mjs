@@ -144,3 +144,22 @@ test('no leftover warm browns or loose status colors', async () => {
   }
   assert.deepEqual(offenders, [])
 })
+
+test('the home page is full bleed with the hero edge to edge', async () => {
+  const page = await source('app/page.tsx')
+  assert.doesNotMatch(page, /app-frame|app-page/)
+  const hero = await source('components/layout/LandingHero.tsx')
+  assert.match(hero, /lg:min-h-\[600px\]/)
+  assert.doesNotMatch(hero, /<section[^>]*rounded-/)
+  assert.doesNotMatch(hero, physicalSides)
+})
+
+test('the home bar sits clear over the hero until the page scrolls', async () => {
+  const nav = await source('components/layout/TopNav.tsx')
+  assert.match(nav, /pathname === '\/'/)
+  assert.match(nav, /window\.scrollY < 24/)
+  assert.match(nav, /passive: true/)
+  assert.match(nav, /removeEventListener\('scroll'/)
+  const main = await source('components/layout/AppMain.tsx')
+  assert.match(main, /pathname === '\/'/)
+})

@@ -21,5 +21,6 @@ test('home shows current and upcoming listings directly after the compact search
   assert.match(hero, /role="search"/)
   assert.match(hero, /event.preventDefault\(\); onSearch\(\)/)
   assert.doesNotMatch(hero, /min-h-\[400px\]|text-gradient|sm:translate-y-1\/2|floating|highlights\.map/)
-  assert.match(hero, /text-\[1.75rem\]/)
+  assert.match(hero, /text-\[2.75rem\]/, 'phone headline')
+  assert.match(hero, /lg:text-\[5.25rem\]/, 'desktop headline')
 })

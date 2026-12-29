@@ -28,8 +28,8 @@ const features = [
 
 export function SafetySection() {
   return (
-    <section className="px-4 pb-8 sm:px-6 md:px-10">
-      <div className="border-t border-[var(--line)] py-10">
+    <section className="page-shell pb-16">
+      <div>
         <div className="mb-6">
           <h2 className="section-title">Votre sécurité, notre priorité</h2>
         </div>
@@ -40,15 +40,15 @@ export function SafetySection() {
             return (
               <div
                 key={feature.label}
-                className="flex gap-4 rounded-[var(--radius-xl)] border border-[var(--line)] bg-white/60 p-5 transition-shadow duration-200 hover:shadow-[var(--shadow-xs)]"
+                className="flex gap-4 rounded-[var(--radius-2xl)] bg-white p-5"
               >
                 <div
-                  className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-muted)] text-[var(--ink-700)]"
+                  className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[var(--brand-light)] text-[var(--brand-dark)]"
                 >
                   <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-[0.875rem] font-semibold text-[var(--ink-950)]">{feature.label}</h3>
+                  <h3 className="text-[0.9375rem] font-bold text-[var(--ink-950)]">{feature.label}</h3>
                   <p className="mt-1.5 text-[0.8125rem] leading-[1.65] text-[var(--ink-700)]">{feature.desc}</p>
                 </div>
               </div>

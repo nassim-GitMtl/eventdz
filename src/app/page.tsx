@@ -7,16 +7,14 @@ import { PWAInstallBanner } from '@/components/layout/PWAInstallBanner'
 
 export default function HomePage() {
   return (
-    <div className="app-page">
-      <div className="app-frame">
-        <HomeDiscovery />
+    <>
+      <HomeDiscovery />
 
-        <CategoriesSection />
-        <HowItWorksSection />
-        <SafetySection />
-        <Footer />
-      </div>
+      <CategoriesSection />
+      <HowItWorksSection />
+      <SafetySection />
+      <Footer />
       <PWAInstallBanner />
-    </div>
+    </>
   )
 }
