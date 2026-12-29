@@ -73,8 +73,8 @@ export function AppShell({ title, subtitle, items, active, onSelect, action, hea
           </div>
           {(headerExtra || action) && (
             <div className="flex flex-wrap items-center gap-2">
-              {headerExtra}
               {action && <div className="lg:hidden">{action}</div>}
+              {headerExtra}
             </div>
           )}
         </header>

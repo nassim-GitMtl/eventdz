@@ -276,3 +276,23 @@ test('dashboard shell has a forest sidebar and a scrolling pill row on phones', 
   assert.match(main, /SHELL_ROUTES/)
   assert.match(main, /lg:pt-0/)
 })
+
+test('organizer dashboard uses the shell', async () => {
+  const page = await source('app/(dashboard)/dashboard/page.tsx')
+  assert.match(page, /<AppShell/)
+  assert.match(page, /items=\{tabs/)
+  assert.match(page, /onSelect=/)
+  for (const key of ['events', 'drafts', 'participants', 'revenue', 'reviews', 'analytics']) assert.match(page, new RegExp(`key: '${key}'`))
+  assert.match(page, /action=\{[\s\S]*?\/events\/create/)
+  assert.doesNotMatch(page, /app-frame|surface-card|surface-panel/)
+  assert.match(page, /eventStatusLabel/)
+  assert.match(page, /activeTab === 'reviews' && <OrganizerReviews organizerId=\{user\.id\} empty=/)
+  assert.doesNotMatch(page, physicalSides)
+  const reviews = await source('components/events/OutingReviews.tsx')
+  assert.match(reviews, /if \(!reviews\.length\) return loaded \? empty \?\? null : null/)
+})
+
+test('status chips use the status tokens', async () => {
+  const utils = await source('lib/utils.ts')
+  assert.doesNotMatch(utils, /(?:bg|text)-(?:gray|yellow|green|orange|red|blue)-\d{2,3}/)
+})

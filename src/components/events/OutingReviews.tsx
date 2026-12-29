@@ -182,15 +182,17 @@ export function OutingReviews({ event, registration, now }: { event: Event; regi
 }
 
 /** Latest reviews on an organizer's public profile. */
-export function OrganizerReviews({ organizerId }: { organizerId: string }) {
+export function OrganizerReviews({ organizerId, empty }: { organizerId: string; empty?: React.ReactNode }) {
   const [reviews, setReviews] = useState<Review[]>([])
+  const [loaded, setLoaded] = useState(false)
   useEffect(() => {
     let active = true
-    getOrganizerReviews(organizerId).then(list => { if (active) setReviews(list) }, () => {})
+    getOrganizerReviews(organizerId).then(list => { if (active) { setReviews(list); setLoaded(true) } }, () => { if (active) setLoaded(true) })
     return () => { active = false }
   }, [organizerId])
-  if (!reviews.length) return null
-  return <section aria-labelledby="organizer-reviews-title" className="app-pane mb-6 p-6">
+  // The dashboard passes an empty state; the public profile shows nothing until there are reviews.
+  if (!reviews.length) return loaded ? empty ?? null : null
+  return <section aria-labelledby="organizer-reviews-title" className="mb-6 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5 sm:p-6">
     <h2 id="organizer-reviews-title" className="font-display text-xl text-[var(--ink-950)]">Derniers avis</h2>
     <ul className="mt-2 divide-y divide-[var(--line)]">
       {reviews.map(review => <ReviewItem key={review.id} review={review} showEvent />)}

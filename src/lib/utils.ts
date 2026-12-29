@@ -41,11 +41,11 @@ export function formatRelativeTime(dateStr: string, locale: Locale = 'fr'): stri
 }
 
 export function getSeatsColor(current: number, max: number | null): string {
-  if (!max) return 'text-green-600'
+  if (!max) return 'text-[var(--success)]'
   const pct = current / max
-  if (pct >= 1) return 'text-red-600'
-  if (pct >= 0.8) return 'text-orange-500'
-  return 'text-green-600'
+  if (pct >= 1) return 'text-[var(--danger)]'
+  if (pct >= 0.8) return 'text-[var(--warning)]'
+  return 'text-[var(--success)]'
 }
 
 export function getSeatsLabel(current: number, max: number | null, locale: Locale = 'fr'): string {
@@ -59,33 +59,33 @@ export function getSeatsLabel(current: number, max: number | null, locale: Local
 
 export function getEventStatusColor(status: EventStatus): string {
   const map: Record<EventStatus, string> = {
-    draft: 'bg-gray-100 text-gray-600',
-    pending_approval: 'bg-yellow-100 text-yellow-700',
-    published: 'bg-green-100 text-green-700',
-    full: 'bg-orange-100 text-orange-700',
-    closed: 'bg-gray-100 text-gray-600',
-    cancelled: 'bg-red-100 text-red-700',
-    completed: 'bg-blue-100 text-blue-700',
-    archived: 'bg-gray-100 text-gray-500',
+    draft: 'bg-[var(--bg-muted)] text-[var(--ink-700)]',
+    pending_approval: 'bg-[var(--warning-soft)] text-[var(--warning)]',
+    published: 'bg-[var(--success-soft)] text-[var(--success)]',
+    full: 'bg-[var(--brand-light)] text-[var(--brand-dark)]',
+    closed: 'bg-[var(--bg-muted)] text-[var(--ink-700)]',
+    cancelled: 'bg-[var(--danger-soft)] text-[var(--danger)]',
+    completed: 'bg-[var(--accent-light)] text-[var(--accent)]',
+    archived: 'bg-[var(--bg-muted)] text-[var(--ink-500)]',
   }
-  return map[status] ?? 'bg-gray-100 text-gray-600'
+  return map[status] ?? 'bg-[var(--bg-muted)] text-[var(--ink-700)]'
 }
 
 export function getParticipantStatusColor(status: ParticipantStatus): string {
   const map: Record<ParticipantStatus, string> = {
-    pending: 'bg-yellow-100 text-yellow-700',
-    approved: 'bg-green-100 text-green-700',
-    rejected: 'bg-red-100 text-red-700',
-    waitlisted: 'bg-purple-100 text-purple-700',
-    payment_pending: 'bg-orange-100 text-orange-700',
-    paid: 'bg-blue-100 text-blue-700',
-    confirmed: 'bg-green-100 text-green-700',
-    checked_in: 'bg-teal-100 text-teal-700',
-    cancelled: 'bg-gray-100 text-gray-600',
-    refunded: 'bg-gray-100 text-gray-600',
-    no_show: 'bg-red-100 text-red-700',
+    pending: 'bg-[var(--warning-soft)] text-[var(--warning)]',
+    approved: 'bg-[var(--success-soft)] text-[var(--success)]',
+    rejected: 'bg-[var(--danger-soft)] text-[var(--danger)]',
+    waitlisted: 'bg-[var(--accent-light)] text-[var(--accent)]',
+    payment_pending: 'bg-[var(--brand-light)] text-[var(--brand-dark)]',
+    paid: 'bg-[var(--accent-light)] text-[var(--accent)]',
+    confirmed: 'bg-[var(--success-soft)] text-[var(--success)]',
+    checked_in: 'bg-[var(--success-soft)] text-[var(--success)]',
+    cancelled: 'bg-[var(--bg-muted)] text-[var(--ink-700)]',
+    refunded: 'bg-[var(--bg-muted)] text-[var(--ink-700)]',
+    no_show: 'bg-[var(--danger-soft)] text-[var(--danger)]',
   }
-  return map[status] ?? 'bg-gray-100 text-gray-600'
+  return map[status] ?? 'bg-[var(--bg-muted)] text-[var(--ink-700)]'
 }
 
 export function generateSlug(title: string): string {

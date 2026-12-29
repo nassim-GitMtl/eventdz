@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Calendar, Users, Star, DollarSign, PlusCircle,
-  Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download, AlertTriangle
+  Edit, Trash2, Eye, BarChart2, Megaphone, CheckSquare, Check, X, CalendarPlus, Download, AlertTriangle, QrCode
 } from 'lucide-react'
 import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
 import { durationLabel, nextWeeklySlot } from '@/lib/event-draft'
@@ -20,6 +20,9 @@ import { Badge } from '@/components/ui/Badge'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { cn, formatDate, downloadCSV, getEventStatusColor } from '@/lib/utils'
+import { eventStatusLabel } from '@/lib/admin-labels'
+import { AppShell, type ShellItem } from '@/components/layout/AppShell'
+import { OrganizerReviews } from '@/components/events/OutingReviews'
 import { getEventParticipants, approveParticipant, rejectParticipant, checkInParticipant, confirmPayment, rejectPayment, createAnnouncement, scheduleEventAgain, approveParticipants } from '@/services/events'
 import { getPaymentProofUrl } from '@/services/payments'
 import { DateTimePicker } from '@/components/ui/DateTimePicker'
@@ -117,13 +120,13 @@ export default function DashboardPage() {
   const totalRevenue = events.reduce((sum, e) => sum + (e.pricing_type !== 'free' ? e.price * e.current_participants : 0), 0)
   const totalParticipants = events.reduce((sum, e) => sum + e.current_participants, 0)
 
-  const tabs: { key: Tab; label: string; icon: React.ReactNode }[] = [
-    { key: 'events', label: t('myEvents'), icon: <Calendar className="w-4 h-4" /> },
-    { key: 'drafts', label: t('drafts'), icon: <Edit className="w-4 h-4" /> },
-    { key: 'participants', label: t('participants'), icon: <Users className="w-4 h-4" /> },
-    { key: 'revenue', label: t('revenue'), icon: <DollarSign className="w-4 h-4" /> },
-    { key: 'reviews', label: t('reviews'), icon: <Star className="w-4 h-4" /> },
-    { key: 'analytics', label: t('analytics'), icon: <BarChart2 className="w-4 h-4" /> },
+  const tabs: (ShellItem & { key: Tab })[] = [
+    { key: 'events', label: t('myEvents'), icon: Calendar },
+    { key: 'drafts', label: t('drafts'), icon: Edit },
+    { key: 'participants', label: t('participants'), icon: Users },
+    { key: 'revenue', label: t('revenue'), icon: DollarSign },
+    { key: 'reviews', label: t('reviews'), icon: Star },
+    { key: 'analytics', label: t('analytics'), icon: BarChart2 },
   ]
 
   const [participantFilter, setParticipantFilter] = useState<'all' | 'pending' | 'waitlisted'>('all')
@@ -264,62 +267,43 @@ export default function DashboardPage() {
   if (!user) return null
 
   return (
-    <div className="page-shell py-6 pb-12">
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="section-title">Tableau de bord</h1>
-          <p className="text-sm text-[var(--ink-700)] mt-1.5">
-            {profile?.role === 'verified_organizer'
-              ? <span className="inline-flex items-center gap-1.5 text-[var(--accent)] font-semibold">Organisateur vérifié</span>
-              : 'Vos sorties et vos participants, au même endroit'
-            }
-          </p>
-        </div>
+    <AppShell
+      title="Tableau de bord"
+      subtitle={profile?.role === 'verified_organizer'
+        ? <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--accent)]">Organisateur vérifié</span>
+        : 'Vos sorties et vos participants, au même endroit'}
+      items={tabs}
+      active={activeTab}
+      onSelect={key => setActiveTab(key as Tab)}
+      action={
         <Link href={isOrganizer ? '/events/create' : '/organizer-access'}>
           <Button>
             <PlusCircle className="w-4 h-4" />
             {isOrganizer ? t('createEvent') : 'Demander un accès'}
           </Button>
         </Link>
-      </div>
-
-      {/* Stats */}
-      {isOrganizer && <div className="mb-5"><Link href="/dashboard/check-in" className="inline-flex rounded-xl border border-[var(--line)] bg-white px-4 py-3 text-sm font-semibold">Scanner les billets QR</Link></div>}
+      }
+      headerExtra={isOrganizer && (
+        <Link href="/dashboard/check-in" className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-white px-4 py-2.5 text-sm font-semibold text-[var(--ink-800)] transition-colors hover:bg-[var(--bg-muted)]">
+          <QrCode className="h-4 w-4" aria-hidden="true" />Scanner les billets QR
+        </Link>
+      )}
+    >
       {isOrganizer && <RefundRequests />}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 gap-3 mb-6 sm:gap-4 xl:grid-cols-4">
         {[
           { label: 'Événements publiés', value: publishedEvents.length, icon: <Calendar className="h-4 w-4" /> },
           { label: 'Participants', value: totalParticipants, icon: <Users className="h-4 w-4" /> },
           { label: 'Revenus estimés', value: `${totalRevenue.toLocaleString()} DA`, icon: <DollarSign className="h-4 w-4" /> },
           { label: 'Brouillons et demandes', value: drafts.length, icon: <Edit className="h-4 w-4" /> },
         ].map((stat, i) => (
-          <div key={i} className="surface-card rounded-[22px] p-4">
-            <div className="mb-4 flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[var(--ink-700)]">
-              {stat.icon}
+          <div key={i} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-700)]">
+              <span className="text-[var(--brand-dark)]">{stat.icon}</span>
+              {stat.label}
             </div>
-            <p className="font-display text-[1.8rem] leading-none text-[var(--ink-950)]">{stat.value}</p>
-            <p className="text-xs text-[var(--ink-700)] mt-1.5 font-medium">{stat.label}</p>
+            <p className="mt-3 font-display text-[1.75rem] leading-none tabular-nums text-[var(--ink-950)] sm:text-[2rem]">{stat.value}</p>
           </div>
-        ))}
-      </div>
-
-      {/* Tabs */}
-      <div className="flex gap-1 surface-panel rounded-2xl p-1 mb-6 overflow-x-auto no-scrollbar">
-        {tabs.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
-              activeTab === tab.key
-                ? 'bg-white text-[var(--brand-dark)] shadow-[var(--shadow-xs)]'
-                : 'text-[var(--ink-700)] hover:text-[var(--ink-950)]'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
         ))}
       </div>
 
@@ -336,12 +320,12 @@ export default function DashboardPage() {
         ) : (
           <div className="space-y-3">
             {publishedEvents.map(event => (
-              <div key={event.id} className="surface-card rounded-[22px] p-4">
+              <div key={event.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${getEventStatusColor(event.status)}`}>
-                        {event.status}
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${getEventStatusColor(event.status)}`}>
+                        {eventStatusLabel(event.status, event.end_date, openedAt)}
                       </span>
                       {event.is_featured && <span className="text-xs text-[var(--brand-dark)] font-medium">À la une</span>}
                     </div>
@@ -378,7 +362,7 @@ export default function DashboardPage() {
         ) : (
           <div className="space-y-3">
             {drafts.map(event => (
-              <div key={event.id} className="surface-card rounded-[22px] p-4">
+              <div key={event.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                 <div className="flex items-start justify-between">
                   <div>
                     <Badge variant={event.status === 'pending_approval' ? 'warning' : 'default'}>
@@ -390,7 +374,7 @@ export default function DashboardPage() {
                     <Link href={`/events/create?edit=${event.id}`}>
                       <Button size="sm" variant="outline"><Edit className="w-3 h-3" /> Modifier</Button>
                     </Link>
-                    <button type="button" onClick={() => handleDeleteEvent(event.id)} aria-label={`Retirer ${event.title}`} title="Retirer" className="p-2 text-[var(--danger)] hover:bg-[var(--danger-soft)] rounded-xl transition-colors">
+                    <button type="button" onClick={() => handleDeleteEvent(event.id)} aria-label={`Retirer ${event.title}`} title="Retirer" className="rounded-full p-2 text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)]">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -408,7 +392,7 @@ export default function DashboardPage() {
             <select
               value={selectedEvent?.id ?? ''}
               onChange={e => setSelectedEvent(events.find(ev => ev.id === e.target.value) ?? null)}
-              className="w-full sm:w-auto text-sm border border-[var(--line)] rounded-[18px] px-4 py-3 focus:outline-none focus:border-[var(--brand)] bg-white/90 text-[var(--ink-950)]"
+              className="w-full rounded-[var(--radius-md)] border-[1.5px] border-[var(--line-strong)] bg-white px-4 py-3 text-sm text-[var(--ink-950)] focus:border-[var(--brand-dark)] focus:outline-none sm:w-auto"
             >
               <option value="">Sélectionner un événement</option>
               {events.map(ev => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
@@ -458,7 +442,7 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-2">
                   {filteredParticipants.map(p => (
-                    <div key={p.id} className="surface-card rounded-[20px] p-4">
+                    <div key={p.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[var(--ink-950)]">{p.profile?.full_name}</p>
@@ -504,14 +488,14 @@ export default function DashboardPage() {
       {/* Revenue tab */}
       {activeTab === 'revenue' && (
         <div className="space-y-4">
-          <div className="rounded-[24px] bg-[var(--forest)] text-white p-6 text-center">
-            <p className="text-sm text-white/70 mb-1">Revenus totaux estimés</p>
+          <div className="rounded-[var(--radius-3xl)] bg-[var(--forest)] p-6 text-center text-white">
+            <p className="mb-1 text-sm text-[var(--forest-ink)]/75">Revenus totaux estimés</p>
             <p className="font-display text-[2.8rem] leading-none">{totalRevenue.toLocaleString()} DA</p>
-            <p className="text-sm text-white/60 mt-2">Basé sur {totalParticipants} participants</p>
+            <p className="mt-2 text-sm text-[var(--forest-ink)]/65">Basé sur {totalParticipants} participants</p>
           </div>
           <div className="space-y-2">
             {publishedEvents.filter(e => e.pricing_type !== 'free').map(event => (
-              <div key={event.id} className="surface-card rounded-[20px] p-4 flex justify-between items-center">
+              <div key={event.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white flex items-center justify-between p-4">
                 <div>
                   <p className="font-semibold text-[var(--ink-950)]">{event.title}</p>
                   <p className="text-sm text-[var(--ink-700)]">{event.current_participants} participants × {event.price} DA</p>
@@ -520,7 +504,7 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-          <div className="rounded-[20px] bg-[var(--brand-light)] border border-[var(--line)] p-4">
+          <div className="rounded-[var(--radius-xl)] bg-[var(--brand-light)] p-4">
             <p className="text-sm text-[var(--ink-800)]">
               Les revenus affichés sont des estimations. Le suivi précis des paiements est disponible dans la section Participants.
             </p>
@@ -529,6 +513,8 @@ export default function DashboardPage() {
       )}
 
       {/* Analytics tab */}
+      {activeTab === 'reviews' && <OrganizerReviews organizerId={user.id} empty={<EmptyState icon="⭐" title="Aucun avis reçu" description="Les avis reçus après vos sorties apparaîtront ici." />} />}
+
       {activeTab === 'analytics' && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {[
@@ -541,7 +527,7 @@ export default function DashboardPage() {
               return places ? `${Math.round(limited.reduce((s, e) => s + e.current_participants, 0) / places * 100)} %` : '—'
             })() },
           ].map(stat => (
-            <div key={stat.label} className="surface-card rounded-[22px] p-5">
+            <div key={stat.label} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-5">
               <p className="text-xs font-medium text-[var(--ink-700)]">{stat.label}</p>
               <p className="mt-2 font-display text-[2rem] leading-none tabular-nums text-[var(--ink-950)]">{stat.value}</p>
             </div>
@@ -603,6 +589,6 @@ export default function DashboardPage() {
           </Button>
         </div>
       </Modal>
-    </div>
+    </AppShell>
   )
 }
