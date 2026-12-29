@@ -44,6 +44,7 @@ test('launch hardening enforces privacy, moderation, capacity and payment author
     await db.exec(await readFile(new URL('../supabase/migrations/202612270004_native_push.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612270005_publish_alert_fixes.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612280001_outing_reviews.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612290001_admin_moderation.sql', import.meta.url), 'utf8'))
     await db.exec(`
       GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA storage TO authenticated;

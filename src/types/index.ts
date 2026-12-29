@@ -290,6 +290,7 @@ export type NotificationType =
   | 'wilaya_new_event'
   | 'payment_reminder'
   | 'new_review'
+  | 'event_rejected'
 
 export interface Review {
   id: string
