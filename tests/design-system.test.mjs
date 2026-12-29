@@ -309,3 +309,11 @@ test('outing wizard shows its progress in orange', async () => {
     assert.match(step, /<h2 className="section-title/, files[n])
   }
 })
+
+test('the whole outing card opens the outing, photo included', async () => {
+  const card = await source('components/events/EventCard.tsx')
+  // The title link stretches over its nearest positioned ancestor; that must be the article,
+  // so the text block under the photo stays unpositioned.
+  assert.match(card, /<article className=\{cn\('group relative isolate flex [^']*flex-col justify-end/)
+  assert.doesNotMatch(card, /<div className="absolute inset-x-0 bottom-0/)
+})

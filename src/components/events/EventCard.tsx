@@ -40,7 +40,7 @@ export function EventCard({ event, onSave, isSaved, className, ended }: EventCar
   const image = event.images?.find(image => image.is_cover) ?? event.images?.[0]
   const remaining = event.max_participants == null ? null : Math.max(0, event.max_participants - event.current_participants)
   const category = event.category?.[`name_${locale}`] ?? event.category?.name_fr
-  return <article className={cn('group relative isolate aspect-[4/5] overflow-hidden rounded-[var(--radius-2xl)] bg-[var(--forest)] text-white sm:aspect-[3/4]', className)}>
+  return <article className={cn('group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-[var(--radius-2xl)] bg-[var(--forest)] text-white sm:aspect-[3/4]', className)}>
     {image ? <Image src={image.url} alt="" fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="-z-10 object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" /> : <EventPoster event={event} className="-z-10" />}
     <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/30 to-black/5" />
     <div className="absolute start-3 top-3 flex max-w-[calc(100%-4rem)] flex-wrap items-center gap-1.5">
@@ -50,7 +50,7 @@ export function EventCard({ event, onSave, isSaved, className, ended }: EventCar
       {event.is_women_only && <span className="rounded-lg bg-black/35 px-2 py-1 text-xs font-semibold">Femmes</span>}
     </div>
     {onSave && <button onClick={() => onSave(event.id)} aria-label={isSaved ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={!!isSaved} className="absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white text-[var(--ink-950)] shadow-sm transition-transform active:scale-95"><Heart className="h-4 w-4" fill={isSaved ? 'currentColor' : 'none'} /></button>}
-    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+    <div className="p-4 sm:p-5">
       <h3 className="line-clamp-2 font-display text-[1.375rem] leading-[1.05] sm:text-[1.5rem]"><Link href={`/events/${event.id}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-[var(--radius-2xl)] focus-visible:after:outline-2 focus-visible:after:outline-offset-[-3px] focus-visible:after:outline-white">{event.title}</Link></h3>
       <div className="mt-2 grid gap-1 text-[0.8125rem] text-white/85">
         <LocationLine event={event} onlineLabel={t('online')} light />
