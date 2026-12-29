@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Mail, Lock, ArrowRight, Compass } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, ArrowRight } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { AuthShell } from '@/components/layout/AuthShell'
 import { useLocale } from '@/hooks/useLocale'
 import toast from 'react-hot-toast'
 import { safeRedirectPath } from '@/lib/redirect'
@@ -81,27 +82,18 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-[22rem] animate-fade-up">
+    <AuthShell>
 
         {/* Brand mark */}
-        <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
-              <Compass className="h-5 w-5" strokeWidth={1.5} />
-            </div>
-            <span className="font-display text-[1.75rem] tracking-tight text-[var(--ink-950)]">
-              Event<span className="text-gradient">DZ</span>
-            </span>
-          </Link>
-          <h1 className="font-display text-[1.85rem] leading-[1.05] tracking-[-0.03em] text-[var(--ink-950)]">
+        <div className="mb-8">
+          <h1 className="font-display text-[2.25rem] leading-[1] text-[var(--ink-950)]">
             Content de vous revoir
           </h1>
           <p className="mt-2 text-[0.875rem] text-[var(--ink-700)]">Connectez-vous à votre compte</p>
         </div>
 
         {/* Form card */}
-        <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white/95 p-6 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white p-6 shadow-[var(--shadow-soft)]">
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
             <Input
               label={t('email')}
@@ -136,7 +128,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 required
               />
-              <div className="mt-2 text-right">
+              <div className="mt-2 text-end">
                 <Link
                   href="/reset-password"
                   className="text-[0.75rem] font-semibold text-[var(--brand-dark)] transition-colors hover:text-[var(--brand)]"
@@ -171,7 +163,7 @@ export default function LoginPage() {
           </>}
         </div>
 
-        <p className="mt-5 text-center text-[0.875rem] text-[var(--ink-700)]">
+        <p className="mt-5 text-[0.875rem] text-[var(--ink-700)]">
           {t('noAccount')}{' '}
           <Link
             href="/register"
@@ -180,7 +172,6 @@ export default function LoginPage() {
             {t('register')}
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

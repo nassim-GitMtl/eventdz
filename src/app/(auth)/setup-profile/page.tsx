@@ -7,6 +7,7 @@ import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Textarea } from '@/components/ui/Input'
+import { AuthShell } from '@/components/layout/AuthShell'
 import { WILAYAS } from '@/data/wilayas'
 import { CATEGORIES } from '@/data/categories'
 import { validateAlgerianPhone } from '@/lib/utils'
@@ -122,20 +123,19 @@ export default function SetupProfilePage() {
   if (!user) return null
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8">
-      <div className="w-full max-w-lg">
+    <AuthShell wide>
         {/* Progress */}
-        <div className="text-center mb-8">
-          <h1 className="mb-1 font-display text-[2rem] leading-tight text-[var(--ink-950)]">Complétez votre profil</h1>
+        <div className="mb-8">
+          <h1 className="mb-2 font-display text-[2.25rem] leading-[1] text-[var(--ink-950)]">Complétez votre profil</h1>
           <p className="text-sm text-[var(--ink-700)]">Votre wilaya sert à vous proposer les sorties proches de chez vous.</p>
-          <div className="flex justify-center gap-2 mt-4">
+          <div className="mt-4 flex gap-2">
             {[0, 1, 2].map(i => (
               <div key={i} className={`h-1.5 w-12 rounded-full transition-colors ${i <= step ? 'bg-[var(--brand)]' : 'bg-[var(--line)]'}`} />
             ))}
           </div>
         </div>
 
-        <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-6">
+        <div className="rounded-[var(--radius-2xl)] bg-white p-6 shadow-[var(--shadow-soft)]">
           {step === 0 && (
             <div className="space-y-4">
               <h2 className="font-semibold text-[var(--ink-950)] mb-4">Informations de base</h2>
@@ -236,8 +236,8 @@ export default function SetupProfilePage() {
                       onClick={() => toggleLanguage(lang)}
                       className={`px-3 py-1.5 rounded-full text-sm border-2 transition-colors ${
                         formData.languages.includes(lang)
-                          ? 'border-orange-400 bg-orange-50 text-orange-700 font-medium'
-                          : 'border-gray-200 text-gray-600'
+                          ? 'border-[var(--brand)] bg-[var(--brand-light)] font-medium text-[var(--brand-dark)]'
+                          : 'border-[var(--line)] text-[var(--ink-700)]'
                       }`}
                     >
                       {lang}
@@ -264,7 +264,6 @@ export default function SetupProfilePage() {
             </Button>
           )}
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

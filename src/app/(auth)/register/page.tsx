@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, Mail, Lock, User, Phone, Compass, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, User, Phone, ArrowRight } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { AuthShell } from '@/components/layout/AuthShell'
 import { useLocale } from '@/hooks/useLocale'
 import { validateAlgerianPhone } from '@/lib/utils'
 import toast from 'react-hot-toast'
@@ -79,27 +80,18 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-[22rem] animate-fade-up">
+    <AuthShell>
 
         {/* Brand mark */}
-        <div className="mb-7 text-center">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
-              <Compass className="h-5 w-5" strokeWidth={1.5} />
-            </div>
-            <span className="font-display text-[1.75rem] tracking-tight text-[var(--ink-950)]">
-              Event<span className="text-gradient">DZ</span>
-            </span>
-          </Link>
-          <h1 className="font-display text-[1.85rem] leading-[1.05] tracking-[-0.03em] text-[var(--ink-950)]">
+        <div className="mb-7">
+          <h1 className="font-display text-[2.25rem] leading-[1] text-[var(--ink-950)]">
             Créez votre compte
           </h1>
           <p className="mt-2 text-[0.875rem] text-[var(--ink-700)]">Rejoignez la communauté EventDZ</p>
         </div>
 
         {/* Form card */}
-        <div className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white/95 p-6 shadow-[var(--shadow-card)]">
+        <div className="rounded-[var(--radius-2xl)] bg-white p-6 shadow-[var(--shadow-soft)]">
           <form onSubmit={handleRegister} className="space-y-4" noValidate>
             <Input
               label={t('fullName')}
@@ -184,7 +176,7 @@ export default function RegisterPage() {
           </form>
         </div>
 
-        <p className="mt-5 text-center text-[0.875rem] text-[var(--ink-700)]">
+        <p className="mt-5 text-[0.875rem] text-[var(--ink-700)]">
           {t('hasAccount')}{' '}
           <Link
             href="/login"
@@ -193,7 +185,6 @@ export default function RegisterPage() {
             {t('login')}
           </Link>
         </p>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

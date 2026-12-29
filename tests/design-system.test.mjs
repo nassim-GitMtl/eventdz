@@ -210,3 +210,16 @@ test('explore leads with a big title and no framed box', async () => {
   assert.match(explore, /<h1 className="section-title-lg/)
   assert.doesNotMatch(explore, /app-frame/)
 })
+
+test('sign-in pages share the split screen with the coast photo', async () => {
+  const shell = await source('components/layout/AuthShell.tsx')
+  assert.match(shell, /export function AuthShell\(\{ children, wide \}/)
+  assert.match(shell, /hidden[^"]*lg:block/)
+  assert.match(shell, /hero-coastline/)
+  assert.doesNotMatch(shell, physicalSides)
+  for (const page of ['app/(auth)/login/page.tsx', 'app/(auth)/register/page.tsx', 'app/(auth)/reset-password/page.tsx', 'app/(auth)/setup-profile/page.tsx', 'app/auth/update-password/page.tsx']) {
+    const text = await source(page)
+    assert.match(text, /<AuthShell/, page)
+    assert.doesNotMatch(text, /text-gradient|gray-\d00|orange-\d00/, page)
+  }
+})
