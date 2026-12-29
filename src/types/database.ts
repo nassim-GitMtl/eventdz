@@ -871,6 +871,7 @@ export type Database = {
           action_type: string
           target_type: string
           target_id: string
+          reason: string | null
           metadata: Record<string, unknown>
           created_at: string
         }
@@ -880,6 +881,7 @@ export type Database = {
           action_type: string
           target_type: string
           target_id: string
+          reason?: string | null
           metadata?: Record<string, unknown>
           created_at?: string
         }
@@ -998,6 +1000,7 @@ export type Database = {
       save_notification_preferences: { Args: { messages_enabled: boolean; reminders_enabled: boolean; announcements_enabled: boolean; enable_push: boolean }; Returns: undefined }
       cancel_registration: { Args: { registration_id: string; request_refund?: boolean }; Returns: Database['public']['Tables']['event_participants']['Row'] }
       resolve_refund_request: { Args: { target_request: string; resolution: string }; Returns: undefined }
+      admin_review_event: { Args: { target_event: string; decision: string; reason?: string }; Returns: string }
       check_in_ticket: { Args: { target_event: string; token: string }; Returns: { participant_id: string; full_name: string; already_checked_in: boolean; checked_in_at: string } }
       register_push_subscription: { Args: { push_endpoint: string; public_key: string; auth_secret: string }; Returns: undefined }
       register_native_push_token: { Args: { device_token: string; apns_environment?: string }; Returns: undefined }
