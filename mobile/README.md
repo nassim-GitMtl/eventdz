@@ -13,7 +13,7 @@ This folder adds iOS and Android apps for EventDZ. The first version is a native
 Both apps default to `https://eventdz.amplify.app`.
 
 - iOS: edit `EventDZWebURL` in `ios/EventDZ/Resources/Info.plist`.
-- Android: edit `EVENTDZ_WEB_URL` in `android/app/build.gradle`.
+- Android: pass `-PeventdzWebUrl=<url>` to Gradle (for example the preview site), or change the default in `android/app/build.gradle`.
 
 For iOS simulator development, Debug builds default to `http://localhost:3000`. Start the website with `npm run dev` from the repo root before launching the iOS app. You can override this with an Xcode scheme environment variable named `EVENTDZ_WEB_URL`. The iOS app allows insecure HTTP only for `localhost` and `127.0.0.1` so local Next.js testing works without weakening production network security.
 
@@ -35,14 +35,17 @@ For a real device or App Store build, set your Apple development team and produc
 
 Open `android` in Android Studio and let it sync Gradle. Then run the `app` configuration on an emulator or Android device.
 
-Command-line build after Gradle is available:
+Command-line build (Android Gradle Plugin 9.2.1, Gradle 9.4.1, compile SDK 37, target SDK 35). Android Studio's bundled Java works:
 
 ```sh
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME=~/Library/Android/sdk
 cd mobile/android
-gradle :app:assembleDebug
+gradle :app:assembleDebug -PeventdzWebUrl=https://eventdz.amplify.app
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-This machine currently does not have the Android SDK/Gradle CLI installed, so Android emulator QA needs Android Studio or command-line Android tooling installed first.
+The APK lands in `app/build/outputs/apk/debug/`. Build output and `local.properties` are git-ignored.
 
 ## What "all functions possible" means here
 
