@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Every account has a name and an Algerian phone. Organizers open a participant's contact card to call or WhatsApp them. Members can add Instagram and Facebook.
+**Goal:** Every account has a name and an Algerian phone. Organizers open a participant's contact card to call or WhatsApp them. Members can add Instagram and Facebook. Unread messages show on the Messages tab.
 
 **Architecture:** Pure helpers in an import-free `src/lib/profile-contact.ts`. One migration adds the social columns, the phone/social checks, phone capture at sign-up, a join-time phone backstop, and the social links in `get_event_participants`. A client `ProfileGate` sends incomplete accounts to `/setup-profile?next=…`. The dashboard opens a `Modal` contact card. Both native shells open WhatsApp, Instagram and Facebook links outside the app.
 
@@ -253,7 +253,33 @@ test('profileGateAllows lets sign-in, setup and legal pages through', () => {
 
 ---
 
-## Final checks (after Task 6)
+### Task 7: Unread count on the Messages tab
+
+Added 2026-12-29 at the owner's request ("notifications should be on messages directly", then "Count on both"): new messages show as a count on the Messages tab and stay in the bell.
+
+**Files:**
+- Modify: `src/contexts/ActivityContext.tsx` (context value gains `unreadMessages: number | null`)
+- Modify: `src/components/layout/BottomNav.tsx` (badge on the Messages icon)
+- Modify: `src/components/layout/TopNav.tsx` (badge after the Messages link label, `md+`)
+- Modify: `src/app/messages/page.tsx` (opening a chat clears its message alerts)
+- Test: `tests/message-count.test.mjs` (source-reading tests)
+
+**Interfaces:**
+- Produces: `useActivity()` → `{ unread, unreadMessages, revision, refresh }`. `unreadMessages` counts the member's notifications with `type = 'new_message'` and `is_read = false`, fetched in the same effect as `unread` (same `revision`, same realtime refresh).
+- Consumes: the existing `notifications` own-update rule (the notifications page already marks rows read).
+
+- [ ] **Step 1: Write the failing tests** in `tests/message-count.test.mjs`:
+  - `the activity counter also counts unread messages`: the ActivityContext source contains `unreadMessages`, `.eq('type', 'new_message')` and `.eq('is_read', false)`.
+  - `the Messages tab shows the count`: BottomNav and TopNav sources read `unreadMessages` from `useActivity()`, render it capped at `99+`, and label the link `` `${…}, ${unreadMessages} non lus` `` when the count is above 0.
+  - `opening a conversation clears its message alerts`: the messages page source updates `notifications` with `is_read: true` filtered by `.eq('type', 'new_message')` and `.eq('data->>chat_id', ` and then calls `refresh()` from `useActivity()`.
+- [ ] **Step 2: Run to see them fail**: `node --experimental-strip-types --test tests/message-count.test.mjs`
+- [ ] **Step 3: Implement.** The badge matches the bell's: `min-w-4 rounded-full bg-[var(--brand)] px-1 text-center text-[10px] font-bold leading-4 text-[var(--brand-ink)]`, absolutely placed at the icon's top end in BottomNav and inline after the label in TopNav. Clear the alerts in the messages page where it already updates `chat_members.last_read_at` for the opened chat, and check the write's `error`.
+- [ ] **Step 4: Run tests and type check**: the file passes; `npx tsc --noEmit` clean
+- [ ] **Step 5: Commit** `git add src/contexts/ActivityContext.tsx src/components/layout/BottomNav.tsx src/components/layout/TopNav.tsx src/app/messages/page.tsx tests/message-count.test.mjs && git commit -m "Messages tab shows unread messages; opening a chat clears its alerts"`
+
+---
+
+## Final checks (after Task 7)
 
 - [ ] `node --experimental-strip-types --test tests/*.test.mjs` → all passing, 0 failing
 - [ ] `npx tsc --noEmit` → no output; `npx next lint` → exit 0, 8 baseline warnings; `npx next build` → succeeds (stop the dev server first, then `rm -rf .next` before restarting it)
