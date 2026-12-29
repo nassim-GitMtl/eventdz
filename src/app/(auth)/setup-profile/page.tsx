@@ -184,7 +184,7 @@ export default function SetupProfilePage() {
                     onClick={() => toggleInterest(cat.id)}
                     className={`flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-center transition-colors ${
                       formData.interests.includes(cat.id)
-                        ? 'border-[var(--brand)] bg-[#f7ede6]'
+                        ? 'border-[var(--brand)] bg-[var(--brand-light)]'
                         : 'border-[var(--line)] hover:border-[var(--line-strong)]'
                     }`}
                   >
@@ -208,7 +208,7 @@ export default function SetupProfilePage() {
                   <label
                     key={opt.value}
                     className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
-                      formData.role_intent === opt.value ? 'border-[var(--brand)] bg-[#f7ede6]' : 'border-[var(--line)]'
+                      formData.role_intent === opt.value ? 'border-[var(--brand)] bg-[var(--brand-light)]' : 'border-[var(--line)]'
                     }`}
                   >
                     <input

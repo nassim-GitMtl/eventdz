@@ -137,7 +137,7 @@ export default function NotificationSettings() {
     <Link href="/notifications" className="text-sm text-[var(--brand-dark)]">Retour aux notifications</Link>
     <h1 className="section-title my-6">Mes préférences</h1>
     <section className="app-frame max-w-2xl space-y-6 p-6">
-      {error && <p role="alert" className="text-sm text-[#a43226]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       {loading ? <p role="status">Chargement…</p> : <>
         {([
           { key: 'messages', title: 'Messages des conversations' },

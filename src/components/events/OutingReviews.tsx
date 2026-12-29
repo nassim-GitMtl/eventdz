@@ -74,7 +74,7 @@ function ReviewForm({ initial, busy, onSubmit, onCancel }: {
         </div>
         <span className="text-sm text-[var(--ink-700)]" aria-live="polite">{rating ? ratingLabel(rating) : ''}</span>
       </div>
-      {missingRating && <p id="review-rating-missing" role="alert" className="mt-1 text-xs text-[#a43226]">Choisissez une note de 1 à 5.</p>}
+      {missingRating && <p id="review-rating-missing" role="alert" className="mt-1 text-xs text-[var(--danger)]">Choisissez une note de 1 à 5.</p>}
     </fieldset>
 
     <fieldset className="mt-4">
@@ -175,7 +175,7 @@ export function OutingReviews({ event, registration, now }: { event: Event; regi
       {reviews.map(review => <ReviewItem key={review.id} review={review} mine={review.id === mine?.id}
         actions={review.id === mine?.id && eligible && !editing ? <div className="mt-2 flex gap-3 text-xs font-semibold">
           <button type="button" className="text-[var(--brand-dark)] hover:underline" onClick={() => setEditing(true)}>Modifier</button>
-          <button type="button" className="text-[var(--ink-700)] hover:text-[#a43226]" disabled={busy} onClick={remove}>Supprimer</button>
+          <button type="button" className="text-[var(--ink-700)] hover:text-[var(--danger)]" disabled={busy} onClick={remove}>Supprimer</button>
         </div> : undefined} />)}
     </ul>}
   </section>

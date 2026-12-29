@@ -56,7 +56,7 @@ export function Step4Tickets({ formData, update, errors }: Props) {
               }}
               className={`p-3 rounded-xl border-2 text-center transition-colors ${
                 formData.pricing_type === opt.value
-                  ? 'border-[var(--brand)] bg-[#f7ede6]'
+                  ? 'border-[var(--brand)] bg-[var(--brand-light)]'
                   : 'border-[var(--line)] hover:border-[var(--line-strong)]'
               }`}
             >
@@ -96,14 +96,14 @@ export function Step4Tickets({ formData, update, errors }: Props) {
             <p id="payment-methods-label" className="text-sm font-medium text-[var(--ink-800)] mb-2 block">
               Méthodes de paiement acceptées
             </p>
-            {errors.payment_methods && <p role="alert" className="mb-2 text-xs text-[#a43226]">{errors.payment_methods}</p>}
+            {errors.payment_methods && <p role="alert" className="mb-2 text-xs text-[var(--danger)]">{errors.payment_methods}</p>}
             <div className="space-y-2" role="group" aria-labelledby="payment-methods-label">
               {PAYMENT_METHODS.map(method => (
                 <label
                   key={method.value}
                   className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                     formData.payment_methods?.includes(method.value)
-                      ? 'border-[var(--brand)] bg-[#f7ede6]'
+                      ? 'border-[var(--brand)] bg-[var(--brand-light)]'
                       : 'border-[var(--line)] hover:border-[var(--line-strong)]'
                   }`}
                 >

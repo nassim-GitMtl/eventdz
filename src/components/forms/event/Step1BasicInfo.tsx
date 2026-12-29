@@ -121,7 +121,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
               onClick={() => update('is_public', opt.value)}
               className={`p-3 rounded-xl border-2 text-left transition-colors ${
                 formData.is_public === opt.value
-                  ? 'border-[var(--brand)] bg-[#f7ede6]'
+                  ? 'border-[var(--brand)] bg-[var(--brand-light)]'
                   : 'border-[var(--line)] hover:border-[var(--line-strong)]'
               }`}
             >
@@ -158,7 +158,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
                 type="button"
                 onClick={() => removeImage(i)}
                 aria-label={`Retirer la photo ${existing.length + i + 1}`}
-                className="absolute top-1 right-1 w-5 h-5 bg-[#a43226] text-white rounded-full flex items-center justify-center"
+                className="absolute top-1 right-1 w-5 h-5 bg-[var(--danger)] text-white rounded-full flex items-center justify-center"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -183,7 +183,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
           onChange={handleImageUpload}
           className="hidden"
         />
-        {(uploadError || errors.images) && <p role="alert" className="mt-2 text-sm text-[#a43226]">{uploadError || errors.images}</p>}
+        {(uploadError || errors.images) && <p role="alert" className="mt-2 text-sm text-[var(--danger)]">{uploadError || errors.images}</p>}
       </div>
 
       <div className="space-y-3 border-t border-[var(--line)] pt-5">
@@ -193,7 +193,7 @@ export function Step1BasicInfo({ formData, update, errors }: Props) {
           <Input key={i} label={`Lien social ${i + 1}`} type="url" placeholder="https://www.instagram.com/votre-page" value={links[i] ?? ''} maxLength={500}
             onChange={e => { const next = [...links]; next[i] = e.target.value; update('social_links', next) }} />
         ))}
-        {errors.social_links && <p role="alert" className="text-sm text-[#a43226]">{errors.social_links}</p>}
+        {errors.social_links && <p role="alert" className="text-sm text-[var(--danger)]">{errors.social_links}</p>}
       </div>
     </div>
   )

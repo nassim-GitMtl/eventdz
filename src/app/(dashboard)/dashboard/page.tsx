@@ -313,7 +313,7 @@ export default function DashboardPage() {
             onClick={() => setActiveTab(tab.key)}
             className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap flex-shrink-0 ${
               activeTab === tab.key
-                ? 'bg-white text-[var(--brand-dark)] shadow-[0_8px_20px_rgba(69,49,27,0.08)]'
+                ? 'bg-white text-[var(--brand-dark)] shadow-[var(--shadow-xs)]'
                 : 'text-[var(--ink-700)] hover:text-[var(--ink-950)]'
             }`}
           >
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                       <span className={`text-xs px-2.5 py-1 rounded-full font-semibold ${getEventStatusColor(event.status)}`}>
                         {event.status}
                       </span>
-                      {event.is_featured && <span className="text-xs text-[#8a5628] font-medium">À la une</span>}
+                      {event.is_featured && <span className="text-xs text-[var(--brand-dark)] font-medium">À la une</span>}
                     </div>
                     <h3 className="font-semibold text-[var(--ink-950)] truncate">{event.title}</h3>
                     <p className="text-sm text-[var(--ink-700)] mt-0.5">
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                     <Link href={`/events/create?edit=${event.id}`}>
                       <Button size="sm" variant="outline"><Edit className="w-3 h-3" /> Modifier</Button>
                     </Link>
-                    <button type="button" onClick={() => handleDeleteEvent(event.id)} aria-label={`Retirer ${event.title}`} title="Retirer" className="p-2 text-[#bf442d] hover:bg-[rgba(252,228,223,0.5)] rounded-xl transition-colors">
+                    <button type="button" onClick={() => handleDeleteEvent(event.id)} aria-label={`Retirer ${event.title}`} title="Retirer" className="p-2 text-[var(--danger)] hover:bg-[var(--danger-soft)] rounded-xl transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -504,7 +504,7 @@ export default function DashboardPage() {
       {/* Revenue tab */}
       {activeTab === 'revenue' && (
         <div className="space-y-4">
-          <div className="rounded-[24px] bg-[linear-gradient(135deg,#17665f,#249183)] text-white p-6 text-center shadow-[0_14px_32px_rgba(27,123,115,0.22)]">
+          <div className="rounded-[24px] bg-[var(--forest)] text-white p-6 text-center">
             <p className="text-sm text-white/70 mb-1">Revenus totaux estimés</p>
             <p className="font-display text-[2.8rem] leading-none">{totalRevenue.toLocaleString()} DA</p>
             <p className="text-sm text-white/60 mt-2">Basé sur {totalParticipants} participants</p>
@@ -520,7 +520,7 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-          <div className="rounded-[20px] bg-[rgba(247,223,202,0.4)] border border-[rgba(216,109,56,0.16)] p-4">
+          <div className="rounded-[20px] bg-[var(--brand-light)] border border-[var(--line)] p-4">
             <p className="text-sm text-[var(--ink-800)]">
               Les revenus affichés sont des estimations. Le suivi précis des paiements est disponible dans la section Participants.
             </p>
@@ -591,10 +591,10 @@ export default function DashboardPage() {
             placeholder="Votre message aux participants..."
             rows={4}
           />
-          <label className={cn('flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border p-3 transition-colors', announcement.urgent ? 'border-[#e8c4bd] bg-[#fbeeeb]' : 'border-[var(--line)] bg-white')}>
-            <input type="checkbox" checked={announcement.urgent} onChange={e => setAnnouncement(prev => ({ ...prev, urgent: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#a43226]" />
+          <label className={cn('flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border p-3 transition-colors', announcement.urgent ? 'border-[var(--danger)]/25 bg-[var(--danger-soft)]' : 'border-[var(--line)] bg-white')}>
+            <input type="checkbox" checked={announcement.urgent} onChange={e => setAnnouncement(prev => ({ ...prev, urgent: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[var(--danger)]" />
             <span className="text-sm">
-              <span className="flex items-center gap-1.5 font-semibold text-[var(--ink-950)]"><AlertTriangle className="h-4 w-4 text-[#a43226]" aria-hidden="true" />Urgent</span>
+              <span className="flex items-center gap-1.5 font-semibold text-[var(--ink-950)]"><AlertTriangle className="h-4 w-4 text-[var(--danger)]" aria-hidden="true" />Urgent</span>
               <span className="mt-0.5 block text-xs leading-relaxed text-[var(--ink-500)]">Changement de dernière minute : prévient aussi les membres en attente, même s’ils ont coupé les annonces, et l’épingle dans le groupe de l’événement.</span>
             </span>
           </label>

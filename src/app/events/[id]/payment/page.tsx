@@ -104,8 +104,8 @@ export default function PaymentPage() {
 
         {uploaded || participant.payment_status === 'proof_uploaded' || participant.payment_status === 'confirmed' ? (
           <div className="surface-card rounded-[28px] p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[rgba(34,197,94,0.12)]">
-              <CheckCircle className="w-7 h-7 text-[#16a34a]" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-[var(--success-soft)]">
+              <CheckCircle className="w-7 h-7 text-[var(--success)]" />
             </div>
             <h2 className="font-display text-[1.5rem] text-[var(--ink-950)] mb-2">
               {participant.payment_status === 'confirmed' ? 'Paiement confirmé !' : 'Preuve envoyée !'}
@@ -170,14 +170,14 @@ export default function PaymentPage() {
 
                 <label className={`flex flex-col items-center justify-center gap-3 p-6 border-2 border-dashed rounded-[18px] cursor-pointer transition-colors ${
                   proofFile
-                    ? 'border-[#22c55e] bg-[rgba(34,197,94,0.06)]'
-                    : 'border-[var(--line)] hover:border-[var(--brand)] hover:bg-[rgba(216,109,56,0.04)]'
+                    ? 'border-[var(--success)] bg-[var(--success-soft)]'
+                    : 'border-[var(--line)] hover:border-[var(--brand)] hover:bg-[var(--brand-light)]'
                 }`}>
                   {proofFile ? (
                     <>
-                      <CheckCircle className="w-8 h-8 text-[#16a34a]" />
-                      <p className="text-sm font-medium text-[#16a34a]">{proofFile.name}</p>
-                      <p className="text-xs text-[#16a34a]/70">{(proofFile.size / 1024 / 1024).toFixed(1)} MB</p>
+                      <CheckCircle className="w-8 h-8 text-[var(--success)]" />
+                      <p className="text-sm font-medium text-[var(--success)]">{proofFile.name}</p>
+                      <p className="text-xs text-[var(--success)]/70">{(proofFile.size / 1024 / 1024).toFixed(1)} MB</p>
                     </>
                   ) : (
                     <>
@@ -202,7 +202,7 @@ export default function PaymentPage() {
                   rows={2}
                 />
 
-                <div className="flex gap-2 rounded-[14px] bg-[rgba(216,109,56,0.08)] p-3">
+                <div className="flex gap-2 rounded-[14px] bg-[var(--brand-light)] p-3">
                   <AlertCircle className="w-4 h-4 text-[var(--brand)] flex-shrink-0 mt-0.5" />
                   <p className="text-xs text-[var(--ink-700)]">
                     Votre inscription sera confirmée après vérification par l&apos;organisateur. Votre preuve reste privée.

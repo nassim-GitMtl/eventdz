@@ -103,7 +103,7 @@ export default function OrganizerAccessPage() {
             <Textarea label="Quels événements souhaitez-vous organiser ?" required minLength={10} maxLength={2000}
               value={message} onChange={event => setMessage(event.target.value)}
               hint="Décrivez vos activités, votre expérience et les lieux envisagés (10 à 2 000 caractères)." />
-            {error && <p role="alert" className="text-sm text-[#bf442d]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
             <Button type="submit" fullWidth loading={saving}>Envoyer ma demande</Button>
             <p className="text-xs leading-relaxed text-[var(--ink-700)]">L&apos;envoi ne donne pas immédiatement accès à la création. Un administrateur doit vous contacter et approuver votre demande.</p>
           </form>

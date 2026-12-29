@@ -29,8 +29,8 @@ export function LandingHero({ search, wilaya, onSearchChange, onWilayaChange, on
         className="-z-20 object-cover object-[30%_60%] sm:object-[center_60%]"
       />
       {/* Neutral scrims keep white text legible over the bright sky */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[rgba(22,16,12,0.86)] via-[rgba(22,16,12,0.42)] to-[rgba(22,16,12,0.08)]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-[rgba(22,16,12,0.5)] to-transparent sm:block rtl:bg-gradient-to-l" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-[rgba(0,0,0,0.86)] via-[rgba(0,0,0,0.42)] to-[rgba(0,0,0,0.08)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-[rgba(0,0,0,0.5)] to-transparent sm:block rtl:bg-gradient-to-l" />
 
       <div className="px-5 pb-6 pt-28 sm:px-8 sm:pb-8 sm:pt-36 md:px-10 lg:pt-44">
         <p className="mb-3 flex items-center gap-2 text-sm text-white/80">

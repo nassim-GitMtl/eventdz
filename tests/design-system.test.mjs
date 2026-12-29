@@ -132,3 +132,15 @@ test('chrome mirrors in Arabic', async () => {
     assert.doesNotMatch(await source(`components/layout/${file}.tsx`), physicalSides, file)
   }
 })
+
+test('no leftover warm browns or loose status colors', async () => {
+  const warm = /rgba\((117|125|140|150|104|120|69|200|216|22|33|23|27), ?(88|95|108|122|79|94|49|174|109|16|28|30|36), ?\d+|#(a89882|f7ede6|f3ebe0|e8dcc9|e8c4bd|b5ada4|8a5628|fbfaf7|fffdf9|eee6dc|e2d5c0|fbeeeb|f7d0b0|d8593f|1c8a79|14695d)\b/i
+  const status = /#(bf442d|a43226|16a34a|17665f|b33f30|932e23)\b/i
+  const offenders = []
+  // Category colors in src/data are data, not styling: they never reach the screen.
+  for (const file of (await sourceFiles()).filter(path => !path.startsWith('src/data/'))) {
+    const text = await read(file)
+    if (warm.test(text) || status.test(text)) offenders.push(file)
+  }
+  assert.deepEqual(offenders, [])
+})

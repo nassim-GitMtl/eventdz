@@ -310,7 +310,7 @@ export function EventDetailClient({ event }: Props) {
                 <h1 className="font-display text-[2rem] leading-tight text-[var(--ink-950)]">{event.title}</h1>
                 <button
                   onClick={() => setShowReportModal(true)}
-                  className="p-2 rounded-xl text-[var(--ink-500)] hover:text-[#bf442d] hover:bg-[rgba(252,228,223,0.5)] transition-colors flex-shrink-0"
+                  className="p-2 rounded-xl text-[var(--ink-500)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors flex-shrink-0"
                   title="Signaler"
                 >
                   <Flag className="w-4 h-4" />
@@ -698,7 +698,7 @@ export function EventDetailClient({ event }: Props) {
               onClick={() => setReportReason(reason)}
               className={`w-full p-3.5 rounded-[18px] text-left text-sm font-medium transition-colors ${
                 reportReason === reason
-                  ? 'bg-[rgba(252,228,223,0.8)] border border-[rgba(216,89,63,0.2)] text-[#bf442d]'
+                  ? 'bg-[var(--danger-soft)] border border-[var(--danger)]/20 text-[var(--danger)]'
                   : 'hover:bg-[var(--bg-muted)] border border-[var(--line)] text-[var(--ink-800)]'
               }`}
             >

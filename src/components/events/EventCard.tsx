@@ -43,8 +43,8 @@ export function EventCard({ event, onSave, isSaved, className, ended }: EventCar
   return <article className={cn('surface-card card-lift group relative overflow-hidden rounded-[var(--radius-2xl)]', className)}>
     <Link href={`/events/${event.id}`} aria-label={event.title} className="relative block aspect-[4/3] overflow-hidden bg-[var(--bg-muted)]">
       {image ? <Image src={image.url} alt={event.title} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" className="object-cover" /> : <EventPoster event={event} />}
-      {image && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[rgba(22,16,12,0.35)] to-transparent" />}
-      <span className="absolute start-3 top-3 flex min-w-12 flex-col items-center rounded-[var(--radius-md)] bg-white px-2 py-1.5 leading-none text-[var(--ink-950)] shadow-[0_2px_8px_rgba(22,16,12,0.12)]">
+      {image && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[rgba(0,0,0,0.35)] to-transparent" />}
+      <span className="absolute start-3 top-3 flex min-w-12 flex-col items-center rounded-[var(--radius-md)] bg-white px-2 py-1.5 leading-none text-[var(--ink-950)] shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
         <span className="font-display text-xl tabular-nums">{formatDate(event.start_date, locale, 'd')}</span>
         <span className="mt-1 text-[11px] text-[var(--ink-700)]">{formatDate(event.start_date, locale, 'MMM')}</span>
       </span>

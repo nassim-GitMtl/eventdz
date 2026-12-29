@@ -142,7 +142,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
                     onChange={e => updateAgendaItem(i, 'title', e.target.value)}
                     className="flex-1"
                   />
-                  <button type="button" onClick={() => removeAgendaItem(i)} className="text-[#a43226] hover:text-[#a43226] p-1">
+                  <button type="button" onClick={() => removeAgendaItem(i)} className="text-[var(--danger)] hover:text-[var(--danger)] p-1">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>

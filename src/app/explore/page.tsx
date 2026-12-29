@@ -394,7 +394,7 @@ function ExploreContent() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-colors lg:hidden',
                 showFilters
-                  ? 'border-[var(--brand)] bg-[rgba(216,109,56,0.08)] text-[var(--brand-dark)]'
+                  ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
                   : 'border-[var(--line-strong)] bg-white/80 text-[var(--ink-800)]'
               )}
             >
@@ -412,7 +412,7 @@ function ExploreContent() {
               <button
                 key={chip.key}
                 onClick={() => removeChip(chip.key)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(216,109,56,0.1)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[rgba(216,109,56,0.18)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-light)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[#ffd3bf]"
               >
                 {chip.label}
                 <X className="h-3 w-3" />

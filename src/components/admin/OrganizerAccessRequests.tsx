@@ -63,7 +63,7 @@ export function OrganizerAccessRequests() {
         <Button size="sm" variant="outline" disabled={loading || saving} onClick={() => setRetry(value => value + 1)}>Actualiser</Button>
       </div>
       <p className="text-sm text-[var(--ink-700)]">Contactez chaque candidat avant d&apos;approuver. Cette approbation donne accès à la création, pas au statut vérifié.</p>
-      {error && <p role="alert" className="text-sm text-[#bf442d]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--danger)]">{error}</p>}
       {loading ? <p role="status">Chargement…</p> : !requests.length ? <p>Aucune demande en attente.</p> : requests.map(request => (
         <article key={request.id} className="surface-card space-y-3 rounded-[20px] p-5">
           <h4 className="font-semibold">{request.full_name}</h4>

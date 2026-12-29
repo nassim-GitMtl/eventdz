@@ -36,7 +36,7 @@ export function Step5Safety({ formData, update }: Props) {
               onClick={() => update('gender_restriction', opt.value)}
               className={`p-3 rounded-xl border-2 text-center text-sm transition-colors ${
                 formData.gender_restriction === opt.value
-                  ? 'border-[var(--brand)] bg-[#f7ede6] text-[var(--brand-dark)] font-medium'
+                  ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)] font-medium'
                   : 'border-[var(--line)] text-[var(--ink-800)] hover:border-[var(--line-strong)]'
               }`}
             >
