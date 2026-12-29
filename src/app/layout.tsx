@@ -6,6 +6,7 @@ import { BottomNav } from '@/components/layout/BottomNav'
 import { KeyboardAware } from '@/components/layout/KeyboardAware'
 import { NativePushSync } from '@/components/layout/NativePushSync'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { ProfileGate } from '@/components/layout/ProfileGate'
 import { LocaleProvider } from '@/contexts/LocaleContext'
 import { ActivityProvider } from '@/contexts/ActivityContext'
 import { AppMain } from '@/components/layout/AppMain'
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <BottomNav />
             <KeyboardAware />
             <NativePushSync />
+            <ProfileGate />
             <ServiceWorkerRegistrar />
             <Toaster
               position="top-center"

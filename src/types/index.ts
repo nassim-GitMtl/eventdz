@@ -25,6 +25,8 @@ export interface Profile {
   interests: string[]
   emergency_contact_name: string | null
   emergency_contact_phone: string | null
+  instagram: string | null
+  facebook: string | null
   role: UserRole
   is_verified: boolean
   is_banned: boolean

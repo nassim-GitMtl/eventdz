@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { AuthShell } from '@/components/layout/AuthShell'
 import { useLocale } from '@/hooks/useLocale'
-import { validateAlgerianPhone } from '@/lib/utils'
+import { normalizePhone } from '@/lib/profile-contact'
 import toast from 'react-hot-toast'
 
 export default function RegisterPage() {
@@ -35,8 +35,8 @@ export default function RegisterPage() {
     if (!formData.fullName.trim()) newErrors.fullName = 'Nom requis'
     if (!formData.email) newErrors.email = 'Email requis'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) newErrors.email = 'Email invalide'
-    if (formData.phone && !validateAlgerianPhone(formData.phone)) {
-      newErrors.phone = 'Numéro algérien invalide (ex: 0551234567)'
+    if (!normalizePhone(formData.phone)) {
+      newErrors.phone = 'Numéro algérien requis (ex : 0551234567)'
     }
     if (!formData.password) newErrors.password = 'Mot de passe requis'
     else if (formData.password.length < 6) newErrors.password = 'Au moins 6 caractères'
@@ -56,7 +56,7 @@ export default function RegisterPage() {
         email: formData.email,
         password: formData.password,
         options: {
-          data: { full_name: formData.fullName, phone: formData.phone || null },
+          data: { full_name: formData.fullName.trim(), phone: normalizePhone(formData.phone) },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       })
@@ -116,15 +116,16 @@ export default function RegisterPage() {
               required
             />
             <Input
-              label={`${t('phone')} (facultatif)`}
+              label={t('phone')}
               type="tel"
               value={formData.phone}
               onChange={e => update('phone', e.target.value)}
               error={errors.phone}
               placeholder="0551 234 567"
               leftIcon={<Phone className="w-4 h-4" />}
-              hint="Format algérien: 05/06/07 XXXXXXXX"
+              hint="Format algérien: 05/06/07 XXXXXXXX. Les organisateurs de vos sorties pourront vous appeler."
               autoComplete="tel"
+              required
             />
             <Input
               label={t('password')}
