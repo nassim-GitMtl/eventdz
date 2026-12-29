@@ -90,3 +90,19 @@ export function likePattern(query: string): string {
   if (!text) return ''
   return `%${text.replace(/[\\%_]/g, character => `\\${character}`)}%`
 }
+
+const REFUSALS: [string, string][] = [
+  ['Administrator access required', 'Cette action est réservée aux administrateurs.'],
+  ['A reason is required', 'Indiquez un motif.'],
+  ['This event is not under review', 'Cette sortie n’est plus en attente d’examen.'],
+  ['Only published events can be cancelled', 'Seule une sortie publiée peut être annulée.'],
+  ['This event has already ended', 'Cette sortie est déjà terminée.'],
+  ['Moderation reason is too long', 'Le motif ne peut pas dépasser 1000 caractères.'],
+  ['Event not found', 'Sortie introuvable.'],
+]
+
+/** The database's moderation refusals, in French. */
+export function moderationError(error: unknown): string {
+  const message = error && typeof error === 'object' && 'message' in error && typeof error.message === 'string' ? error.message : ''
+  return REFUSALS.find(([english]) => message.includes(english))?.[1] ?? 'L’action n’a pas abouti. Réessayez.'
+}

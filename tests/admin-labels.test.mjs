@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ADMIN_EVENT_FILTERS, adminEventQuery, eventStatusLabel, roleLabel, canCancelEvent,
-  adminActionSentence, likePattern, MODERATION_REASON_MAX,
+  adminActionSentence, likePattern, MODERATION_REASON_MAX, moderationError,
 } from '../src/lib/admin-labels.ts'
 
 const now = Date.parse('2027-01-10T12:00:00Z')
@@ -72,4 +72,17 @@ test('search text is matched literally', () => {
   assert.equal(likePattern('50%_off,now'), '%50\\%\\_off,now%')
   assert.equal(likePattern('a\\b'), '%a\\\\b%')
   assert.equal(likePattern('   '), '')
+})
+
+test('database refusals read in French', () => {
+  const said = message => moderationError({ message })
+  assert.equal(said('Administrator access required'), 'Cette action est réservée aux administrateurs.')
+  assert.equal(said('A reason is required'), 'Indiquez un motif.')
+  assert.equal(said('This event is not under review'), 'Cette sortie n’est plus en attente d’examen.')
+  assert.equal(said('Only published events can be cancelled'), 'Seule une sortie publiée peut être annulée.')
+  assert.equal(said('This event has already ended'), 'Cette sortie est déjà terminée.')
+  assert.equal(said('Moderation reason is too long'), 'Le motif ne peut pas dépasser 1000 caractères.')
+  assert.equal(said('Event not found'), 'Sortie introuvable.')
+  assert.equal(said('connection reset'), 'L’action n’a pas abouti. Réessayez.')
+  assert.equal(moderationError(null), 'L’action n’a pas abouti. Réessayez.')
 })
