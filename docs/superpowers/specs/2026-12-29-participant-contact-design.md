@@ -12,7 +12,7 @@ Organizers need to reach the people who join their outings: before accepting the
 - `/setup-profile` follows sign-up but nothing enforces it. Email confirmation, Google sign-in, or leaving the page all skip it. On the live database both accounts have no phone (read-only count, 2026-12-29).
 - `get_event_participants` already gives the organizer each participant's phone and email for every status. The dashboard shows name and email on screen, and the phone only in the CSV export.
 - `profiles` has no instagram or facebook columns (only `organizer_profiles` does). The `public_profiles` view must not expose them.
-- Both native apps already hand `tel:` and `https://wa.me` links to the phone.
+- Both native apps hand `tel:` and `mailto:` to the phone, but load every https link inside the app, so `wa.me`, instagram.com and facebook.com would open in the app's web view instead of WhatsApp, Instagram or Facebook (found while planning; `EventDZWebView.swift` decidePolicyFor, `MainActivity.java` openExternal).
 
 ## Goals
 
@@ -46,6 +46,7 @@ Organizers need to reach the people who join their outings: before accepting the
 - Phones are stored normalized as `0XXXXXXXXX` with spaces removed. The client validates Algerian mobiles with the existing `validateAlgerianPhone`. The database stays as permissive as `request_organizer_access` (`^\+?[0-9]{8,15}$`) so that flow keeps working.
 - `handle_new_user` also stores `raw_user_meta_data->>'phone'` when it matches that pattern, else null (the gate catches it).
 - New columns `profiles.instagram` and `profiles.facebook` (text, nullable, https URL on the allowed hosts, ≤ 200 chars) get a CHECK each. `get_event_participants` adds both to the profile it returns.
+- Both apps open links to wa.me, api.whatsapp.com, instagram.com, facebook.com, m.facebook.com and fb.com (with or without www) outside the app. It's a fixed list of hosts, so Google sign-in redirects stay in the app. The iPhone app needs a reinstall to get it.
 - The card is the existing `Modal` component. New copy is French, like the rest of the dashboard.
 - Pure helpers (`isProfileComplete`, `normalizePhone`, `whatsappLink`, `normalizeSocialLink`) live in a new import-free `src/lib/profile-contact.ts`, so node tests can load them.
 
