@@ -172,7 +172,7 @@ function ExploreContent() {
 
   const filterSidebar = (
     <aside className={cn(
-      'border-b border-[var(--line)] bg-[var(--bg-app)] px-5 py-6 lg:border-b-0 lg:border-r',
+      'self-start rounded-[var(--radius-2xl)] bg-white p-5 lg:sticky lg:top-28',
       showFilters ? 'block' : 'hidden lg:block'
     )}>
       <div className="space-y-6">
@@ -339,11 +339,11 @@ function ExploreContent() {
 
   return (
     <div className="app-page">
-      <div className="app-frame">
+      <div>
 
         {/* Top search bar */}
-        <div className="border-b border-[var(--line)] px-5 py-5 md:px-8 md:py-6">
-          <div className="mb-4 md:mb-5">
+        <div className="px-1 pb-6 pt-2 sm:px-0 sm:pt-4">
+          <div className="mb-5 md:mb-6">
             <h1 className="section-title-lg">
               Trouver votre prochaine sortie
             </h1>
@@ -351,7 +351,7 @@ function ExploreContent() {
 
           {/* Search + wilaya: results update as you type, so there is no search button */}
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_210px]">
-            <div className="flex items-center gap-3 rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white/90 px-4 py-3 focus-within:border-[var(--brand)] focus-within:ring-2 focus-within:ring-[var(--brand-glow)] transition-colors">
+            <div className="flex items-center gap-3 rounded-[var(--radius-xl)] bg-white px-4 py-3.5 shadow-[var(--shadow-xs)] transition-shadow focus-within:ring-2 focus-within:ring-[var(--brand-dark)]">
               <Search className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" strokeWidth={2} />
               <input
                 type="text"
@@ -360,7 +360,7 @@ function ExploreContent() {
                 onChange={e => updateFilter('search', e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && updateFilter('search', filters.search)}
                 placeholder={t('searchPlaceholder')}
-                className="w-full bg-transparent text-[0.875rem] text-[var(--ink-950)] placeholder:text-[var(--ink-500)] focus:outline-none"
+                className="w-full bg-transparent text-[0.9375rem] text-[var(--ink-950)] placeholder:text-[var(--ink-500)] focus:outline-none"
               />
               {filters.search && (
                 <button aria-label="Effacer la recherche" onClick={() => updateFilter('search', '')} className="flex-shrink-0 transition-colors hover:text-[var(--ink-950)]">
@@ -369,13 +369,13 @@ function ExploreContent() {
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 rounded-[var(--radius-xl)] border border-[var(--line-strong)] bg-white/90 px-4 py-3">
+            <div className="flex items-center gap-2.5 rounded-[var(--radius-xl)] bg-white px-4 py-3.5 shadow-[var(--shadow-xs)] focus-within:ring-2 focus-within:ring-[var(--brand-dark)]">
               <MapPin className="h-4 w-4 flex-shrink-0 text-[var(--ink-500)]" strokeWidth={1.75} />
               <select
                 aria-label="Wilaya"
                 value={filters.wilaya_id ?? ''}
                 onChange={e => updateFilter('wilaya_id', e.target.value ? Number(e.target.value) : null)}
-                className="w-full bg-transparent text-[0.875rem] text-[var(--ink-800)] focus:outline-none"
+                className="w-full bg-transparent text-[0.9375rem] text-[var(--ink-800)] focus:outline-none"
               >
                 <option value="">{t('allWilayas')}</option>
                 {WILAYAS.map(w => (
@@ -394,8 +394,8 @@ function ExploreContent() {
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold transition-colors lg:hidden',
                 showFilters
-                  ? 'border-[var(--brand)] bg-[var(--brand-light)] text-[var(--brand-dark)]'
-                  : 'border-[var(--line-strong)] bg-white/80 text-[var(--ink-800)]'
+                  ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]'
+                  : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)]'
               )}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
@@ -440,7 +440,7 @@ function ExploreContent() {
               </button>
             )}
             {currentUrl !== '/explore' && <button onClick={shareSearch} className="rounded-full border border-[var(--line-strong)] px-3 py-2 text-xs font-semibold text-[var(--brand-dark)] transition-colors hover:bg-[var(--bg-muted)]"><span className="sm:hidden">Partager</span><span className="hidden sm:inline">Partager la recherche</span></button>}
-            <div className="flex rounded-full border border-[var(--line-strong)] bg-white/80 p-1">
+            <div className="flex rounded-full bg-white p-1 shadow-[var(--shadow-xs)]">
               <button
                 onClick={() => updateFilter('view', 'grid')}
                 aria-label="Vue grille"
@@ -471,7 +471,7 @@ function ExploreContent() {
         </div>
 
         {savedSearches.length > 0 && (
-          <nav aria-label="Recherches enregistrées" className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-5 py-3 md:px-8">
+          <nav aria-label="Recherches enregistrées" className="mb-4 flex flex-wrap items-center gap-2">
             <span className="text-xs text-[var(--ink-500)]">Recherches enregistrées</span>
             {savedSearches.map(item => (
               <span key={item.url} className="inline-flex items-center rounded-full border border-[var(--line)] bg-white text-xs">
@@ -490,10 +490,10 @@ function ExploreContent() {
         )}
 
         {/* Body: sidebar + results */}
-        <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
           {filterSidebar}
 
-          <div className="px-5 py-6 md:px-8">
+          <div className="min-w-0">
             {/* Results header: hidden when there is nothing to count or sort */}
             {(loading || error || events.length > 0) && <div className="mb-5 flex items-center justify-between gap-3">
               <p className="text-[0.875rem] text-[var(--ink-700)]">
@@ -502,7 +502,7 @@ function ExploreContent() {
                   : error ? 'Résultats indisponibles' : `${events.length}${hasMore ? '+' : ''} événement${events.length !== 1 ? 's' : ''} affiché${events.length !== 1 ? 's' : ''}`
                 }
               </p>
-              <div className="flex-shrink-0 rounded-[var(--radius-md)] border border-[var(--line-strong)] bg-white/80 px-3 py-2">
+              <div className="flex-shrink-0 rounded-full bg-white px-3 py-2 shadow-[var(--shadow-xs)]">
                 <select
                   value={filters.sort ?? 'newest'}
                   onChange={e => updateFilter('sort', e.target.value)}
@@ -517,7 +517,7 @@ function ExploreContent() {
             </div>}
 
             {/* Events grid or list */}
-            {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-white p-4 text-sm"><p>{error}</p><Button variant="outline" onClick={refresh}>Réessayer</Button></div>}
+            {error && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-xl)] bg-white p-4 text-sm"><p>{error}</p><Button variant="outline" onClick={refresh}>Réessayer</Button></div>}
             {loading && events.length === 0 ? (
               <EventListSkeleton count={9} />
             ) : events.length === 0 && !error ? (
@@ -528,7 +528,7 @@ function ExploreContent() {
                 onReset={activeFilterCount > 0 || filters.search ? resetFilters : undefined}
               />
             ) : filters.view === 'grid' ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:gap-5">
                 {events.map(event => <EventCard key={event.id} event={event} />)}
               </div>
             ) : (
@@ -552,7 +552,7 @@ function ExploreContent() {
 
 export default function ExplorePage() {
   return (
-    <Suspense fallback={<div className="app-page"><div className="app-frame px-5 py-8 md:px-8"><EventListSkeleton count={9} /></div></div>}>
+    <Suspense fallback={<div className="app-page pt-4"><EventListSkeleton count={9} /></div>}>
       <ExploreContent />
     </Suspense>
   )

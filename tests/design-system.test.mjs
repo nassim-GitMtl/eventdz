@@ -204,3 +204,9 @@ test('the phone booking bar is forest with the orange action', async () => {
   const detail = await source('app/events/[id]/EventDetailClient.tsx')
   assert.match(detail, /hide-with-keyboard fixed[^`]*bg-\[var\(--forest\)\]/)
 })
+
+test('explore leads with a big title and no framed box', async () => {
+  const explore = await source('app/explore/page.tsx')
+  assert.match(explore, /<h1 className="section-title-lg/)
+  assert.doesNotMatch(explore, /app-frame/)
+})
