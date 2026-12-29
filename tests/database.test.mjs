@@ -45,6 +45,7 @@ test('launch hardening enforces privacy, moderation, capacity and payment author
     await db.exec(await readFile(new URL('../supabase/migrations/202612270005_publish_alert_fixes.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612280001_outing_reviews.sql', import.meta.url), 'utf8'))
     await db.exec(await readFile(new URL('../supabase/migrations/202612290001_admin_moderation.sql', import.meta.url), 'utf8'))
+    await db.exec(await readFile(new URL('../supabase/migrations/202612290002_participant_contact.sql', import.meta.url), 'utf8'))
     await db.exec(`
       GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated;
       GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA storage TO authenticated;
@@ -66,8 +67,8 @@ test('launch hardening enforces privacy, moderation, capacity and payment author
     }
     const scalar = async (query, values = []) => Object.values((await db.query(query, values)).rows[0])[0]
     await db.exec("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
-    for (const name of ['manager', 'alice', 'bob', 'admin']) {
-      await db.query('INSERT INTO auth.users (id, email) VALUES ($1, $2)', [ids[name], `${name}@example.test`])
+    for (const [index, name] of ['manager', 'alice', 'bob', 'admin'].entries()) {
+      await db.query('INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)', [ids[name], `${name}@example.test`, { full_name: name, phone: `055100000${index + 1}` }])
     }
     await db.query("UPDATE public.profiles SET role = 'organizer' WHERE user_id = $1", [ids.manager])
     await db.query("UPDATE public.profiles SET role = 'admin' WHERE user_id = $1", [ids.admin])

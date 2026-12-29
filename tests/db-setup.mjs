@@ -43,7 +43,7 @@ export async function freshDatabase() {
   await db.exec(messaging)
   await db.exec(await readFile(new URL('../supabase/migrations/202612050002_release_features.sql', import.meta.url), 'utf8'))
   // Later migrations, each applied twice to prove they can be re-run safely.
-  for (const name of ['202612230001_rejoin_registration', '202612230002_registration_alerts', '202612270001_follows_and_event_updates', '202612270002_wilaya_alerts', '202612270003_payment_deadline', '202612270004_native_push', '202612270005_publish_alert_fixes', '202612280001_outing_reviews', '202612290001_admin_moderation']) {
+  for (const name of ['202612230001_rejoin_registration', '202612230002_registration_alerts', '202612270001_follows_and_event_updates', '202612270002_wilaya_alerts', '202612270003_payment_deadline', '202612270004_native_push', '202612270005_publish_alert_fixes', '202612280001_outing_reviews', '202612290001_admin_moderation', '202612290002_participant_contact']) {
     const sql = await readFile(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), 'utf8')
     await db.exec(sql)
     await db.exec(sql)
@@ -60,7 +60,7 @@ export async function freshDatabase() {
   }
   const scalar = async (query, values = []) => Object.values((await db.query(query, values)).rows[0])[0]
   await db.exec("SELECT set_config('request.jwt.claim.role', 'service_role', false)")
-  for (const name of ['manager', 'alice', 'bob']) await db.query('INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)', [ids[name], `${name}@example.test`, { full_name: name[0].toUpperCase() + name.slice(1) }])
+  for (const [index, name] of ['manager', 'alice', 'bob'].entries()) await db.query('INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, $3)', [ids[name], `${name}@example.test`, { full_name: name[0].toUpperCase() + name.slice(1), phone: `055100000${index + 1}` }])
   await db.query("UPDATE public.profiles SET role = 'organizer' WHERE user_id = $1", [ids.manager])
   for (const [eventId, price, waitlist] of [[ids.free, 0, true], [ids.paid, 100, false]]) {
     await db.query(`INSERT INTO public.events (id, organizer_id, title, slug, description, start_date, end_date,

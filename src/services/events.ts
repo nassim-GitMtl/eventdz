@@ -275,6 +275,7 @@ const JOIN_ERRORS: [RegExp, string][] = [
   [/not open for registration/i, 'Les inscriptions à cette sortie sont fermées.'],
   [/Organizers cannot join/i, 'Vous organisez cette sortie : inutile de vous y inscrire.'],
   [/Authentication required/i, 'Connectez-vous pour vous inscrire.'],
+  [/Phone number required/i, 'Ajoutez votre numéro de téléphone à votre profil pour rejoindre une sortie.'],
 ]
 
 /**
