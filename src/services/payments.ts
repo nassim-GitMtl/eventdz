@@ -29,7 +29,7 @@ export async function submitPaymentProof(participantId: string, eventId: string,
 export async function getPaymentProofUrl(participantId: string) {
   const supabase = createSupabaseClient()
   const { data: payment, error: paymentError } = await supabase.from('payments')
-    .select('id').eq('participant_id', participantId).order('created_at', { ascending: false }).limit(1).single()
+    .select('id').eq('participant_id', participantId).eq('status', 'proof_uploaded').order('created_at', { ascending: false }).limit(1).single()
   if (paymentError) throw paymentError
   const { data: proof, error: proofError } = await supabase.from('payment_proofs')
     .select('file_url').eq('payment_id', payment.id).order('created_at', { ascending: false }).limit(1).single()

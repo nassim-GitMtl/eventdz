@@ -21,6 +21,8 @@ export type RefundRequest = { id: string; participant_id: string; event_id: stri
 export type RuntimeError = { id: string; reporter: string | null; error_code: string; page: string; bucket: string; occurrences: number; first_seen: string; last_seen: string }
 export type PushSubscriptionRow = { id: string; user_id: string; endpoint: string; p256dh: string; auth_key: string; created_at: string }
 export type NativePushTokenRow = { id: string; user_id: string; token: string; platform: 'ios'; environment: 'production' | 'sandbox'; created_at: string; last_seen_at: string }
+export type RegistrationExtraRow = { id: string; participant_id: string; event_id: string; user_id: string; label: string; amount: number; created_by: string | null; created_at: string; removed_at: string | null }
+export type PaymentReminderLogRow = { id: string; participant_id: string; sent_by: string | null; sent_at: string }
 export type PushJob = { id: string; notification_id: string; user_id: string; attempts: number; locked_at: string | null; completed_at: string | null; created_at: string }
 type FeatureTable<Row> = { Row: Row; Insert: never; Update: Partial<Row>; Relationships: [] }
 
@@ -33,6 +35,8 @@ export type Database = {
       push_subscriptions: FeatureTable<PushSubscriptionRow>
       native_push_tokens: FeatureTable<NativePushTokenRow>
       push_jobs: FeatureTable<PushJob>
+      registration_extras: FeatureTable<RegistrationExtraRow>
+      payment_reminder_log: FeatureTable<PaymentReminderLogRow>
       organizer_access_requests: {
         Row: OrganizerAccessRequest
         Insert: never
@@ -543,6 +547,12 @@ export type Database = {
           notes: string | null
           confirmed_by: string | null
           confirmed_at: string | null
+          note: string | null
+          recorded_by: string | null
+          voided_at: string | null
+          voided_by: string | null
+          void_reason: string | null
+          replaces_payment_id: string | null
           created_at: string
           updated_at: string
         }
@@ -1034,6 +1044,14 @@ export type Database = {
         Args: { registration_id: string; accepted: boolean }
         Returns: Database['public']['Tables']['event_participants']['Row']
       }
+      record_payment: { Args: { registration_id: string; amount: number; method: string; note?: string | null }; Returns: Database['public']['Tables']['payments']['Row'] }
+      correct_payment: { Args: { payment_id: string; amount: number; method: string; note?: string | null }; Returns: Database['public']['Tables']['payments']['Row'] }
+      void_payment: { Args: { payment_id: string; reason?: string | null }; Returns: undefined }
+      add_registration_extra: { Args: { registration_id: string; label: string; amount: number }; Returns: RegistrationExtraRow }
+      remove_registration_extra: { Args: { extra_id: string }; Returns: undefined }
+      send_payment_reminder: { Args: { registration_id: string }; Returns: undefined }
+      send_payment_reminders: { Args: { target_event: string }; Returns: { sent: number; skipped: number } }
+      get_organizer_registrations: { Args: { target_event?: string }; Returns: unknown }
       is_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

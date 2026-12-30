@@ -218,6 +218,36 @@ export interface Payment {
   updated_at: string
 }
 
+/** A ledger row as organizers see it: recorded by them, or a reviewed proof. */
+export interface PaymentEntry extends Payment {
+  note: string | null
+  recorded_by: string | null
+  voided_at: string | null
+  void_reason: string | null
+  replaces_payment_id: string | null
+}
+
+export interface RegistrationExtra {
+  id: string
+  participant_id: string
+  event_id: string
+  user_id: string
+  label: string
+  amount: number
+  created_at: string
+  removed_at: string | null
+}
+
+export type OrganizerEventSummary = Pick<Event, 'id' | 'title' | 'start_date' | 'end_date' | 'status' | 'pricing_type' | 'price'
+  | 'deposit_amount' | 'payment_methods' | 'payment_instructions' | 'payment_deadline_hours' | 'max_participants' | 'current_participants'>
+
+/** One registration with what the organizer's payment pages need (get_organizer_registrations). */
+export interface OrganizerRegistration extends Omit<EventParticipant, 'event'> {
+  event: OrganizerEventSummary
+  extras_total: number
+  last_reminder_at: string | null
+}
+
 export interface PaymentProof {
   id: string
   payment_id: string
