@@ -52,3 +52,7 @@ The APK lands in `app/build/outputs/apk/debug/`. Build output and `local.propert
 The app exposes all functions already implemented in the website because the native shells load the same EventDZ app: auth, explore/search, event details, event creation, profiles, messages, notifications, dashboard, admin, policies and contact pages.
 
 Native-only features such as push notifications, offline sync and QR scanning are listed in `docs/feature-map.md` as the next layer because they require platform services beyond the existing web app.
+
+### Offline trip kit
+
+Run `node scripts/build-trip-kit.mjs` from the repository root after installing dependencies and before building either mobile app. The script uses the public Supabase URL and anonymous key from the environment or .env.local. It generates the self-contained public/trip-kit/index.html used by both apps. Amplify runs this step during deployment.

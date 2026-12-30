@@ -1,8 +1,8 @@
 // EventDZ service worker: offline fallback, static asset cache and Web Push.
 // Pages and API responses are never cached: they can contain private data.
-const VERSION = 'eventdz-v2'
+const VERSION = 'eventdz-v3'
 const STATIC_CACHE = `${VERSION}-static`
-const OFFLINE_URL = '/offline'
+const OFFLINE_URL = '/trip-kit/index.html'
 const PRECACHE = [OFFLINE_URL, '/icons/icon-192x192.png', '/icons/icon-96x96.png', '/manifest.json']
 
 self.addEventListener('install', event => {
@@ -32,6 +32,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
 
+  if (url.pathname === OFFLINE_URL) {
+    event.respondWith(caches.match(OFFLINE_URL).then(hit => hit || fetch(request)))
+    return
+  }
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {

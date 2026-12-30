@@ -182,6 +182,15 @@ struct EventDZWebView: UIViewRepresentable {
             navigator.webView?.scrollView.refreshControl?.endRefreshing()
             let nsError = error as NSError
             guard nsError.code != NSURLErrorCancelled else { return }
+            if nsError.domain == NSURLErrorDomain,
+               [NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorTimedOut,
+                NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorDNSLookupFailed].contains(nsError.code),
+               let file = Bundle.main.url(forResource: "index", withExtension: "html"),
+               let html = try? String(contentsOf: file, encoding: .utf8) {
+                let url = AppConfig.webURL.appendingPathComponent("trip-kit/index.html")
+                navigator.webView?.loadSimulatedRequest(URLRequest(url: url), responseHTML: html)
+                return
+            }
             navigator.setErrorMessage(error.localizedDescription)
             navigator.refreshState()
         }

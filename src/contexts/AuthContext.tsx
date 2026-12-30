@@ -1,5 +1,6 @@
 'use client'
 
+import { cleanPacks } from '@/lib/trip-pack'
 import { isNativeApp, lastNativeToken } from '@/lib/native-push'
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react'
 import { createSupabaseClient } from '@/lib/supabase'
@@ -94,7 +95,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active && version === 0) void load(user)
     }).catch(() => { if (active && version === 0) void load(null) })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((action, session) => {
+      if (action === 'SIGNED_OUT') cleanPacks()
+      else if (session?.user) cleanPacks(session.user.id)
       // Supabase holds the auth lock while dispatching this callback.
       // Defer database requests until the callback has returned.
       version++

@@ -331,7 +331,16 @@ public class MainActivity extends Activity {
                 String message = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                         ? error.getDescription().toString()
                         : "EventDZ could not load.";
-                showError(message);
+                try (java.io.InputStream input = getAssets().open("index.html");
+                     java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192];
+                    int length;
+                    while ((length = input.read(buffer)) != -1) output.write(buffer, 0, length);
+                    String url = BuildConfig.EVENTDZ_WEB_URL + "/trip-kit/index.html";
+                    view.loadDataWithBaseURL(url, output.toString("UTF-8"), "text/html", "UTF-8", url);
+                } catch (java.io.IOException unavailable) {
+                    showError(message);
+                }
             }
         }
     }

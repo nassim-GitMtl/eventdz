@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bus, History, MapPin, Megaphone, MessageCircle, Phone, PhoneCall, Share2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createSupabaseClient } from '@/lib/supabase'
+import { packKey, makePack, clearPack } from '@/lib/trip-pack'
 import { TripBuses } from './TripBuses'
 import { mergeBusChanges, busRoster, setStop, changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
 import { directionsUrl, locationQuery, safeMapsLink } from '@/lib/event-location'
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/Input'
 import type { Event, OrganizerRegistration } from '@/types'
 
 type Props = {
+  savedTrip?: Trip
   event: Event
   delegate?: { id: string; name: string; userId: string }
   rows: OrganizerRegistration[]
@@ -25,13 +27,15 @@ type Props = {
 const action = 'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-2 text-sm font-semibold'
 const tabs = { all: 'Tous', missing: 'À vérifier', emergency: 'Urgences', history: 'Historique' }
 
-export function RollCall({ event, rows, onContact, onAnnounce, delegate }: Props) {
+export function RollCall({ event, rows, onContact, onAnnounce, delegate, savedTrip }: Props) {
+  const [saved, setSaved] = useState(!!savedTrip)
+  const cacheKey = packKey(event)
   const assignedId = delegate?.id
   const [revoked, setRevoked] = useState(false)
   const key = delegate ? `bus-check:v1:${delegate.userId}:${event.id}:${assignedId}` : `trip-day:v1:${event.organizer_id}:${event.id}`
   const [open, setOpen] = useState(false)
   const [selectedBus, setSelectedBus] = useState<string | null>(null)
-  const [trip, setTrip] = useState<Trip | null>(null)
+  const [trip, setTrip] = useState<Trip | null>(savedTrip ?? null)
   const [tab, setTab] = useState<keyof typeof tabs>('all')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<'new' | 'edit' | null>(null)
@@ -136,7 +140,36 @@ export function RollCall({ event, rows, onContact, onAnnounce, delegate }: Props
     }
   }, [open, pending, state, sync, revoked])
 
+  useEffect(() => {
+    if (!saved || !trip || delegate || trip.conflict) return
+    try {
+      const existing = localStorage.getItem(cacheKey)
+      if (existing) localStorage.setItem(cacheKey, JSON.stringify(savedTrip ? { ...JSON.parse(existing), trip } : makePack(event, rows, trip)))
+    } catch { toast.error("Copie hors ligne non actualisée.") }
+  }, [cacheKey, saved, trip, delegate, savedTrip, event, rows])
+
+  function togglePack() {
+    if (!trip) return
+    try {
+      if (saved) {
+        if (!confirm('Supprimer la copie hors ligne et ses brouillons sur cet appareil ?')) return
+        clearPack(cacheKey)
+      } else {
+        if (!confirm('Conserver sur cet appareil les listes, coordonnées, contacts d’urgence et soldes jusqu’au lendemain de la sortie ou à la déconnexion ? Utilisez votre appareil personnel.')) return
+        localStorage.setItem(cacheKey, JSON.stringify(makePack(event, rows, trip)))
+      }
+      setSaved(!saved)
+    } catch { toast.error('Espace insuffisant ou stockage indisponible.') }
+  }
+
   function start() {
+    if (!delegate && !savedTrip) {
+      try {
+        const stored = localStorage.getItem(cacheKey)
+        setSaved(!!stored)
+        if (stored && !trip) setTrip(JSON.parse(stored).trip)
+      } catch { setVolatile(true) }
+    }
     if (!draft.current) {
       try {
         const stored = localStorage.getItem(key)
@@ -179,9 +212,13 @@ export function RollCall({ event, rows, onContact, onAnnounce, delegate }: Props
             {state === 'sync' ? 'Synchronisation…' : state === 'offline' ? 'Réessayer' : 'Actualiser'}
           </button>
         </div>
+        {!delegate && !savedTrip && trip && <button type="button" disabled={!saved && state !== 'ready'} className="min-h-11 w-full rounded-xl border border-[var(--line)] font-semibold" onClick={togglePack}>
+          {saved ? '✓ Sortie disponible hors ligne · Retirer' : 'Enregistrer la sortie hors ligne'}
+        </button>}
+        {saved && !savedTrip && <a className="block py-2 text-center font-semibold underline" href="/trip-kit/index.html">Ouvrir la copie hors ligne</a>}
         {volatile && <p role="alert">Stockage indisponible. Gardez cette page ouverte.</p>}
         {state === 'offline' && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">
-          {trip ? 'Synchronisation indisponible. Liste possiblement ancienne. Gardez la page ouverte, reprise automatique à la reconnexion.' : 'Connectez-vous pour charger la liste avant le départ.'}
+          {trip ? 'Synchronisation indisponible. Liste possiblement ancienne. Reprise automatique à la reconnexion.' : 'Connectez-vous pour charger la liste avant le départ.'}
         </p>}
         {pending && <p role="status" className="font-semibold text-amber-800">Modifications en attente de synchronisation</p>}
         {state === 'conflict' && pending && trip && <div role="alert" className="space-y-2 rounded-xl bg-amber-50 p-3">

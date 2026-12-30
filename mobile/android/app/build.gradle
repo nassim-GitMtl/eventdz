@@ -17,6 +17,7 @@ android {
         buildConfigField "String", "EVENTDZ_WEB_URL", "\"${project.findProperty('eventdzWebUrl') ?: 'https://eventdz.amplify.app'}\""
     }
 
+    sourceSets.main.assets.srcDir("../../../public/trip-kit")
     buildFeatures {
         buildConfig true
     }

@@ -10,6 +10,7 @@ import { Input, Textarea } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ParticipantContactCard } from '@/components/dashboard/ParticipantContactCard'
 import { WhatsAppGroup } from './WhatsAppGroup'
+import { noteKey, loadNote } from '@/lib/trip-pack'
 import { RollCall } from './RollCall'
 import { PaymentSheet } from '@/components/dashboard/PaymentSheet'
 import { ProofReviewModal } from '@/components/dashboard/ProofReviewModal'
@@ -41,9 +42,15 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
   const [contactFor, setContactFor] = useState<OrganizerRegistration | null>(null)
   const [sheet, setSheet] = useState<{ id: string; view: 'summary' | 'record' } | null>(null)
   const [proofFor, setProofFor] = useState<string | null>(null)
+  const announcementKey = noteKey(event, 'announcement')
   const [announcementOpen, setAnnouncementOpen] = useState(false)
   const [announcement, setAnnouncement] = useState({ title: '', content: '', urgent: false })
 
+  function openAnnouncement() {
+    const note = loadNote(announcementKey)
+    if (note.text || note.title) setAnnouncement({title:note.title ?? '',content:note.text ?? '',urgent:false})
+    setAnnouncementOpen(true)
+  }
   const paidOuting = event.pricing_type !== 'free'
   const rows = registrations.map(p => ({ p, balance: paymentBalance(p.event, p.amount_paid, p.extras_total), accepted: ACCEPTED.includes(p.status) }))
   const pending = rows.filter(r => r.p.status === 'pending')
@@ -145,6 +152,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
       if (!recipients) toast.success('Annonce publiée. Aucun participant confirmé à prévenir pour le moment.')
       else if (notified) toast.success(`${announcement.urgent ? 'Alerte urgente envoyée' : 'Annonce envoyée'} à ${recipients} participant${recipients > 1 ? 's' : ''}`)
       else toast('Annonce publiée, mais les notifications n’ont pas pu être envoyées.')
+      try { localStorage.removeItem(announcementKey) } catch { /* storage unavailable */ }
       setAnnouncementOpen(false)
       setAnnouncement({ title: '', content: '', urgent: false })
     } catch { toast.error(t('somethingWentWrong')) }
@@ -153,7 +161,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
   return (
     <div>
       <div className="mb-5 grid gap-2 sm:grid-cols-2">
-        <RollCall key={event.id} event={event} rows={accepted.map(r => r.p)} onContact={setContactFor} onAnnounce={() => setAnnouncementOpen(true)} />
+        <RollCall key={event.id} event={event} rows={accepted.map(r => r.p)} onContact={setContactFor} onAnnounce={openAnnouncement} />
         {accepted.length > 0 && <WhatsAppGroup key={`group-${event.id}`} rows={accepted.map(r => r.p)} title={event.title} />}
       </div>
       {paidOuting && accepted.length > 0 && (
@@ -170,7 +178,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
       <div className="mb-4 flex flex-wrap gap-2">
         <Input placeholder="Rechercher un participant" value={search} onChange={change => setSearch(change.target.value)} className="w-full sm:w-64" />
         <Button variant="outline" size="sm" onClick={handleExportCSV}><Download className="h-4 w-4" aria-hidden="true" />Exporter CSV</Button>
-        <Button size="sm" variant="outline" onClick={() => setAnnouncementOpen(true)}><Megaphone className="h-4 w-4" aria-hidden="true" />Annonce</Button>
+        <Button size="sm" variant="outline" onClick={openAnnouncement}><Megaphone className="h-4 w-4" aria-hidden="true" />Annonce</Button>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -258,7 +266,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
         </div>
       )}
 
-      <ParticipantContactCard participant={contactFor} onClose={() => setContactFor(null)} />
+      <ParticipantContactCard participant={contactFor} draftKey={contactFor ? noteKey(event,contactFor.id) : undefined} onClose={() => setContactFor(null)} />
       <PaymentSheet registration={sheetFor} initialView={sheet?.view} onClose={() => setSheet(null)} onChanged={onChanged} />
       <ProofReviewModal participantId={proofFor} onClose={() => setProofFor(null)} onDone={onChanged} />
 
