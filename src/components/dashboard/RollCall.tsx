@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bus, History, MapPin, Megaphone, MessageCircle, Phone, PhoneCall, Share2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createSupabaseClient } from '@/lib/supabase'
-import { changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
+import { TripBuses } from './TripBuses'
+import { busRoster, setStop, changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
 import { directionsUrl, locationQuery, safeMapsLink } from '@/lib/event-location'
 import { telLink } from '@/lib/profile-contact'
 import { formatDate } from '@/lib/utils'
@@ -26,6 +27,7 @@ const tabs = { all: 'Tous', missing: 'À vérifier', emergency: 'Urgences', hist
 export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   const key = `trip-day:v1:${event.organizer_id}:${event.id}`
   const [open, setOpen] = useState(false)
+  const [selectedBus, setSelectedBus] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip | null>(null)
   const [tab, setTab] = useState<keyof typeof tabs>('all')
   const [search, setSearch] = useState('')
@@ -40,8 +42,16 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   const contacts = new Map(rows.map(row => [row.roster_id, row]))
   const query = locationQuery({ meetingPoint: event.meeting_point, address: event.address, wilaya: event.wilaya?.name_fr })
   const map = safeMapsLink(event.maps_link) || (query && directionsUrl(query))
-  const stop = pending?.current ?? trip?.current
-  const people = trip?.people ?? []
+  const roster = trip?.people ?? []
+  const buses = pending?.buses ?? trip?.buses ?? []
+  const activeBus = selectedBus === null ? buses[0] : buses.find(b => b.id === selectedBus)
+  const busId = activeBus?.id ?? ''
+  const members = new Set(busRoster(roster.map(p => p.id), buses, busId))
+  const people = roster.filter(p => members.has(p.id))
+  const owners = new Set(people.map(p => p.id.split(':')[0]))
+  const stop = activeBus?.current ?? pending?.current ?? trip?.current
+  const base: TripDraft | null = pending ?? (trip && { revision: trip.revision, roster: roster.map(p => p.id),
+    token: trip.revision, current: trip.current, buses, history: [] })
   const present = new Set(stop?.present)
   const missing = people.filter(p => !present.has(p.id))
   const needle = search.trim().toLowerCase()
@@ -121,11 +131,8 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   }
 
   function save(current: Stop, archive = false) {
-    if (!trip || !stop || state === 'conflict') return
-    const base = draft.current ?? { revision: trip.revision, roster: people.map(p => p.id),
-      token: crypto.randomUUID(), current: stop, history: [] }
-    remember(archive ? nextStop(base, current.name, current.departure) :
-      { ...base, current, token: crypto.randomUUID() })
+    if (!base || !stop || state === 'conflict') return
+    remember(archive ? nextStop(base, current.name, current.departure, busId) : setStop(base, current, busId))
   }
 
   async function share() {
@@ -138,7 +145,9 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
     }
   }
 
-  const history = [...(pending?.history ?? []).filter(h => !trip?.history.some(saved => saved.id === h.id)).map(item => ({ ...item, people })).reverse(), ...(trip?.history ?? [])]
+  const history = [...(pending?.history ?? []).filter(h => !trip?.history.some(saved => saved.id === h.id)).map(item => ({
+    ...item, people: roster.filter(p => !item.members || item.members.includes(p.id)),
+  })).reverse(), ...(trip?.history ?? [])].filter(h => !busId || h.busId === busId)
   return <div>
     <Button fullWidth variant="secondary" onClick={start}><Bus size={19} /> Mode sortie · Faire l’appel</Button>
     {pending && !open && <p className="mt-1 text-center text-xs">Appel à synchroniser</p>}
@@ -158,11 +167,12 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
         {state === 'conflict' && pending && trip && <div role="alert" className="space-y-2 rounded-xl bg-amber-50 p-3">
           <p>La liste ou l’appel a changé ailleurs. Vérifiez les deux versions avant de choisir.</p>
           <p>Sur le serveur · {trip.current.name} · {trip.people.filter(p => trip.current.present.includes(p.id)).map(p => p.name).join(', ') || 'Aucun présent'}</p>
+          {trip.buses?.map(b => <p key={b.id}>{b.name} · serveur {b.current.present.length}/{b.members.length} · ici {buses.find(local => local.id === b.id)?.current.present.length ?? 0} cochés</p>)}
           <p>Sur cet appareil · {pending.current.name} · {pending.current.present.length} cochés sur {pending.roster.length}</p>
           <Button variant="outline" onClick={() => {
             if (confirm('Abandonner les changements locaux et les étapes non synchronisées ?')) { remember(null); setState('ready') }
           }}>Reprendre la version du serveur</Button>
-          {pending.roster.length === people.length && people.every(p => pending.roster.includes(p.id)) &&
+          {!buses.length && !trip.buses?.length && pending.roster.length === roster.length && roster.every(p => pending.roster.includes(p.id)) &&
             <Button onClick={() => {
               if (confirm('Remplacer l’appel en cours sur le serveur par celui de cet appareil ?')) {
                 remember({ ...pending, revision: trip.revision, token: crypto.randomUUID() })
@@ -170,18 +180,20 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
               }
             }}>Utiliser mon appel</Button>}
         </div>}
+        {trip && base && <TripBuses draft={base} people={roster} selected={busId} update={remember}
+          disabled={state === 'conflict'} select={id => { setSelectedBus(id); setTab('all'); setEditing(null); setSearch('') }} />}
         {stop && trip && <>
           <div className="rounded-2xl bg-[var(--forest)] p-4 text-[var(--forest-ink)]">
             <button className="flex w-full items-center justify-between gap-3 text-start" disabled={state === 'conflict'}
               onClick={() => { setName(stop.name); setTime(stop.departure); setEditing('edit') }}>
-              <span className="break-words font-semibold">{stop.name} {stop.departure && `· Départ à ${stop.departure}`}</span>
+              <span className="break-words font-semibold">{buses.length ? (activeBus?.name ?? 'Sans bus') + ' · ' : ''}{stop.name} {stop.departure && `· Départ à ${stop.departure}`}</span>
               <span className="text-xs underline">Modifier</span>
             </button>
             <div className="my-3 flex items-center justify-between gap-2" aria-live="polite">
               <span><strong className="text-3xl tabular-nums">{people.length - missing.length}/{people.length}</strong> présents</span>
               <button className="min-h-11 rounded-xl bg-white px-3 font-semibold text-[var(--ink-950)]"
                 onClick={() => { setTab('missing'); setSearch('') }}>
-                {missing.length ? `${missing.length} à vérifier` : !people.length ? 'Liste vide' : state === 'ready' && !pending ? 'Groupe au complet' : 'Tous cochés ici'}
+                {missing.length ? `${missing.length} à vérifier` : !people.length ? 'Liste vide' : state === 'ready' && !pending ? activeBus ? 'Bus au complet' : buses.length ? 'Tous cochés ici' : 'Groupe au complet' : 'Tous cochés ici'}
               </button>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full bg-emerald-300" style={{width: people.length ? `${100 * (1 - missing.length / people.length)}%` : 0}} /></div>
@@ -197,11 +209,11 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
             {editing === 'new' && <p>L’appel actuel sera conservé dans l’historique avec {missing.length} personne(s) à vérifier. Le prochain commencera à zéro.</p>}
             <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => setEditing(null)}>Annuler</Button>
               <Button disabled={!name.trim() || state === 'conflict'}>{editing === 'new' ? 'Archiver et démarrer' : 'Enregistrer'}</Button></div>
-          </form> : <Button fullWidth disabled={!people.length || state === 'conflict'} onClick={() => { setName(''); setTime(''); setEditing('new') }}>Nouvel appel</Button>}
+          </form> : <Button fullWidth disabled={!people.length || state === 'conflict'} onClick={() => { setName(''); setTime(''); setEditing('new') }}>Nouvel appel{activeBus ? ' · ' + activeBus.name : ''}</Button>}
         </>}
         {event.meeting_point && <p className="break-words"><strong>Rendez-vous</strong> · {event.meeting_point}</p>}
         <div className="grid grid-cols-2 gap-2">
-          <button className={action} onClick={onAnnounce}><Megaphone size={17} /> Annonce</button>
+          <button className={action} onClick={onAnnounce}><Megaphone size={17} /> Annonce générale</button>
           <button className={action} onClick={() => { setTab('emergency'); setSearch('') }}><PhoneCall size={17} /> Urgences</button>
           {map && <>
             <a href={map} target="_blank" rel="noopener noreferrer" className={action}><MapPin size={17} />Itinéraire</a>
@@ -216,9 +228,10 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
             </button>)}
         </div>
         {tab === 'history' ? <div className="space-y-2">
+          {!busId && history.some(h => h.busName) && <p className="font-semibold">Historique de tous les bus</p>}
           {!history.length && <p>Aucun appel archivé.</p>}
           {history.map(h => <details key={h.id} className="rounded-xl border border-[var(--line)] p-3">
-            <summary className="cursor-pointer font-semibold">{h.name} · {h.people.filter(p => h.present.includes(p.id)).length}/{h.people.length} · {formatDate(h.at, 'fr', 'dd/MM HH:mm')}</summary>
+            <summary className="cursor-pointer font-semibold">{h.busName && h.busName + ' · '}{h.name} · {h.people.filter(p => h.present.includes(p.id)).length}/{h.people.length} · {formatDate(h.at, 'fr', 'dd/MM HH:mm')}</summary>
             {h.departure && <p>Départ prévu à {h.departure}</p>}
             {h.people.map(p => <p key={p.id} className="mt-2">{h.present.includes(p.id) ? '✓ Présent' : 'À vérifier'} · {p.name}{p.withName && ` (avec ${p.withName})`}</p>)}
           </details>)}
@@ -228,7 +241,7 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
           <div className="max-h-[40dvh] divide-y divide-slate-100 overflow-y-auto">
             {tab === 'emergency' ? <>
               <h4 className="py-2 font-semibold">Contacts d’urgence par inscription</h4>
-              {rows.filter(r => r.profile?.full_name?.toLowerCase().includes(needle) || r.companions?.some(n => n.toLowerCase().includes(needle))).map(r => {
+              {rows.filter(r => !buses.length || owners.has(r.roster_id ?? '')).filter(r => r.profile?.full_name?.toLowerCase().includes(needle) || r.companions?.some(n => n.toLowerCase().includes(needle))).map(r => {
                 const digits = r.emergency_contact_phone?.replace(/[^0-9+]/g, '')
                 const tel = digits && /^\+?\d{7,15}$/.test(digits) ? 'tel:' + digits : null
                 return <div key={r.id} className="flex items-center justify-between gap-2 py-3">

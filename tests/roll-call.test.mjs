@@ -89,3 +89,37 @@ test('trip day saves offline stops once, protects history and detects stale chan
     await assert.rejects(db.query('SELECT * FROM trip_checkpoints'),/permission denied/)
   } finally { await db.close() }
 })
+
+test('a passenger belongs to one bus, with independent attendance and historical rosters', async () => {
+  const { db, actor, scalar } = await freshDatabase()
+  try {
+    await actor(ids.manager)
+    await db.query('UPDATE events SET max_participants=4 WHERE id=$1',[ids.free])
+    await actor(ids.alice)
+    await db.query("INSERT INTO event_participants(event_id,user_id,companions) VALUES ($1,$2,ARRAY['Lina','Sami'])",[ids.free,ids.alice])
+    await actor(ids.manager)
+    const sync = draft => scalar('SELECT trip_day($1,$2)',[ids.free,draft ?? null])
+    const first = await sync()
+    const roster = first.people.map(p => p.id)
+    const bus = (name,members) => ({id:crypto.randomUUID(),name,members,current:{name:'Départ',departure:'',present:[members[0]]}})
+    const a = bus('Bleu',roster.slice(0,2)), b = bus('Vert',roster.slice(2))
+    const draft = { revision:first.revision,token:crypto.randomUUID(),roster,current:first.current,history:[],buses:[a,b] }
+    await assert.rejects(sync({...draft,buses:[a,{...b,members:roster}]}),/Invalid bus assignment/)
+    await assert.rejects(sync({...draft,buses:[{...a,current:b.current},b]}),/Invalid bus assignment/)
+    const saved = await sync(draft)
+    assert.deepEqual(saved.buses,[a,b])
+    const archive = {...a.current,id:crypto.randomUUID(),at:new Date().toISOString(),members:a.members,busId:a.id,busName:a.name}
+    const reset = await sync({...draft,revision:saved.revision,token:crypto.randomUUID(),history:[archive],
+      buses:[{...a,current:{...a.current,present:[]}},b]})
+    assert.deepEqual(reset.buses[0].current.present,[])
+    assert.deepEqual(reset.buses[1],b)
+    assert.equal(reset.history[0].busId,a.id)
+    assert.deepEqual(reset.history[0].people.map(p=>p.id),a.members)
+    await actor(ids.alice)
+    await db.query("UPDATE event_participants SET status='cancelled' WHERE event_id=$1",[ids.free])
+    await actor(ids.manager)
+    const after = await sync()
+    assert.deepEqual(after.buses[0].members,[])
+    assert.equal(after.history[0].people.length,2)
+  } finally { await db.close() }
+})
