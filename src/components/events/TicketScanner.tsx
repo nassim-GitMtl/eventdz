@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { createSupabaseClient } from '@/lib/supabase'
 import { errorMessage } from '@/lib/error-message'
+import { checkInErrorMessage } from '@/lib/check-in'
 import { parseTicket } from '@/lib/release-features'
 import type { IScannerControls } from '@zxing/browser'
 
@@ -39,7 +40,7 @@ export function TicketScanner({ events }: { events: { id: string; title: string 
     try {
       const token = parseTicket(code, eventId)
       const { data, error } = await createSupabaseClient().rpc('check_in_ticket', { target_event: eventId, token })
-      if (error) throw error
+      if (error) { setError(checkInErrorMessage(error)); return }
       setResult(`${data.full_name} : ${data.already_checked_in ? 'billet déjà utilisé, présence déjà enregistrée' : 'présence enregistrée'}`)
       setCode('')
     } catch (error) { setError(errorMessage(error)) }

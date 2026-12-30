@@ -11,7 +11,8 @@ import { algiersInputNow, fromAlgiersInput, toAlgiersInput } from '@/lib/algiers
 import { durationLabel, nextWeeklySlot } from '@/lib/event-draft'
 import { errorMessage } from '@/lib/error-message'
 import { participantStatusLabel, paymentStatusLabel } from '@/lib/participant-status'
-import { deadlinePassed } from '@/lib/payment-deadline'
+import { deadlineLabel, deadlinePassed } from '@/lib/payment-deadline'
+import { checkInBlock, checkInErrorMessage, checkInOpensAt } from '@/lib/check-in'
 import { createSupabaseClient } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
@@ -180,8 +181,8 @@ export default function DashboardPage() {
     catch { toast.error(t('somethingWentWrong')) }
   }
   const handleCheckIn = async (id: string) => {
-    try { await checkInParticipant(id); toast.success('Présence enregistrée !'); reloadParticipants() }
-    catch { toast.error(t('somethingWentWrong')) }
+    try { await checkInParticipant(id); toast.success('Présence enregistrée'); reloadParticipants() }
+    catch (error) { toast.error(checkInErrorMessage(error)) }
   }
   const handleConfirmPayment = async (id: string) => {
     if (reviewBusy) return
@@ -443,7 +444,13 @@ export default function DashboardPage() {
                 <EmptyState icon="👥" title="Aucun participant" />
               ) : (
                 <div className="space-y-2">
-                  {filteredParticipants.map(p => (
+                  {filteredParticipants.map(p => {
+                    // "Présent" only when the database will accept it; otherwise say when it will.
+                    const block = selectedEvent ? checkInBlock(selectedEvent, p, openedAt) : 'not_published'
+                    const checkInHint = block === 'unpaid' ? 'Présent possible une fois le paiement confirmé'
+                      : block === 'too_early' && selectedEvent ? `Présent possible dès le ${deadlineLabel(checkInOpensAt(selectedEvent.start_date))}`
+                      : null
+                    return (
                     <div key={p.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -454,6 +461,7 @@ export default function DashboardPage() {
                             {p.payment_status && <Badge variant={paymentStatusLabel(p.payment_status).tone}>{paymentStatusLabel(p.payment_status).label}</Badge>}
                             {(p.status === 'payment_pending' || p.status === 'approved') && selectedEvent && selectedEvent.pricing_type !== 'free' && !['proof_uploaded', 'confirmed'].includes(p.payment_status ?? '') && deadlinePassed(selectedEvent.start_date, selectedEvent.payment_deadline_hours, openedAt) && <Badge variant="danger">Paiement en retard</Badge>}
                           </div>
+                          {checkInHint && <p className="mt-2 text-xs text-[var(--ink-700)]">{checkInHint}</p>}
                         </div>
                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
                           {(p.status === 'pending' || p.status === 'waitlisted') && (
@@ -465,7 +473,7 @@ export default function DashboardPage() {
                           {p.payment_status === 'proof_uploaded' && (
                             <Button size="sm" onClick={() => handleReviewProof(p.id)}>Vérifier la preuve</Button>
                           )}
-                          {(p.status === 'approved' || p.status === 'confirmed') && (
+                          {block === null && (
                             <Button size="sm" variant="secondary" aria-label={`Marquer ${p.profile?.full_name ?? 'ce participant'} présent`} onClick={() => handleCheckIn(p.id)}>
                               <CheckSquare className="h-4 w-4" aria-hidden="true" />Présent
                             </Button>
@@ -479,7 +487,8 @@ export default function DashboardPage() {
                         </dl>
                       )}
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
               <ParticipantContactCard participant={contactFor} onClose={() => setContactFor(null)} />
