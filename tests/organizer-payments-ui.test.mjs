@@ -39,3 +39,16 @@ test('each outing has its own page with payments on every card', async () => {
   assert.match(detail, /\/dashboard\/outings\/\$\{event\.id\}/)
   assert.doesNotMatch(detail, /\/dashboard\?event=/)
 })
+
+test('outings, reviews and stats have their own pages', async () => {
+  const outings = await source('src/app/(dashboard)/dashboard/outings/page.tsx')
+  for (const needle of ['À venir', 'Brouillons', 'Passées', '/dashboard/outings/${', '<RepeatOutingModal', 'à accepter', 'impayé${', 'inscrit${', "status: 'archived'"])
+    assert.ok(outings.includes(needle), needle)
+  const repeat = await source('src/components/dashboard/RepeatOutingModal.tsx')
+  assert.match(repeat, /scheduleEventAgain\(/)
+  const reviews = await source('src/app/(dashboard)/dashboard/reviews/page.tsx')
+  assert.match(reviews, /<OrganizerReviews organizerId=\{user\.id\} empty=/)
+  const stats = await source('src/app/(dashboard)/dashboard/stats/page.tsx')
+  assert.match(stats, /Taux de remplissage/)
+  for (const page of [outings, reviews, stats]) assert.match(page, /<OrganizerShell/)
+})
