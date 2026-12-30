@@ -185,6 +185,7 @@ export interface AgendaItem {
 }
 
 export interface EventParticipant {
+  companions?: string[]
   ticket_token: string
   id: string
   event_id: string

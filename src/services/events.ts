@@ -283,6 +283,7 @@ const JOIN_ERRORS: [RegExp, string][] = [
  * capacity under a row lock), so there is no read-then-write race here.
  */
 export async function joinEvent(eventId: string, userId: string, options?: {
+  companions?: string[]
   emergencyContactName?: string
   emergencyContactPhone?: string
   notes?: string
@@ -293,6 +294,7 @@ export async function joinEvent(eventId: string, userId: string, options?: {
       event_id: eventId,
       user_id: userId,
       status: 'pending',
+      companions: options?.companions ?? [],
       notes: options?.notes?.trim().slice(0, 500) || null,
       emergency_contact_name: options?.emergencyContactName?.trim() || null,
       emergency_contact_phone: options?.emergencyContactPhone?.trim() || null,
@@ -309,6 +311,7 @@ export async function joinEvent(eventId: string, userId: string, options?: {
 
 /** Reopens the member's own cancelled registration (see migration 202612230001). */
 export async function rejoinEvent(eventId: string, options?: {
+  companions?: string[]
   emergencyContactName?: string
   emergencyContactPhone?: string
   notes?: string
@@ -317,6 +320,7 @@ export async function rejoinEvent(eventId: string, options?: {
     target_event: eventId,
     contact_name: options?.emergencyContactName ?? null,
     contact_phone: options?.emergencyContactPhone ?? null,
+    guests: options?.companions ?? [],
     note: options?.notes ?? null,
   } as never)
   if (error) {

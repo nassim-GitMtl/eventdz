@@ -52,6 +52,8 @@ export function EventDetailClient({ event }: Props) {
   const [registration, setRegistration] = useState<EventParticipant | null>(null)
   const [registrationLoading, setRegistrationLoading] = useState(false)
   const joined = !!registration && !['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
+  const [companions, setCompanions] = useState<string[]>([])
+  const groupTooLarge = event.max_participants != null && event.current_participants + companions.length + 1 > event.max_participants
   const [showJoinModal, setShowJoinModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
   const [showReportModal, setShowReportModal] = useState(false)
@@ -155,11 +157,12 @@ export function EventDetailClient({ event }: Props) {
     if (contactMissing) { toast.error('Indiquez un contact d’urgence joignable.'); return }
     setJoining(true)
     try {
-      const details = { emergencyContactName: contactName, emergencyContactPhone: contactPhone, notes: joinNote }
+      const details = { companions: companions.map(name => name.trim()), emergencyContactName: contactName, emergencyContactPhone: contactPhone, notes: joinNote }
       const participation = canRejoin ? await rejoinEvent(event.id, details) : await joinEvent(event.id, user.id, details)
       setRegistration(participation as unknown as EventParticipant)
       setShowJoinModal(false)
       setJoinNote('')
+      setCompanions([])
       toast.success(participation.status === 'waitlisted' ? 'Vous êtes sur la liste d’attente'
         : participation.status === 'pending' ? 'Demande envoyée à l’organisateur'
         : event.pricing_type === 'free' ? 'Inscription confirmée' : 'Inscription enregistrée. Vous pouvez maintenant payer.')
@@ -555,6 +558,9 @@ export function EventDetailClient({ event }: Props) {
                       <p className="text-sm font-semibold text-[var(--accent)]">
                         {registration?.status === 'waitlisted' ? 'Sur liste d’attente' : registration?.status === 'pending' ? t('requestSent') : 'Inscrit'}
                       </p>
+                      {!!registration?.companions?.length && (
+                        <p className="mt-2 break-words text-sm">Avec vous · {registration.companions.join(', ')}</p>
+                      )}
                       {event.pricing_type !== 'free' && registration && ['approved', 'payment_pending'].includes(registration.status) && (
                         <>
                           {paymentDue && <p className="mt-2 text-xs text-[var(--ink-700)]">À régler avant le {deadlineLabel(paymentDue)}</p>}
@@ -625,7 +631,7 @@ export function EventDetailClient({ event }: Props) {
       )}
 
       {/* Join modal */}
-      <Modal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} title={isFull ? 'Rejoindre la liste d’attente' : event.requires_approval ? 'Demander à rejoindre' : 'Confirmer l’inscription'} size="sm">
+      <Modal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} title={groupTooLarge && event.waitlist_enabled ? 'Rejoindre la liste d’attente' : event.requires_approval ? 'Demander à rejoindre' : 'Confirmer l’inscription'} size="sm">
         <form onSubmit={submitEvent => { submitEvent.preventDefault(); void handleJoin() }} className="space-y-4">
           <dl className="divide-y divide-[var(--line)] rounded-[var(--radius-lg)] border border-[var(--line)] text-sm">
             <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-[var(--ink-700)]">Sortie</dt><dd className="truncate text-end font-semibold">{event.title}</dd></div>
@@ -633,7 +639,7 @@ export function EventDetailClient({ event }: Props) {
             <div className="flex justify-between gap-4 px-4 py-3"><dt className="text-[var(--ink-700)]">Prix</dt><dd className="text-end font-semibold tabular-nums">{priceLabel}</dd></div>
           </dl>
           <p className="text-xs leading-relaxed text-[var(--ink-700)]">
-            {isFull ? 'La sortie est complète : vous serez prévenu si une place se libère.'
+            {groupTooLarge ? (event.waitlist_enabled ? 'Tout le groupe sera sur liste d’attente.' : 'Pas assez de places pour ce groupe.')
               : event.requires_approval ? 'L’organisateur valide chaque demande. Vous recevrez une notification.'
               : event.pricing_type !== 'free' && paymentDue ? `Votre place est réservée. Réglez avant le ${deadlineLabel(paymentDue)} selon les moyens proposés.`
               : event.pricing_type !== 'free' ? 'Votre place est réservée ; le paiement se fait ensuite selon les moyens proposés.'
@@ -646,10 +652,25 @@ export function EventDetailClient({ event }: Props) {
               <Input label="Téléphone" type="tel" inputMode="tel" autoComplete="off" required placeholder="05 55 12 34 56" value={contactPhone} onChange={e => setContact({ name: contactName, phone: e.target.value })} />
             </fieldset>
           )}
+          <fieldset className="space-y-3" disabled={joining}>
+            <legend className="text-sm font-semibold">Votre groupe · {companions.length + 1} avec vous</legend>
+            {companions.map((name, i) => (
+              <div key={i} className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Input label={`Nom et prénom · accompagnant ${i + 1}`} required maxLength={80} autoComplete="off" value={name}
+                    onChange={e => setCompanions(companions.map((n, j) => i === j ? e.target.value : n))} />
+                </div>
+                <button type="button" className="p-3 text-sm text-red-700" aria-label={`Retirer l’accompagnant ${i + 1}`}
+                  onClick={() => setCompanions(companions.filter((_, j) => i !== j))}>Retirer</button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" fullWidth onClick={() => setCompanions([...companions, ''])}>+ Ajouter un enfant, un ami…</Button>
+            <p className="text-xs text-[var(--ink-700)]">Chaque personne compte pour une place. L’inscription et l’annulation concernent tout le groupe.</p>
+          </fieldset>
           <Textarea label="Un mot pour l’organisateur (facultatif)" rows={3} maxLength={500} value={joinNote} onChange={e => setJoinNote(e.target.value)} placeholder="Niveau, covoiturage, question…" />
           <div className="flex gap-2 pt-1">
             <Button type="button" variant="outline" fullWidth onClick={() => setShowJoinModal(false)}>Annuler</Button>
-            <Button type="submit" fullWidth loading={joining} disabled={contactMissing}>{joinLabel}</Button>
+            <Button type="submit" fullWidth loading={joining} disabled={contactMissing || companions.some(n => !n.trim()) || (groupTooLarge && !event.waitlist_enabled)}>{groupTooLarge && event.waitlist_enabled ? t('waitlist') : joinLabel}</Button>
           </div>
         </form>
       </Modal>

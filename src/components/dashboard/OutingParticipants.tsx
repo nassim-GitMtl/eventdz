@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Input, Textarea } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ParticipantContactCard } from '@/components/dashboard/ParticipantContactCard'
+import { RollCall } from './RollCall'
 import { PaymentSheet } from '@/components/dashboard/PaymentSheet'
 import { ProofReviewModal } from '@/components/dashboard/ProofReviewModal'
 import { useAuth } from '@/hooks/useAuth'
@@ -68,7 +69,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
   const handleApproveAll = async () => {
     if (bulkBusy || !pending.length) return
     const seats = event.max_participants == null ? null : Math.max(0, event.max_participants - event.current_participants)
-    const warning = seats != null && seats < pending.length ? `\nIl reste ${seats} place${seats > 1 ? 's' : ''} : les premières demandes seront acceptées, dans l’ordre d’arrivée.` : ''
+    const warning = seats != null && seats < pending.reduce((sum, { p }) => sum + 1 + (p.companions?.length ?? 0), 0) ? `\nIl reste ${seats} place${seats > 1 ? 's' : ''} : les premières demandes seront acceptées, dans l’ordre d’arrivée.` : ''
     if (!confirm(`Accepter ${pending.length} demande${pending.length > 1 ? 's' : ''} ?${warning}`)) return
     setBulkBusy(true)
     try {
@@ -124,6 +125,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
 
   const handleExportCSV = () => {
     downloadCSV(shown.map(({ p, balance }) => ({
+      Accompagnants: p.companions?.join(', ') ?? '',
       Nom: p.profile?.full_name ?? '', Email: p.profile?.email ?? '',
       Téléphone: p.profile?.phone ?? '', Statut: participantStatusLabel(p.status).label,
       Paiement: p.payment_status ? paymentStatusLabel(p.payment_status).label : '',
@@ -149,6 +151,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
 
   return (
     <div>
+      <RollCall key={event.id} eventId={event.id} />
       {paidOuting && accepted.length > 0 && (
         <dl className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {[['Encaissé', formatDA(collected)], ['Reste', formatDA(owed)], ['Payés', `${settled.length} / ${accepted.length}`]].map(([label, value]) => (
@@ -206,6 +209,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
               <div key={p.id} className="rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
+                    {!!p.companions?.length && <p className="text-xs break-words">Groupe de {p.companions.length + 1} · Avec {p.companions.join(', ')}</p>}
                     <button type="button" aria-label={`Voir la fiche de ${p.profile?.full_name ?? 'ce participant'}`} onClick={() => setContactFor(p)} className="block max-w-full truncate text-start text-sm font-semibold text-[var(--ink-950)] underline-offset-2 hover:underline">{p.profile?.full_name}</button>
                     <p className="truncate text-xs text-[var(--ink-700)]">{p.profile?.email}</p>
                     <div className="mt-2 flex flex-wrap gap-1">

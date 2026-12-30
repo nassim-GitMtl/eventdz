@@ -1,5 +1,11 @@
 'use client'
 
+import { useState } from 'react'
+import Link from 'next/link'
+import toast from 'react-hot-toast'
+import { createSupabaseClient } from '@/lib/supabase'
+import { Button } from '@/components/ui/Button'
+import { Textarea } from '@/components/ui/Input'
 import { ExternalLink, Mail, MessageCircle, Phone } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Avatar } from '@/components/ui/Avatar'
@@ -66,6 +72,8 @@ export function ParticipantContactCard({ participant, onClose }: { participant: 
             )}
           </div>
 
+          <PrivateMessage key={participant.id} registration={participant.id} name={name} />
+
           {(participant.emergency_contact_name || participant.notes) && (
             <dl className="space-y-3 border-t border-[var(--line)] pt-4 text-sm">
               {participant.emergency_contact_name && (
@@ -90,5 +98,40 @@ export function ParticipantContactCard({ participant, onClose }: { participant: 
         </div>
       )}
     </Modal>
+  )
+}
+
+function PrivateMessage({ registration, name }: { registration: string; name: string }) {
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [thread, setThread] = useState<string | null>(null)
+
+  async function send() {
+    if (!draft.trim() || sending) return
+    setSending(true)
+    try {
+      const { data, error } = await createSupabaseClient().rpc('message_participant', {
+        registration, body_text: draft.trim(),
+      })
+      if (error || !data) throw error
+      setThread(data)
+      setDraft('')
+      toast.success('Message envoyé')
+    } catch {
+      toast.error('Envoi impossible. Réessayez dans un instant.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <form className="space-y-3 border-t border-[var(--line)] pt-4" onSubmit={event => { event.preventDefault(); void send() }}>
+      <Textarea label={`Message privé à ${name} sur Event DZ`} rows={2} maxLength={4000}
+        value={draft} disabled={sending} onChange={event => setDraft(event.target.value)} placeholder="Écrivez votre message…" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" loading={sending} disabled={!draft.trim()}>Envoyer</Button>
+        {thread && <Link className="text-sm font-semibold underline" href={`/messages?chat=${thread}`}>Voir la conversation</Link>}
+      </div>
+    </form>
   )
 }

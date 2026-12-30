@@ -489,6 +489,8 @@ export type Database = {
       }
       event_participants: {
         Row: {
+          companions: string[]
+          roster_id: string
           ticket_token: string
           amount_paid: number | null
           emergency_contact_name: string | null
@@ -505,6 +507,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          companions?: string[]
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           id?: string
@@ -1051,6 +1054,11 @@ export type Database = {
       remove_registration_extra: { Args: { extra_id: string }; Returns: undefined }
       send_payment_reminder: { Args: { registration_id: string }; Returns: undefined }
       send_payment_reminders: { Args: { target_event: string }; Returns: { sent: number; skipped: number } }
+      message_participant: { Args: { registration: string; body_text: string }; Returns: string }
+      roll_call: {
+        Args: { target_event: string; expected?: string; person?: string; mark?: boolean }
+        Returns: { revision: string; present: string[]; people: { id: string; name: string; withName: string | null }[] }
+      }
       get_organizer_registrations: { Args: { target_event?: string }; Returns: unknown }
       is_admin: {
         Args: Record<PropertyKey, never>
