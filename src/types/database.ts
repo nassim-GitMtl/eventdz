@@ -782,6 +782,7 @@ export type Database = {
           reporter_id: string
           event_id: string | null
           user_id: string | null
+          message_id: string | null
           reason: string
           description: string | null
           status: string
@@ -794,6 +795,7 @@ export type Database = {
           reporter_id: string
           event_id?: string | null
           user_id?: string | null
+          message_id?: string | null
           reason: string
           description?: string | null
           status?: string
@@ -806,6 +808,7 @@ export type Database = {
           reporter_id?: string
           event_id?: string | null
           user_id?: string | null
+          message_id?: string | null
           reason?: string
           description?: string | null
           status?: string
@@ -1017,6 +1020,7 @@ export type Database = {
     }
     Functions: {
       featured_ids: { Args: Record<never, never>; Returns: string[] }
+      delete_my_account: { Args: Record<never, never>; Returns: { bucket: string; name: string }[] }
       billing: { Args: { action: string; item?: string; ref?: string; target?: string }; Returns: import('@/lib/billing').Billing }
       save_notification_preferences: { Args: { messages_enabled: boolean; reminders_enabled: boolean; announcements_enabled: boolean; enable_push: boolean }; Returns: undefined }
       cancel_registration: { Args: { registration_id: string; request_refund?: boolean }; Returns: Database['public']['Tables']['event_participants']['Row'] }

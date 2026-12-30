@@ -1,12 +1,11 @@
-'use client'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { isAppUserAgent } from '@/lib/in-app'
+import { SubscriptionContent } from './SubscriptionContent'
 
-import { OrganizerShell } from '@/components/dashboard/OrganizerShell'
-import { BillingPanel } from '@/components/dashboard/BillingPanel'
-import { useOrganizerBoard } from '@/hooks/useOrganizerBoard'
-
-export default function SubscriptionPage() {
-  const { events, loading } = useOrganizerBoard()
-  return <OrganizerShell title="Abonnement et mises à la une">
-    {loading ? 'Chargement…' : <BillingPanel events={events} />}
-  </OrganizerShell>
+// Subscriptions are sold on the website only: the app stores require their own
+// payment system for digital purchases, so the mobile apps never show this page.
+export default async function SubscriptionPage() {
+  if (isAppUserAgent((await headers()).get('user-agent') ?? '')) redirect('/dashboard')
+  return <SubscriptionContent />
 }

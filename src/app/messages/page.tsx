@@ -4,13 +4,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Send, ImagePlus, ArrowLeft, Search, MessageSquare, Users, RefreshCw, ArrowDown, CalendarDays, Loader2, BellOff, Bell } from 'lucide-react'
+import { Send, ImagePlus, ArrowLeft, Search, MessageSquare, Users, RefreshCw, ArrowDown, CalendarDays, Loader2, BellOff, Bell, MoreHorizontal } from 'lucide-react'
 import { createSupabaseClient, uploadFile, getPrivateImageUrl } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useLocale } from '@/hooks/useLocale'
 import { useActivity } from '@/contexts/ActivityContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { MemberSafetyModal, type SafetyTarget } from '@/components/messages/MemberSafetyModal'
 import { groupLink } from '@/lib/whatsapp-group'
 import { sendMessage } from '@/services/events'
 import { formatRelativeTime, cn } from '@/lib/utils'
@@ -54,6 +55,7 @@ function MessagesContent() {
   const [connection, setConnection] = useState('Connexion…')
   const [muteBusy, setMuteBusy] = useState(false)
   const [newBelow, setNewBelow] = useState(false)
+  const [safetyTarget, setSafetyTarget] = useState<SafetyTarget | null>(null)
   const sendingRef = useRef(false)
   const olderRef = useRef(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -293,7 +295,7 @@ function MessagesContent() {
                 return <li key={message.id} className={cn('flex items-end gap-2', mine ? 'justify-end' : 'justify-start')}>
                   {!mine && <Avatar src={message.sender?.avatar_url} name={message.sender?.full_name ?? '?'} size="xs" />}
                   <div className="flex max-w-[85%] flex-col gap-1.5 sm:max-w-[72%]">
-                    {!mine && <p className="px-1 text-xs font-semibold text-[var(--ink-700)]">{message.sender?.full_name ?? 'Membre'}</p>}
+                    {!mine && <div className="flex items-center gap-1 px-1 text-xs font-semibold text-[var(--ink-700)]"><span className="truncate">{message.sender?.full_name ?? 'Membre'}</span><button type="button" aria-label={`Signaler ou bloquer ${message.sender?.full_name ?? 'ce membre'}`} onClick={() => setSafetyTarget({ memberId: message.sender_id, name: message.sender?.full_name ?? 'ce membre', messageId: message.id, excerpt: message.image_url ? 'Image partagée' : message.content })} className="icon-btn -my-2 h-9 w-9 shrink-0"><MoreHorizontal className="h-4 w-4" /></button></div>}
                     {message.image_url ? <a href={message.image_url} target="_blank" rel="noopener noreferrer"><Image src={message.image_url} unoptimized alt="Image partagée dans la conversation" width={320} height={240} className="max-h-64 w-auto rounded-2xl object-contain" /></a> : <p dir="auto" className={cn('whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]', mine ? 'rounded-ee-sm bg-[var(--forest)] text-[var(--forest-ink)]' : 'rounded-es-sm bg-[var(--bg-muted)] text-[var(--ink-950)]')}>{message.attachmentUnavailable ? 'Image indisponible. Réessayez en actualisant la conversation.' : message.content?.split('\n').map((line, i) => {
                       const link = groupLink(line)
                       return <span key={i}>{i > 0 && '\n'}{link ? <a className="font-semibold underline" href={link} target="_blank" rel="noopener noreferrer">Rejoindre le groupe WhatsApp</a> : line}</span>
@@ -311,5 +313,6 @@ function MessagesContent() {
         </> : <div className="flex flex-1 flex-col items-center justify-center px-8 text-center"><MessageSquare className="mb-6 h-10 w-10 text-[var(--brand-dark)]" strokeWidth={1.25} /><h2 className="font-display text-3xl">Préparez votre prochaine sortie</h2><p className="mt-3 max-w-xs text-sm leading-relaxed text-[var(--ink-700)]">Choisissez une conversation pour échanger avec les membres de votre groupe.</p></div>}
       </section>
     </div>
+    {safetyTarget && <MemberSafetyModal key={safetyTarget.messageId} userId={userId} target={safetyTarget} onClose={() => setSafetyTarget(null)} onBlocked={() => { setSafetyTarget(null); setRevision(value => value + 1) }} />}
   </div>
 }

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { Badge, VerifiedBadge } from '@/components/ui/Badge'
 import { Input, Textarea, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
+import { AccountSafety } from '@/components/profile/AccountSafety'
 import { EventCard } from '@/components/events/EventCard'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -322,6 +323,8 @@ export default function ProfilePage() {
           <li><Link href="/privacy" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--ink-950)]">Confidentialité<ChevronRight className="h-4 w-4 text-[var(--ink-500)] rtl:rotate-180" aria-hidden="true" /></Link></li>
         </ul>
       </nav>
+
+      <AccountSafety userId={user.id} organizer={isOrganizer} />
 
       {/* Edit profile modal */}
       <Modal isOpen={editMode} onClose={() => setEditMode(false)} title="Modifier mon profil" size="lg">

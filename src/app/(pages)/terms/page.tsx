@@ -10,7 +10,7 @@ export default function TermsPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
       <h1 className="section-title-lg mb-3">Conditions d&apos;utilisation</h1>
-      <p className="mb-8 text-sm text-[var(--ink-500)]">Dernière mise à jour : 4 décembre 2026</p>
+      <p className="mb-8 text-sm text-[var(--ink-500)]">Dernière mise à jour : 30 décembre 2026</p>
 
       <div className="space-y-8 rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white p-6 sm:p-8">
         <section>
@@ -44,6 +44,7 @@ export default function TermsPage() {
             <li>Ne publiez pas de contenu illégal, offensant ou trompeur.</li>
             <li>N&apos;utilisez pas la plateforme à des fins frauduleuses.</li>
             <li>Respectez les règles de chaque événement.</li>
+            <li>Aucun contenu abusif ni comportement harcelant n&apos;est toléré : signalez ou bloquez son auteur depuis la conversation. Les comptes concernés peuvent être suspendus.</li>
           </ul>
         </section>
 
