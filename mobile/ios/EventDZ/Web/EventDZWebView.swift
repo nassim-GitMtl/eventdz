@@ -94,9 +94,9 @@ struct EventDZWebView: UIViewRepresentable {
             show(error)
         }
 
-        /// WhatsApp, Instagram and Facebook links open in their own apps, not inside EventDZ.
+        /// Keep external navigation out of the main Event DZ web view.
         static let externalHosts: Set<String> = [
-            "wa.me", "api.whatsapp.com",
+            "wa.me", "api.whatsapp.com", "chat.whatsapp.com",
             "instagram.com", "www.instagram.com",
             "facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com",
         ]
@@ -104,7 +104,10 @@ struct EventDZWebView: UIViewRepresentable {
         static func opensOutside(_ url: URL) -> Bool {
             let scheme = url.scheme?.lowercased() ?? ""
             guard scheme == "http" || scheme == "https", let host = url.host?.lowercased() else { return false }
-            return externalHosts.contains(host)
+            if externalHosts.contains(host) { return true }
+            if host.range(of: #"(^|\.)(goo\.gl|waze\.com|openstreetmap\.org|maps\.apple\.com)$"#, options: .regularExpression) != nil { return true }
+            let google = host.range(of: #"(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$"#, options: .regularExpression) != nil
+            return google && (host.hasPrefix("maps.") || url.path == "/maps" || url.path.hasPrefix("/maps/"))
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
@@ -113,7 +116,7 @@ struct EventDZWebView: UIViewRepresentable {
                 return
             }
 
-            if Self.opensOutside(url) {
+            if navigationAction.targetFrame?.isMainFrame != false && Self.opensOutside(url) {
                 UIApplication.shared.open(url, options: [:])
                 decisionHandler(.cancel)
                 return

@@ -43,5 +43,6 @@ export function EventMap(place: PlaceParts) {
             <span className="text-xs font-normal text-[var(--ink-500)]">Chargée depuis Google Maps</span>
           </button>}
     </div>
+    {showMap && <button type="button" className="w-full py-3 text-sm font-semibold text-[var(--ink-800)]" onClick={() => setShowMap(false)}>Fermer la carte</button>}
   </section>
 }

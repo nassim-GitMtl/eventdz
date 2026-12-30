@@ -11,6 +11,7 @@ import { useLocale } from '@/hooks/useLocale'
 import { useActivity } from '@/contexts/ActivityContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
+import { groupLink } from '@/lib/whatsapp-group'
 import { sendMessage } from '@/services/events'
 import { formatRelativeTime, cn } from '@/lib/utils'
 import { getPublicProfiles } from '@/lib/public-profiles'
@@ -293,7 +294,10 @@ function MessagesContent() {
                   {!mine && <Avatar src={message.sender?.avatar_url} name={message.sender?.full_name ?? '?'} size="xs" />}
                   <div className="flex max-w-[85%] flex-col gap-1.5 sm:max-w-[72%]">
                     {!mine && <p className="px-1 text-xs font-semibold text-[var(--ink-700)]">{message.sender?.full_name ?? 'Membre'}</p>}
-                    {message.image_url ? <a href={message.image_url} target="_blank" rel="noopener noreferrer"><Image src={message.image_url} unoptimized alt="Image partagée dans la conversation" width={320} height={240} className="max-h-64 w-auto rounded-2xl object-contain" /></a> : <p dir="auto" className={cn('whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]', mine ? 'rounded-ee-sm bg-[var(--forest)] text-[var(--forest-ink)]' : 'rounded-es-sm bg-[var(--bg-muted)] text-[var(--ink-950)]')}>{message.attachmentUnavailable ? 'Image indisponible. Réessayez en actualisant la conversation.' : message.content}</p>}
+                    {message.image_url ? <a href={message.image_url} target="_blank" rel="noopener noreferrer"><Image src={message.image_url} unoptimized alt="Image partagée dans la conversation" width={320} height={240} className="max-h-64 w-auto rounded-2xl object-contain" /></a> : <p dir="auto" className={cn('whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere]', mine ? 'rounded-ee-sm bg-[var(--forest)] text-[var(--forest-ink)]' : 'rounded-es-sm bg-[var(--bg-muted)] text-[var(--ink-950)]')}>{message.attachmentUnavailable ? 'Image indisponible. Réessayez en actualisant la conversation.' : message.content?.split('\n').map((line, i) => {
+                      const link = groupLink(line)
+                      return <span key={i}>{i > 0 && '\n'}{link ? <a className="font-semibold underline" href={link} target="_blank" rel="noopener noreferrer">Rejoindre le groupe WhatsApp</a> : line}</span>
+                    })}</p>}
                     <time dateTime={message.created_at} className={cn('px-1 text-[11px] text-[var(--ink-700)]', mine && 'text-end')}>{formatRelativeTime(message.created_at, locale)}</time>
                   </div>
                 </li>

@@ -39,7 +39,7 @@ export function RollCall({ eventId }: { eventId: string }) {
   }
 
   return (
-    <div className="mb-5">
+    <div>
       <Button variant="outline" fullWidth disabled={busy} onClick={() => {
         setOpen(true)
         setList(null)

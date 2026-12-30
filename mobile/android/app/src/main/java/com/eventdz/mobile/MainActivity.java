@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION_REQUEST = 1002;
     // WhatsApp, Instagram and Facebook links open in their own apps, not inside EventDZ.
     private static final Set<String> EXTERNAL_HOSTS = new HashSet<>(Arrays.asList(
-            "wa.me", "api.whatsapp.com",
+            "wa.me", "api.whatsapp.com", "chat.whatsapp.com",
             "instagram.com", "www.instagram.com",
             "facebook.com", "www.facebook.com", "m.facebook.com", "fb.com", "www.fb.com"));
 
@@ -227,7 +227,8 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
-        settings.setSupportMultipleWindows(true);
+        // Route target=_blank through shouldOverrideUrlLoading too.
+        settings.setSupportMultipleWindows(false);
         settings.setUserAgentString(settings.getUserAgentString() + " EventDZMobile/1.0 Android");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -264,7 +265,13 @@ public class MainActivity extends Activity {
 
         if (scheme.equals("http") || scheme.equals("https")) {
             String host = uri.getHost();
-            if (host == null || !EXTERNAL_HOSTS.contains(host.toLowerCase(Locale.ROOT))) return false;
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.ROOT);
+            String path = uri.getPath();
+            boolean googleMap = host.matches("(.*[.])?google[.][a-z]{2,3}([.][a-z]{2})?")
+                    && (host.startsWith("maps.") || (path != null && (path.equals("/maps") || path.startsWith("/maps/"))));
+            if (!EXTERNAL_HOSTS.contains(host) && !googleMap
+                    && !host.matches("(.*[.])?(goo[.]gl|waze[.]com|openstreetmap[.]org|maps[.]apple[.]com)")) return false;
         } else if (scheme.equals("about")) {
             return false;
         }
@@ -302,7 +309,7 @@ public class MainActivity extends Activity {
     private class EventDZWebViewClient extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            return openExternal(request.getUrl());
+            return request.isForMainFrame() && openExternal(request.getUrl());
         }
 
         @Override

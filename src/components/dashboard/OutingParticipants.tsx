@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Input, Textarea } from '@/components/ui/Input'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { ParticipantContactCard } from '@/components/dashboard/ParticipantContactCard'
+import { WhatsAppGroup } from './WhatsAppGroup'
 import { RollCall } from './RollCall'
 import { PaymentSheet } from '@/components/dashboard/PaymentSheet'
 import { ProofReviewModal } from '@/components/dashboard/ProofReviewModal'
@@ -151,7 +152,10 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
 
   return (
     <div>
-      <RollCall key={event.id} eventId={event.id} />
+      <div className="mb-5 grid gap-2 sm:grid-cols-2">
+        <RollCall key={event.id} eventId={event.id} />
+        {accepted.length > 0 && <WhatsAppGroup key={`group-${event.id}`} rows={accepted.map(r => r.p)} title={event.title} />}
+      </div>
       {paidOuting && accepted.length > 0 && (
         <dl className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
           {[['Encaissé', formatDA(collected)], ['Reste', formatDA(owed)], ['Payés', `${settled.length} / ${accepted.length}`]].map(([label, value]) => (
