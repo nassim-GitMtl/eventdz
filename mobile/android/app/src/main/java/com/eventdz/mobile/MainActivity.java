@@ -223,6 +223,10 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        // An app, not a browser: no pinch zoom and no zoom buttons.
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
         settings.setSupportMultipleWindows(true);
         settings.setUserAgentString(settings.getUserAgentString() + " EventDZMobile/1.0 Android");
 

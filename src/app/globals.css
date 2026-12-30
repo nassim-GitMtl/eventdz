@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Inside the iPhone and Android apps (see src/lib/in-app.ts): `in-app:hidden`, `in-app:block`. */
+@custom-variant in-app (&:where(.in-app, .in-app *));
+
 @layer base {
   /* Native form controls follow the brand instead of the browser's blue. */
   input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--brand); }
@@ -71,6 +74,20 @@
   }
 
   * { box-sizing: border-box; }
+
+  /* In the apps: no grey flash on tap, no double-tap delay, no link menus or
+     text selection when pressing buttons and links. Body text stays selectable. */
+  html.in-app {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+  html.in-app :is(a, button, img, nav, header, label, [role="button"], [role="tab"]) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
 
   html { scroll-behavior: smooth; }
 

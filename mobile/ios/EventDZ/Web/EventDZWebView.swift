@@ -33,9 +33,12 @@ struct EventDZWebView: UIViewRepresentable {
         webView.isOpaque = false
         webView.backgroundColor = .white
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // An app, not a browser: no link previews on long press, no zooming.
+        webView.allowsLinkPreview = false
+        webView.scrollView.bouncesZoom = false
 
         let refresh = UIRefreshControl()
-        refresh.tintColor = UIColor(red: 1.0, green: 0.416, blue: 0.169, alpha: 1)
+        refresh.tintColor = UIColor(red: 0.871, green: 0.196, blue: 0.106, alpha: 1)
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.pullToRefresh(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
 

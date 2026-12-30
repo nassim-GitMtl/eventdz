@@ -11,6 +11,7 @@ import { LocaleProvider } from '@/contexts/LocaleContext'
 import { ActivityProvider } from '@/contexts/ActivityContext'
 import { AppMain } from '@/components/layout/AppMain'
 import { ServiceWorkerRegistrar } from '@/components/layout/ServiceWorkerRegistrar'
+import { IN_APP_SCRIPT } from '@/lib/in-app'
 import './globals.css'
 
 // Outfit, the brand's typeface: one variable family for interface text and for titles (set at 900).
@@ -59,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr" dir="ltr" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* In the iPhone and Android apps: no zoom and app behavior, before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: IN_APP_SCRIPT }} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="EventDZ" />

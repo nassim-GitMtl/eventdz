@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Camera, Edit2, MapPin, Calendar, Globe, Star } from 'lucide-react'
+import { Camera, ChevronRight, Edit2, MapPin, Calendar, Globe, Star } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
 import { uploadFile } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
@@ -311,6 +312,16 @@ export default function ProfilePage() {
           ))}
         </div>
       )}
+
+      {/* In the apps the website footer is hidden: its information pages live here instead. */}
+      <nav aria-label="Informations" className="hidden mt-8 in-app:block">
+        <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--line)] bg-white">
+          <li><Link href="/safety" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--ink-950)]">Sécurité<ChevronRight className="h-4 w-4 text-[var(--ink-500)] rtl:rotate-180" aria-hidden="true" /></Link></li>
+          <li><Link href="/contact" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--ink-950)]">Contact<ChevronRight className="h-4 w-4 text-[var(--ink-500)] rtl:rotate-180" aria-hidden="true" /></Link></li>
+          <li><Link href="/terms" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--ink-950)]">Conditions d&apos;utilisation<ChevronRight className="h-4 w-4 text-[var(--ink-500)] rtl:rotate-180" aria-hidden="true" /></Link></li>
+          <li><Link href="/privacy" className="flex items-center justify-between px-5 py-4 text-sm font-semibold text-[var(--ink-950)]">Confidentialité<ChevronRight className="h-4 w-4 text-[var(--ink-500)] rtl:rotate-180" aria-hidden="true" /></Link></li>
+        </ul>
+      </nav>
 
       {/* Edit profile modal */}
       <Modal isOpen={editMode} onClose={() => setEditMode(false)} title="Modifier mon profil" size="lg">

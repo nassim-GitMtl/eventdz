@@ -12,7 +12,7 @@ export function Footer() {
     .filter(Boolean)
 
   return (
-    <footer className="mt-8 bg-[var(--forest)] text-[var(--forest-ink)]">
+    <footer className="mt-8 bg-[var(--forest)] text-[var(--forest-ink)] in-app:hidden">
       <div className="page-shell py-14">
         <div className="grid gap-10 md:grid-cols-[1.15fr_0.75fr_0.75fr_0.75fr]">
 
