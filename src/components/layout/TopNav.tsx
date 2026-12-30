@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Bell, Plus, LayoutDashboard, LogOut, UserRound, ShieldCheck, ChevronDown } from 'lucide-react'
+import { Bell, Plus, LayoutDashboard, LogOut, UserRound, ShieldCheck, ChevronDown, Compass } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useLocale } from '@/hooks/useLocale'
@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useActivity } from '@/contexts/ActivityContext'
 import { Avatar } from '@/components/ui/Avatar'
 import { Logo } from '@/components/layout/Logo'
-import { SHELL_ROUTES } from '@/components/layout/AppShell'
+import { isShellRoute } from '@/lib/organizer-nav'
 
 export function TopNav() {
   const { t } = useLocale()
@@ -42,7 +42,7 @@ export function TopNav() {
   const close = () => setOpen(false)
   const clear = pathname === '/' && atTop && !open
   // Dashboard and admin carry their own sidebar from lg up.
-  const shell = (SHELL_ROUTES as readonly string[]).includes(pathname ?? '')
+  const shell = isShellRoute(pathname)
   const links = [{ href: '/', label: t('home') }, { href: '/explore', label: t('explore') }, ...(user ? [{ href: '/messages', label: t('messages') }] : [])]
   return (
     <header className={cn('fixed inset-x-0 top-0 z-40 border-b transition-colors duration-200', shell && 'lg:hidden', clear ? 'border-transparent bg-transparent' : 'border-[var(--line)] bg-white/95 backdrop-blur')}>
@@ -74,6 +74,7 @@ export function TopNav() {
                 <nav aria-label="Mon compte" className="grid gap-1 py-2">
                   <Link href="/profile" onClick={close} className="account-link"><UserRound className="h-4 w-4" />{t('profile')}</Link>
                   <Link href="/dashboard" onClick={close} className="account-link"><LayoutDashboard className="h-4 w-4" />Tableau de bord</Link>
+                  <Link href="/explore" onClick={close} className="account-link"><Compass className="h-4 w-4" />Explorer les sorties</Link>
                   {!isOrganizer && <Link href="/organizer-access" onClick={close} className="account-link"><Plus className="h-4 w-4" />Devenir organisateur</Link>}
                   {isAdmin && <Link href="/admin" onClick={close} className="account-link"><ShieldCheck className="h-4 w-4" />{t('admin')}</Link>}
                 </nav>

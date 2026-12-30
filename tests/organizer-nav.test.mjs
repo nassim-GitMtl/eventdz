@@ -22,3 +22,34 @@ test('shell routes and where the bar hides', () => {
   for (const p of ['/login', '/admin', '/dashboard/check-in', '/setup-profile']) assert.ok(bottomNavHidden(p), p)
   for (const p of ['/', '/dashboard', '/dashboard/payments', '/messages']) assert.ok(!bottomNavHidden(p), p)
 })
+
+import { readFile } from 'node:fs/promises'
+const source = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+
+test('organizers get their own bottom bar; members keep theirs', async () => {
+  const bar = await source('src/components/layout/BottomNav.tsx')
+  assert.match(bar, /import \{[^}]*ORGANIZER_TABS[^}]*\} from '@\/lib\/organizer-nav'/)
+  assert.match(bar, /bottomNavHidden\(pathname\)/)
+  assert.match(bar, /isOrganizer \? ORGANIZER_TABS/)
+  assert.match(bar, /'\/organizer-access'/, 'members still see the way to become an organizer')
+  assert.match(bar, /activeHref\(/)
+  assert.doesNotMatch(bar, /'\/dashboard', '\/admin'\]\.some/, 'the dashboard no longer hides the bar')
+})
+
+test('shell pages are found by helper, and the account menu reaches Explorer', async () => {
+  for (const file of ['src/components/layout/TopNav.tsx', 'src/components/layout/AppMain.tsx']) {
+    const text = await source(file)
+    assert.match(text, /isShellRoute\(pathname\)/, file)
+    assert.doesNotMatch(text, /SHELL_ROUTES/, file)
+  }
+  const nav = await source('src/components/layout/TopNav.tsx')
+  assert.match(nav, /href="\/explore" onClick=\{close\} className="account-link"><Compass className="h-4 w-4" \/>Explorer les sorties/)
+  const shell = await source('src/components/layout/AppShell.tsx')
+  assert.match(shell, /mobileTabs = true/)
+  assert.match(shell, /item\.href \?/)
+  const organizer = await source('src/components/dashboard/OrganizerShell.tsx')
+  assert.match(organizer, /ORGANIZER_SIDEBAR/)
+  assert.match(organizer, /mobileTabs=\{false\}/)
+  assert.match(organizer, /Espace organisateur/)
+  assert.match(organizer, /\/organizer-access/)
+})
