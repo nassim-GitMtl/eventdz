@@ -8,7 +8,7 @@ import { EventCard } from './EventCard'
 import { NoOutingsYet } from './NoOutingsYet'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { Button } from '@/components/ui/Button'
-import { useEvents } from '@/hooks/useEvents'
+import { useEvents, useFeaturedEvents } from '@/hooks/useEvents'
 import { useLocale } from '@/hooks/useLocale'
 import { CATEGORIES } from '@/data/categories'
 import { cn } from '@/lib/utils'
@@ -22,6 +22,7 @@ export function HomeDiscovery() {
   const [wilaya, setWilaya] = useState('')
   const [filters, setFilters] = useState<Partial<FilterState>>({ sort: 'date' })
   const { events, loading, error, hasMore, loadMore, refresh } = useEvents(filters, 9)
+  const { events: featured } = useFeaturedEvents(60)
   const filtered = !!(filters.search || filters.wilaya_id || filters.category_id)
 
   const reset = () => {
@@ -34,7 +35,15 @@ export function HomeDiscovery() {
     <>
       <LandingHero search={search} wilaya={wilaya} onSearchChange={setSearch} onWilayaChange={setWilaya}
         onSearch={() => setFilters(previous => ({ ...previous, search: search.trim(), wilaya_id: wilaya ? Number(wilaya) : null }))} />
-      <section id="trips" aria-labelledby="home-trips-title" className="page-shell scroll-mt-24 py-10 sm:py-14">
+      {!filtered && featured.length > 0 && <section className="page-shell pt-8">
+        <h2 className="mb-4 text-xl font-bold">{t('featuredEvents')}</h2>
+        <div className="flex snap-x gap-4 overflow-x-auto pb-3">
+          {featured.map(event => <div key={event.id} className="w-[83%] shrink-0 snap-start sm:w-[47%] lg:w-[32%]">
+            <EventCard event={{ ...event, is_featured: true }} />
+          </div>)}
+        </div>
+      </section>}
+      <section id="trips"  aria-labelledby="home-trips-title" className="page-shell scroll-mt-24 py-10 sm:py-14">
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="home-trips-title" className="section-title">{t('upcomingTrips')}</h2>
           <Link href="/explore" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--ink-950)] hover:text-[var(--brand-dark)]">

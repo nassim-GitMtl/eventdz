@@ -5,6 +5,9 @@ import { freshDatabase, ids } from './db-setup.mjs'
 test('members hear about new outings in the wilayas they chose, once', async () => {
   const { db, actor, scalar } = await freshDatabase()
   try {
+    // These alerts need more outings than the two already published in the fixture.
+    await actor(ids.manager)
+    await db.query("SELECT billing('trial')")
     await actor(ids.alice)
     await db.query('INSERT INTO wilaya_alerts (user_id, wilaya_id) VALUES ($1, 31), ($1, 16)', [ids.alice])
     await assert.rejects(db.query('INSERT INTO wilaya_alerts (user_id, wilaya_id) VALUES ($1, 31)', [ids.bob]), /row-level security/, 'nobody subscribes for someone else')

@@ -1016,6 +1016,8 @@ export type Database = {
       }
     }
     Functions: {
+      featured_ids: { Args: Record<never, never>; Returns: string[] }
+      billing: { Args: { action: string; item?: string; ref?: string; target?: string }; Returns: import('@/lib/billing').Billing }
       save_notification_preferences: { Args: { messages_enabled: boolean; reminders_enabled: boolean; announcements_enabled: boolean; enable_push: boolean }; Returns: undefined }
       cancel_registration: { Args: { registration_id: string; request_refund?: boolean }; Returns: Database['public']['Tables']['event_participants']['Row'] }
       resolve_refund_request: { Args: { target_request: string; resolution: string }; Returns: undefined }

@@ -8,6 +8,7 @@ import {
   Activity, CalendarDays, Flag, History, Inbox, RefreshCw, Search, Settings, ShieldCheck, Users,
 } from 'lucide-react'
 import { createSupabaseClient } from '@/lib/supabase'
+import { BillingPanel } from '@/components/dashboard/BillingPanel'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import { VerifiedBadge } from '@/components/ui/Badge'
@@ -270,6 +271,10 @@ export default function AdminPage() {
         </Button>
       }
     >
+      <details className="mb-5 rounded-2xl border border-[var(--line)] bg-white p-4">
+        <summary className="cursor-pointer font-semibold">Paiements des abonnements et mises à la une</summary>
+        <BillingPanel key={refreshKey} admin />
+      </details>
       <div key={`${activeTab}-${refreshKey}`}>
         {activeTab === 'queue' && <AdminQueue counts={stats} onOpenTab={openTab} onChanged={fetchStats} />}
 

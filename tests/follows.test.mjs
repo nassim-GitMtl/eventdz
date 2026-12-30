@@ -5,6 +5,9 @@ import { freshDatabase, ids } from './db-setup.mjs'
 test('members follow organizers privately and hear about their new outings', async () => {
   const { db, actor, scalar } = await freshDatabase()
   try {
+    // These alerts need more outings than the two already published in the fixture.
+    await actor(ids.manager)
+    await db.query("SELECT billing('trial')")
     await actor(ids.alice)
     await db.query('INSERT INTO organizer_follows (follower_id, organizer_id) VALUES ($1, $2)', [ids.alice, ids.manager])
     await assert.rejects(db.query('INSERT INTO organizer_follows (follower_id, organizer_id) VALUES ($1, $2)', [ids.alice, ids.bob]), /row-level security/, 'only organizers can be followed')
@@ -102,6 +105,9 @@ test('an organizer announcement pinned in the event chat is not notified twice',
 test('a republished outing is announced once, and only to followers it is open to', async () => {
   const { db, actor, scalar } = await freshDatabase()
   try {
+    // These alerts need more outings than the two already published in the fixture.
+    await actor(ids.manager)
+    await db.query("SELECT billing('trial')")
     await actor(ids.alice)
     await db.query('INSERT INTO organizer_follows (follower_id, organizer_id) VALUES ($1, $2)', [ids.alice, ids.manager])
     await actor(ids.bob)

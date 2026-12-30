@@ -58,6 +58,9 @@ export default function DashboardPage() {
         : 'Vos sorties et vos participants, au même endroit'}
     >
       {loading ? <EventListSkeleton count={3} /> : <div className="space-y-8">
+        <Link href="/dashboard/subscription" className="flex items-center gap-3 rounded-2xl bg-[var(--forest)] p-4 font-semibold text-[var(--forest-ink)]">
+          <Star size={18} /> Abonnement et mises à la une <ChevronRight className="ms-auto" size={18} />
+        </Link>
         <section aria-labelledby="todo-title">
           <h2 id="todo-title" className="mb-3 text-sm font-semibold text-[var(--ink-700)]">À faire</h2>
           {todo.length === 0 ? (

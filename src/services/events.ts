@@ -85,6 +85,8 @@ export async function getEvents(filters?: Partial<FilterState>, limit = 20, offs
 
 export async function getFeaturedEvents(limit = 6) {
   const supabase = createSupabaseClient()
+  const { data: ids } = await supabase.rpc('featured_ids')
+  const condition = ids?.length ? 'is_featured.eq.true,id.in.(' + ids.join(',') + ')' : 'is_featured.eq.true'
   const { data, error } = await supabase
     .from('events')
     .select(`
@@ -95,7 +97,7 @@ export async function getFeaturedEvents(limit = 6) {
     `)
     .eq('status', 'published')
     .eq('is_public', true)
-    .eq('is_featured', true)
+    .or(condition)
     .gte('end_date', new Date().toISOString())
     .order('created_at', { ascending: false })
     .limit(limit)

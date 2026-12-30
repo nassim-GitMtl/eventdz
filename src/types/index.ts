@@ -117,6 +117,7 @@ export interface Event {
   /** Alias kept for form compatibility */
   recurrence_rule?: string | null
   status: EventStatus
+  is_public?: boolean
   is_featured: boolean
   is_sponsored: boolean
   pricing_type: PricingType
