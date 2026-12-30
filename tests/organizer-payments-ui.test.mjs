@@ -16,3 +16,13 @@ test('organizer payment services call each database function and surface errors'
   assert.ok((services.match(/if \(error\) throw error/g) ?? []).length >= 8)
   assert.match(services, /from\('registration_extras'\)/)
 })
+
+test('the payment sheet records, corrects, cancels, adds supplements and reminds', async () => {
+  const sheet = await source('src/components/dashboard/PaymentSheet.tsx')
+  for (const needle of ['recordPayment(', 'correctPayment(', 'voidPayment(', 'addRegistrationExtra(', 'removeRegistrationExtra(', 'sendPaymentReminder(',
+    'getRegistrationLedger(', 'paymentErrorMessage(', 'reminderText(', 'whatsappLink(', 'rel="noopener noreferrer"', 'Le montant dépasse le reste à payer',
+    'Ajouter un supplément', 'Encaisser', 'Enregistrer', 'Annuler ce paiement de', 'parseAmount(', 'defaultMethod(', 'inputMode="numeric"'])
+    assert.ok(sheet.includes(needle), needle)
+  assert.match(sheet, /export function PaymentSheet\(/)
+  assert.match(sheet, /registration.event.pricing_type !== 'free'/, 'free outings never open the sheet')
+})
