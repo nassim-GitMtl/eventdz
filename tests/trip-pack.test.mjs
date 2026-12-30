@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { makePack,packKey,clearPack,cleanPacks,noteKey } from '../src/lib/trip-pack.ts'
 
 test('device packs exclude credentials and clear contacts and drafts on logout, account changes and expiry',()=>{
-  const storage = {removeItem(k){delete this[k]}}
+  const storage = {getItem(k){return this[k] ?? null},removeItem(k){delete this[k]}}
   Object.defineProperty(globalThis,'localStorage',{value:storage,configurable:true})
   const event={id:'outing',organizer_id:'a',end_date:new Date(Date.now()+86400000).toISOString()}
   const pack=makePack(event,[{profile:{full_name:'Ali',phone:'0551000001',email:'private'},ticket_token:'private',emergency_contact_name:'Sara'}],{buses:[]})
