@@ -33,6 +33,7 @@ import { socialLink } from '@/lib/event-media'
 import { deadlineLabel, paymentDeadline, registrationOpenForPayment } from '@/lib/payment-deadline'
 import { canReviewOuting } from '@/lib/reviews'
 import { attendedLabel } from '@/lib/event-structured-data'
+import { MyBusChecklist } from '@/components/events/MyBusChecklist'
 import { OutingReviews } from '@/components/events/OutingReviews'
 import type { Event } from '@/types'
 import type { EventParticipant } from '@/types'
@@ -544,6 +545,9 @@ export function EventDetailClient({ event }: Props) {
                 )}
               </div>
 
+              {joined && user && !hasEnded && !isOwner && (
+                <MyBusChecklist key={user.id + event.id} event={event} userId={user.id} />
+              )}
               {/* CTA */}
               {!isOwner && (
                 <>

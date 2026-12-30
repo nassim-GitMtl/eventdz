@@ -24,6 +24,8 @@ export function TripBuses({ draft, people, selected, select, update, disabled }:
   const choices = [...buses, { id: '', name: 'Sans bus', members: unassigned, current: draft.current }]
   const assigned = new Map(choices.flatMap(b => b.members.map(id => [id, b.id] as const)))
   const active = buses.find(b => b.id === selected)
+  const candidates = people.filter(p => active?.members.includes(p.id) && p.id.endsWith(':1'))
+  const lead = candidates.find(p => p.id === active?.lead)
   const groups = new Map<string, Person[]>()
   for (const person of people) {
     const registration = person.id.split(':')[0]
@@ -34,7 +36,12 @@ export function TripBuses({ draft, people, selected, select, update, disabled }:
     const values = new Set(ids.map(id => assigned.get(id) ?? ''))
     return <select aria-label={label} className="min-h-11 w-[43%] rounded-lg border border-[var(--line)] bg-white px-2 text-sm"
       value={values.size === 1 ? assigned.get(ids[0]) ?? '' : 'mixed'}
-      onChange={e => update(assignBus(draft, ids, e.target.value))}>
+      onChange={e => {
+        const target = e.target.value
+        if (buses.some(b => b.id !== target && b.lead && ids.includes(b.lead))
+          && !confirm('Changer ce membre de bus lui retirera son rôle de co-organisateur. Continuer ?')) return
+        update(assignBus(draft, ids, target))
+      }}>
       {values.size > 1 && <option disabled value="mixed">Répartis</option>}
       {choices.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
     </select>
@@ -54,6 +61,7 @@ export function TripBuses({ draft, people, selected, select, update, disabled }:
       </button>)}
     </div>}
     {!!buses.length && !!unassigned.length && <p role="status" className="text-amber-800">{unassigned.length} personne(s) sans bus · à répartir</p>}
+    {lead && !editing && <p className="text-sm">Co-organisateur · <strong>{lead.name}</strong></p>}
     {editing && <div className="space-y-3 rounded-xl border border-[var(--line)] p-3">
       <form className="flex items-end gap-2" onSubmit={e => {
         e.preventDefault()
@@ -67,6 +75,20 @@ export function TripBuses({ draft, people, selected, select, update, disabled }:
         <div className="min-w-0 flex-1"><Input label="Nom du nouveau bus" value={name} placeholder={`Bus ${buses.length + 1}`} maxLength={40} onChange={e => setName(e.target.value)} /></div>
         <Button type="submit" disabled={choices.some(b => b.name.toLowerCase() === (name.trim() || `Bus ${buses.length + 1}`).toLowerCase())}><Plus size={16} />Ajouter</Button>
       </form>
+      {active && <div className="space-y-1 rounded-lg bg-slate-50 p-3">
+        <label className="block font-semibold" htmlFor="bus-lead">Co-organisateur · {active.name}</label>
+        <select id="bus-lead" className="min-h-12 w-full rounded-lg border border-[var(--line)] bg-white px-2"
+          value={lead?.id ?? ''} disabled={!candidates.length} onChange={e => {
+            const id = e.target.value || null
+            update({ ...draft, token: crypto.randomUUID(), buses: buses.map(b => b.id === active.id ? { ...b, lead: id } : b) })
+          }}>
+          <option value="">Aucun co-organisateur</option>
+          {candidates.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+        <p className="text-xs text-slate-700">{candidates.length
+          ? 'Après synchronisation, cette personne pourra faire l’appel de ce bus depuis la page de la sortie. Choisissez « Aucun » pour retirer l’accès.'
+          : 'Affectez d’abord à ce bus un participant inscrit avec son propre compte.'}</p>
+      </div>}
       {active && !active.members.length && <button type="button" className="text-red-700 underline" onClick={() => {
         if (!confirm(`Retirer le bus vide « ${active.name} » ? Les anciens appels seront conservés.`)) return
         update({ ...draft, token: crypto.randomUUID(), buses: buses.filter(b => b.id !== active.id) })

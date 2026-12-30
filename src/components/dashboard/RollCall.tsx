@@ -5,7 +5,7 @@ import { Bus, History, MapPin, Megaphone, MessageCircle, Phone, PhoneCall, Share
 import toast from 'react-hot-toast'
 import { createSupabaseClient } from '@/lib/supabase'
 import { TripBuses } from './TripBuses'
-import { busRoster, setStop, changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
+import { mergeBusChanges, busRoster, setStop, changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
 import { directionsUrl, locationQuery, safeMapsLink } from '@/lib/event-location'
 import { telLink } from '@/lib/profile-contact'
 import { formatDate } from '@/lib/utils'
@@ -16,16 +16,19 @@ import type { Event, OrganizerRegistration } from '@/types'
 
 type Props = {
   event: Event
+  delegate?: { id: string; name: string; userId: string }
   rows: OrganizerRegistration[]
-  onContact: (row: OrganizerRegistration) => void
-  onAnnounce: () => void
+  onContact?: (row: OrganizerRegistration) => void
+  onAnnounce?: () => void
 }
 
 const action = 'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-2 text-sm font-semibold'
 const tabs = { all: 'Tous', missing: 'À vérifier', emergency: 'Urgences', history: 'Historique' }
 
-export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
-  const key = `trip-day:v1:${event.organizer_id}:${event.id}`
+export function RollCall({ event, rows, onContact, onAnnounce, delegate }: Props) {
+  const assignedId = delegate?.id
+  const [revoked, setRevoked] = useState(false)
+  const key = delegate ? `bus-check:v1:${delegate.userId}:${event.id}:${assignedId}` : `trip-day:v1:${event.organizer_id}:${event.id}`
   const [open, setOpen] = useState(false)
   const [selectedBus, setSelectedBus] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip | null>(null)
@@ -39,6 +42,7 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   const [volatile, setVolatile] = useState(false)
   const draft = useRef<TripDraft | null>(null)
   const syncing = useRef(false)
+  const previous = useRef<Trip | null>(null)
   const contacts = new Map(rows.map(row => [row.roster_id, row]))
   const query = locationQuery({ meetingPoint: event.meeting_point, address: event.address, wilaya: event.wilaya?.name_fr })
   const map = safeMapsLink(event.maps_link) || (query && directionsUrl(query))
@@ -76,26 +80,39 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
       // A tap during a request belongs to the following revision.
       do {
         const sent = draft.current
-        const { data, error } = await createSupabaseClient().rpc('trip_day', {
-          target_event: event.id, ...(sent && { draft: sent }),
-        })
+        const client = createSupabaseClient()
+        const args = { target_event: event.id, ...(sent && { draft: sent }) }
+        const { data, error } = assignedId
+          ? await client.rpc('bus_checklist', { ...args, target_bus: assignedId })
+          : await client.rpc('trip_day', args)
+        if (assignedId && error?.code === '42501') {
+          setRevoked(true)
+          setTrip(null)
+          remember(null)
+          setState('ready')
+          return
+        }
         if (error || !data) throw error
-        setTrip(data)
-        if (data.conflict) { setState('conflict'); return }
         const latest = draft.current
+        const before = previous.current
+        previous.current = data
+        setTrip(data)
+        if (data.conflict || (!sent && latest && latest.revision !== data.revision)) {
+          const merged = !assignedId && before && latest && mergeBusChanges(before, latest, data)
+          if (merged) { remember(merged); continue }
+          setState('conflict')
+          return
+        }
         if (latest === sent) {
           if (sent) remember(null)
         } else if (latest && sent) {
           remember({ ...latest, revision: data.revision, history: latest.history.slice(sent.history.length) })
-        } else if (latest && latest.revision !== data.revision) {
-          setState('conflict')
-          return
         }
       } while (draft.current)
       setState('ready')
     } catch { setState('offline') }
     finally { syncing.current = false }
-  }, [event.id, remember])
+  }, [event.id, remember, assignedId])
 
   useEffect(() => {
     if (!pending || state !== 'ready') return
@@ -104,18 +121,20 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   }, [pending, state, sync])
 
   useEffect(() => {
-    if (!open && !pending) return
+    if (revoked || (!open && !pending)) return
     const retry = () => { if (state !== 'conflict') void sync() }
     const offline = () => { if (state !== 'conflict') setState('offline') }
     window.addEventListener('offline', offline)
     window.addEventListener('online', retry)
-    const timer = state === 'offline' ? setInterval(retry, 20000) : undefined
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible' && (state === 'offline' || (state === 'ready' && !draft.current))) retry()
+    }, 15000)
     return () => {
       window.removeEventListener('offline', offline)
       window.removeEventListener('online', retry)
       clearInterval(timer)
     }
-  }, [open, pending, state, sync])
+  }, [open, pending, state, sync, revoked])
 
   function start() {
     if (!draft.current) {
@@ -148,10 +167,11 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
   const history = [...(pending?.history ?? []).filter(h => !trip?.history.some(saved => saved.id === h.id)).map(item => ({
     ...item, people: roster.filter(p => !item.members || item.members.includes(p.id)),
   })).reverse(), ...(trip?.history ?? [])].filter(h => !busId || h.busId === busId)
+  if (revoked) return <p role="status" className="p-3 text-sm">Vous n’avez plus accès à cet appel.</p>
   return <div>
-    <Button fullWidth variant="secondary" onClick={start}><Bus size={19} /> Mode sortie · Faire l’appel</Button>
+    <Button fullWidth variant="secondary" onClick={start}><Bus size={19} /> {delegate ? 'Appel de mon bus · ' + delegate.name : 'Mode sortie · Faire l’appel'}</Button>
     {pending && !open && <p className="mt-1 text-center text-xs">Appel à synchroniser</p>}
-    <Modal title="Mode sortie" size="lg" isOpen={open} onClose={() => { setOpen(false); setEditing(null) }}>
+    <Modal title={delegate ? 'Appel · ' + delegate.name : 'Mode sortie'} size="lg" isOpen={open} onClose={() => { setOpen(false); setEditing(null) }}>
       <div className="space-y-3 text-sm">
         <div className="flex items-center justify-between gap-2">
           <h3 className="truncate font-semibold">{event.title}</h3>
@@ -172,7 +192,7 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
           <Button variant="outline" onClick={() => {
             if (confirm('Abandonner les changements locaux et les étapes non synchronisées ?')) { remember(null); setState('ready') }
           }}>Reprendre la version du serveur</Button>
-          {!buses.length && !trip.buses?.length && pending.roster.length === roster.length && roster.every(p => pending.roster.includes(p.id)) &&
+          {!delegate && !buses.length && !trip.buses?.length && pending.roster.length === roster.length && roster.every(p => pending.roster.includes(p.id)) &&
             <Button onClick={() => {
               if (confirm('Remplacer l’appel en cours sur le serveur par celui de cet appareil ?')) {
                 remember({ ...pending, revision: trip.revision, token: crypto.randomUUID() })
@@ -180,7 +200,7 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
               }
             }}>Utiliser mon appel</Button>}
         </div>}
-        {trip && base && <TripBuses draft={base} people={roster} selected={busId} update={remember}
+        {!delegate && trip && base && <TripBuses draft={base} people={roster} selected={busId} update={remember}
           disabled={state === 'conflict'} select={id => { setSelectedBus(id); setTab('all'); setEditing(null); setSearch('') }} />}
         {stop && trip && <>
           <div className="rounded-2xl bg-[var(--forest)] p-4 text-[var(--forest-ink)]">
@@ -206,22 +226,22 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
           }}>
             <Input required label={editing === 'new' ? 'Prochaine étape' : 'Étape'} placeholder="Ex. Retour au bus" maxLength={80} value={name} onChange={e => setName(e.target.value)} />
             <Input label="Heure de départ (facultative)" type="time" value={time} onChange={e => setTime(e.target.value)} />
-            {editing === 'new' && <p>L’appel actuel sera conservé dans l’historique avec {missing.length} personne(s) à vérifier. Le prochain commencera à zéro.</p>}
+            {editing === 'new' && <p>L’appel actuel sera conservé dans l’historique de l’organisateur avec {missing.length} personne(s) à vérifier. Le prochain commencera à zéro.</p>}
             <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => setEditing(null)}>Annuler</Button>
               <Button disabled={!name.trim() || state === 'conflict'}>{editing === 'new' ? 'Archiver et démarrer' : 'Enregistrer'}</Button></div>
           </form> : <Button fullWidth disabled={!people.length || state === 'conflict'} onClick={() => { setName(''); setTime(''); setEditing('new') }}>Nouvel appel{activeBus ? ' · ' + activeBus.name : ''}</Button>}
         </>}
         {event.meeting_point && <p className="break-words"><strong>Rendez-vous</strong> · {event.meeting_point}</p>}
         <div className="grid grid-cols-2 gap-2">
-          <button className={action} onClick={onAnnounce}><Megaphone size={17} /> Annonce générale</button>
-          <button className={action} onClick={() => { setTab('emergency'); setSearch('') }}><PhoneCall size={17} /> Urgences</button>
+          {!delegate && <><button className={action} onClick={onAnnounce}><Megaphone size={17} /> Annonce générale</button>
+          <button className={action} onClick={() => { setTab('emergency'); setSearch('') }}><PhoneCall size={17} /> Urgences</button></>}
           {map && <>
             <a href={map} target="_blank" rel="noopener noreferrer" className={action}><MapPin size={17} />Itinéraire</a>
             <button className={action} onClick={share}><Share2 size={17} />Partager le lieu</button>
           </>}
         </div>
         <div className="flex gap-1 rounded-xl bg-[var(--bg-muted)] p-1">
-          {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(t => t !== 'emergency').map(t =>
+          {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(t => t !== 'emergency' && (!delegate || t !== 'history')).map(t =>
             <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setSearch('') }}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:shadow-sm">
               {t === 'history' && <History size={14} />}{tabs[t]}
@@ -262,7 +282,7 @@ export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
                   </span>
                 </label>
                 {phone && <a href={phone} aria-label={`Appeler ${owner}`} className={action + ' min-w-11'}><Phone size={18} /></a>}
-                {row && <button className={action + ' min-w-11'} aria-label={`Écrire à ${owner}`} onClick={() => onContact(row)}><MessageCircle size={18} /></button>}
+                {row && onContact && <button className={action + ' min-w-11'} aria-label={`Écrire à ${owner}`} onClick={() => onContact(row)}><MessageCircle size={18} /></button>}
               </div>
             })}
           </div>
