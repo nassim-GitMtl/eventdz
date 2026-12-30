@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { changePresence, nextStop } from '../src/lib/trip-day.ts'
 import { freshDatabase, ids } from './db-setup.mjs'
 
 test('groups reserve seats together and each person can be counted again', async () => {
@@ -50,5 +51,41 @@ test('only the outing organizer can start a private thread from the card', async
     assert.equal(await scalar('SELECT count(*)::int FROM messages WHERE chat_id=$1',[chat]),2)
     await actor(ids.bob)
     assert.equal(await scalar('SELECT count(*)::int FROM messages WHERE chat_id=$1',[chat]),0)
+  } finally { await db.close() }
+})
+
+test('trip day saves offline stops once, protects history and detects stale changes', async () => {
+  const { db, actor, scalar } = await freshDatabase()
+  try {
+    await actor(ids.alice)
+    await db.query('INSERT INTO event_participants(event_id,user_id) VALUES ($1,$2)',[ids.free,ids.alice])
+    const sync = draft => scalar('SELECT trip_day($1,$2)',[ids.free,draft ?? null])
+    await assert.rejects(sync(), /Organizer required/)
+    await actor(ids.manager)
+    const first = await sync()
+    const roster = first.people.map(p => p.id)
+    const draft = { revision: first.revision, token: crypto.randomUUID(), roster,
+      history: [{id:crypto.randomUUID(),at:new Date().toISOString(),name:'Départ',present:roster}],
+      current:{name:'Retour',departure:'17:10',present:[]} }
+    const saved = await sync(draft)
+    assert.equal(saved.conflict,false)
+    assert.deepEqual(saved.history[0].present,roster)
+    assert.deepEqual(saved.current,draft.current)
+    assert.equal((await sync(draft)).history.length,1)
+    assert.equal((await sync({...draft,token:crypto.randomUUID()})).conflict,true)
+    assert.equal((await sync({...draft,revision:saved.revision,token:crypto.randomUUID(),roster:[]})).conflict,true)
+    let offline = { ...draft, token: crypto.randomUUID(), revision:saved.revision, history:[] }
+    offline.current = changePresence(offline.current, roster[0])
+    offline = nextStop(offline,'Pause','17:30')
+    offline = nextStop(offline,'Bus','18:00')
+    const restored = await sync(JSON.parse(JSON.stringify(offline)))
+    assert.equal(restored.history.length,3)
+    assert.equal(restored.current.name,'Bus')
+    assert.deepEqual(restored.current.present,[])
+    assert.deepEqual(restored.history.find(h => h.name === 'Retour').present,roster)
+    assert.equal((await sync(offline)).history.length,3)
+    await assert.rejects(sync({...offline,revision:restored.revision,token:crypto.randomUUID(),current:{...offline.current,present:['unknown']}}),/Invalid checkpoint/)
+    await actor(ids.alice)
+    await assert.rejects(db.query('SELECT * FROM trip_checkpoints'),/permission denied/)
   } finally { await db.close() }
 })

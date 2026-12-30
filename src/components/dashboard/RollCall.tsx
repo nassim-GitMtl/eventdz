@@ -1,90 +1,260 @@
 'use client'
 
-import { useState } from 'react'
-import { ClipboardCheck } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bus, History, MapPin, Megaphone, MessageCircle, Phone, PhoneCall, Share2 } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { createSupabaseClient } from '@/lib/supabase'
-import type { Database } from '@/types/database'
+import { changePresence, nextStop, type Trip, type TripDraft, type Stop } from '@/lib/trip-day'
+import { directionsUrl, locationQuery, safeMapsLink } from '@/lib/event-location'
+import { telLink } from '@/lib/profile-contact'
+import { formatDate } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
+import { Input } from '@/components/ui/Input'
+import type { Event, OrganizerRegistration } from '@/types'
 
-type Checklist = Database['public']['Functions']['roll_call']['Returns']
+type Props = {
+  event: Event
+  rows: OrganizerRegistration[]
+  onContact: (row: OrganizerRegistration) => void
+  onAnnounce: () => void
+}
 
-export function RollCall({ eventId }: { eventId: string }) {
+const action = 'flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-2 text-sm font-semibold'
+const tabs = { all: 'Tous', missing: 'À vérifier', emergency: 'Urgences', history: 'Historique' }
+
+export function RollCall({ event, rows, onContact, onAnnounce }: Props) {
+  const key = `trip-day:v1:${event.organizer_id}:${event.id}`
   const [open, setOpen] = useState(false)
-  const [list, setList] = useState<Checklist | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [missingOnly, setMissingOnly] = useState(false)
-  const present = new Set(list?.present)
-  const people = list?.people ?? []
+  const [trip, setTrip] = useState<Trip | null>(null)
+  const [tab, setTab] = useState<keyof typeof tabs>('all')
+  const [search, setSearch] = useState('')
+  const [editing, setEditing] = useState<'new' | 'edit' | null>(null)
+  const [name, setName] = useState('')
+  const [time, setTime] = useState('')
+  const [state, setState] = useState<'ready' | 'sync' | 'offline' | 'conflict'>('ready')
+  const [pending, setPending] = useState<TripDraft | null>(null)
+  const [volatile, setVolatile] = useState(false)
+  const draft = useRef<TripDraft | null>(null)
+  const syncing = useRef(false)
+  const contacts = new Map(rows.map(row => [row.roster_id, row]))
+  const query = locationQuery({ meetingPoint: event.meeting_point, address: event.address, wilaya: event.wilaya?.name_fr })
+  const map = safeMapsLink(event.maps_link) || (query && directionsUrl(query))
+  const stop = pending?.current ?? trip?.current
+  const people = trip?.people ?? []
+  const present = new Set(stop?.present)
   const missing = people.filter(p => !present.has(p.id))
+  const needle = search.trim().toLowerCase()
 
-  async function sync(action: 'read' | 'reset' | 'toggle', id?: string) {
-    if (busy) return
-    setBusy(true)
-    setFailed(false)
+  // Store only opaque roster IDs, stop labels and times. Phone numbers stay in memory.
+  const remember = useCallback((value: TripDraft | null) => {
+    draft.current = value
+    setPending(value)
     try {
-      const { data, error } = await createSupabaseClient().rpc('roll_call', {
-        target_event: eventId,
-        ...(action !== 'read' && list ? { expected: list.revision } : {}),
-        ...(id ? { person: id, mark: !present.has(id) } : {}),
-      })
-      if (error || !data) throw error
-      setList(data)
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
+      if (value) localStorage.setItem(key, JSON.stringify(value))
+      else localStorage.removeItem(key)
+      setVolatile(false)
+    } catch { setVolatile(true) }
+  }, [key])
+
+  const sync = useCallback(async () => {
+    if (syncing.current) return
+    if (!navigator.onLine) { setState('offline'); return }
+    syncing.current = true
+    setState('sync')
+    try {
+      // A tap during a request belongs to the following revision.
+      do {
+        const sent = draft.current
+        const { data, error } = await createSupabaseClient().rpc('trip_day', {
+          target_event: event.id, ...(sent && { draft: sent }),
+        })
+        if (error || !data) throw error
+        setTrip(data)
+        if (data.conflict) { setState('conflict'); return }
+        const latest = draft.current
+        if (latest === sent) {
+          if (sent) remember(null)
+        } else if (latest && sent) {
+          remember({ ...latest, revision: data.revision, history: latest.history.slice(sent.history.length) })
+        } else if (latest && latest.revision !== data.revision) {
+          setState('conflict')
+          return
+        }
+      } while (draft.current)
+      setState('ready')
+    } catch { setState('offline') }
+    finally { syncing.current = false }
+  }, [event.id, remember])
+
+  useEffect(() => {
+    if (!pending || state !== 'ready') return
+    const timer = setTimeout(() => void sync(), 350)
+    return () => clearTimeout(timer)
+  }, [pending, state, sync])
+
+  useEffect(() => {
+    if (!open && !pending) return
+    const retry = () => { if (state !== 'conflict') void sync() }
+    const offline = () => { if (state !== 'conflict') setState('offline') }
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', retry)
+    const timer = state === 'offline' ? setInterval(retry, 20000) : undefined
+    return () => {
+      window.removeEventListener('offline', offline)
+      window.removeEventListener('online', retry)
+      clearInterval(timer)
+    }
+  }, [open, pending, state, sync])
+
+  function start() {
+    if (!draft.current) {
+      try {
+        const stored = localStorage.getItem(key)
+        if (stored) remember(JSON.parse(stored))
+      } catch { setVolatile(true) }
+    }
+    setOpen(true)
+    setSearch('')
+    setTab('all')
+    void sync()
+  }
+
+  function save(current: Stop, archive = false) {
+    if (!trip || !stop || state === 'conflict') return
+    const base = draft.current ?? { revision: trip.revision, roster: people.map(p => p.id),
+      token: crypto.randomUUID(), current: stop, history: [] }
+    remember(archive ? nextStop(base, current.name, current.departure) :
+      { ...base, current, token: crypto.randomUUID() })
+  }
+
+  async function share() {
+    if (!map) return
+    try {
+      if (navigator.share) await navigator.share({ title: event.title, text: event.meeting_point || event.title, url: map })
+      else { await navigator.clipboard.writeText(map); toast.success('Lien du rendez-vous copié') }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') toast.error('Partage indisponible sur cet appareil.')
     }
   }
 
-  return (
-    <div>
-      <Button variant="outline" fullWidth disabled={busy} onClick={() => {
-        setOpen(true)
-        setList(null)
-        setMissingOnly(false)
-        void sync('read')
-      }}>
-        <ClipboardCheck size={18} /> Faire l’appel
-      </Button>
-      <Modal title="Appel du groupe" isOpen={open} onClose={() => setOpen(false)}>
-        {failed && <p role="alert" className="mb-3 text-sm text-red-700">Appel non synchronisé. Actualisez pour vérifier les présences.</p>}
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <button type="button" disabled={busy} onClick={() => void sync('read')}>{busy ? 'Synchronisation…' : 'Actualiser'}</button>
-          <button type="button" className="py-3 font-semibold disabled:opacity-50" disabled={busy || failed || !people.length}
-            onClick={() => {
-              if (confirm('Décocher tout le groupe pour un nouvel appel ? Le décompte précédent sera effacé.')) {
-                setMissingOnly(false)
-                void sync('reset')
-              }
-            }}>Nouvel appel</button>
+  const history = [...(pending?.history ?? []).filter(h => !trip?.history.some(saved => saved.id === h.id)).map(item => ({ ...item, people })).reverse(), ...(trip?.history ?? [])]
+  return <div>
+    <Button fullWidth variant="secondary" onClick={start}><Bus size={19} /> Mode sortie · Faire l’appel</Button>
+    {pending && !open && <p className="mt-1 text-center text-xs">Appel à synchroniser</p>}
+    <Modal title="Mode sortie" size="lg" isOpen={open} onClose={() => { setOpen(false); setEditing(null) }}>
+      <div className="space-y-3 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="truncate font-semibold">{event.title}</h3>
+          <button type="button" className="min-h-10 shrink-0 underline" disabled={state === 'sync' || state === 'conflict'} onClick={() => void sync()}>
+            {state === 'sync' ? 'Synchronisation…' : state === 'offline' ? 'Réessayer' : 'Actualiser'}
+          </button>
         </div>
-        {list && !failed && (people.length === 0
-          ? <p className="text-sm">Aucune inscription acceptée.</p>
-          : <>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <p aria-live="polite" className="font-semibold tabular-nums">
-                {people.length - missing.length} / {people.length} présents · {missing.length ? `${missing.length} à vérifier` : 'Groupe au complet'}
-              </p>
-              <label className="mt-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} />
-                Seulement les personnes à vérifier
-              </label>
+        {volatile && <p role="alert">Stockage indisponible. Gardez cette page ouverte.</p>}
+        {state === 'offline' && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">
+          {trip ? 'Synchronisation indisponible. Liste possiblement ancienne. Gardez la page ouverte, reprise automatique à la reconnexion.' : 'Connectez-vous pour charger la liste avant le départ.'}
+        </p>}
+        {pending && <p role="status" className="font-semibold text-amber-800">Modifications en attente de synchronisation</p>}
+        {state === 'conflict' && pending && trip && <div role="alert" className="space-y-2 rounded-xl bg-amber-50 p-3">
+          <p>La liste ou l’appel a changé ailleurs. Vérifiez les deux versions avant de choisir.</p>
+          <p>Sur le serveur · {trip.current.name} · {trip.people.filter(p => trip.current.present.includes(p.id)).map(p => p.name).join(', ') || 'Aucun présent'}</p>
+          <p>Sur cet appareil · {pending.current.name} · {pending.current.present.length} cochés sur {pending.roster.length}</p>
+          <Button variant="outline" onClick={() => {
+            if (confirm('Abandonner les changements locaux et les étapes non synchronisées ?')) { remember(null); setState('ready') }
+          }}>Reprendre la version du serveur</Button>
+          {pending.roster.length === people.length && people.every(p => pending.roster.includes(p.id)) &&
+            <Button onClick={() => {
+              if (confirm('Remplacer l’appel en cours sur le serveur par celui de cet appareil ?')) {
+                remember({ ...pending, revision: trip.revision, token: crypto.randomUUID() })
+                setState('ready')
+              }
+            }}>Utiliser mon appel</Button>}
+        </div>}
+        {stop && trip && <>
+          <div className="rounded-2xl bg-[var(--forest)] p-4 text-[var(--forest-ink)]">
+            <button className="flex w-full items-center justify-between gap-3 text-start" disabled={state === 'conflict'}
+              onClick={() => { setName(stop.name); setTime(stop.departure); setEditing('edit') }}>
+              <span className="break-words font-semibold">{stop.name} {stop.departure && `· Départ à ${stop.departure}`}</span>
+              <span className="text-xs underline">Modifier</span>
+            </button>
+            <div className="my-3 flex items-center justify-between gap-2" aria-live="polite">
+              <span><strong className="text-3xl tabular-nums">{people.length - missing.length}/{people.length}</strong> présents</span>
+              <button className="min-h-11 rounded-xl bg-white px-3 font-semibold text-[var(--ink-950)]"
+                onClick={() => { setTab('missing'); setSearch('') }}>
+                {missing.length ? `${missing.length} à vérifier` : !people.length ? 'Liste vide' : state === 'ready' && !pending ? 'Groupe au complet' : 'Tous cochés ici'}
+              </button>
             </div>
-            <div className="max-h-[48dvh] divide-y divide-slate-100 overflow-y-auto">
-              {(missingOnly ? missing : people).map(p => (
-                <label key={p.id} className="flex min-h-14 cursor-pointer items-center gap-3 px-2 py-3">
-                  <input type="checkbox" className="h-6 w-6 shrink-0 accent-emerald-700" disabled={busy}
-                    checked={present.has(p.id)} onChange={() => void sync('toggle', p.id)} />
-                  <span className="min-w-0 break-words text-sm font-semibold">{p.name}
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full bg-emerald-300" style={{width: people.length ? `${100 * (1 - missing.length / people.length)}%` : 0}} /></div>
+          </div>
+          {editing ? <form className="space-y-3" onSubmit={e => {
+            e.preventDefault()
+            if (!name.trim()) return
+            save({ ...stop, name: name.trim(), departure: time }, editing === 'new')
+            setEditing(null); setTab('all'); setSearch('')
+          }}>
+            <Input required label={editing === 'new' ? 'Prochaine étape' : 'Étape'} placeholder="Ex. Retour au bus" maxLength={80} value={name} onChange={e => setName(e.target.value)} />
+            <Input label="Heure de départ (facultative)" type="time" value={time} onChange={e => setTime(e.target.value)} />
+            {editing === 'new' && <p>L’appel actuel sera conservé dans l’historique avec {missing.length} personne(s) à vérifier. Le prochain commencera à zéro.</p>}
+            <div className="flex gap-2"><Button type="button" variant="outline" onClick={() => setEditing(null)}>Annuler</Button>
+              <Button disabled={!name.trim() || state === 'conflict'}>{editing === 'new' ? 'Archiver et démarrer' : 'Enregistrer'}</Button></div>
+          </form> : <Button fullWidth disabled={!people.length || state === 'conflict'} onClick={() => { setName(''); setTime(''); setEditing('new') }}>Nouvel appel</Button>}
+        </>}
+        {event.meeting_point && <p className="break-words"><strong>Rendez-vous</strong> · {event.meeting_point}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          <button className={action} onClick={onAnnounce}><Megaphone size={17} /> Annonce</button>
+          <button className={action} onClick={() => { setTab('emergency'); setSearch('') }}><PhoneCall size={17} /> Urgences</button>
+          {map && <>
+            <a href={map} target="_blank" rel="noopener noreferrer" className={action}><MapPin size={17} />Itinéraire</a>
+            <button className={action} onClick={share}><Share2 size={17} />Partager le lieu</button>
+          </>}
+        </div>
+        <div className="flex gap-1 rounded-xl bg-[var(--bg-muted)] p-1">
+          {(Object.keys(tabs) as (keyof typeof tabs)[]).filter(t => t !== 'emergency').map(t =>
+            <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); setSearch('') }}
+              className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:shadow-sm">
+              {t === 'history' && <History size={14} />}{tabs[t]}
+            </button>)}
+        </div>
+        {tab === 'history' ? <div className="space-y-2">
+          {!history.length && <p>Aucun appel archivé.</p>}
+          {history.map(h => <details key={h.id} className="rounded-xl border border-[var(--line)] p-3">
+            <summary className="cursor-pointer font-semibold">{h.name} · {h.people.filter(p => h.present.includes(p.id)).length}/{h.people.length} · {formatDate(h.at, 'fr', 'dd/MM HH:mm')}</summary>
+            {h.departure && <p>Départ prévu à {h.departure}</p>}
+            {h.people.map(p => <p key={p.id} className="mt-2">{h.present.includes(p.id) ? '✓ Présent' : 'À vérifier'} · {p.name}{p.withName && ` (avec ${p.withName})`}</p>)}
+          </details>)}
+        </div> : <>
+          <Input aria-label="Rechercher une personne" placeholder="Rechercher une personne" value={search} onChange={e => setSearch(e.target.value)} />
+          {tab === 'missing' && !missing.length && trip && <p>Aucune personne à vérifier sur cette liste.</p>}
+          <div className="max-h-[40dvh] divide-y divide-slate-100 overflow-y-auto">
+            {tab === 'emergency' ? <>
+              <h4 className="py-2 font-semibold">Contacts d’urgence par inscription</h4>
+              {rows.filter(r => r.profile?.full_name?.toLowerCase().includes(needle) || r.companions?.some(n => n.toLowerCase().includes(needle))).map(r => {
+                const digits = r.emergency_contact_phone?.replace(/[^0-9+]/g, '')
+                const tel = digits && /^\+?\d{7,15}$/.test(digits) ? 'tel:' + digits : null
+                return <div key={r.id} className="flex items-center justify-between gap-2 py-3">
+                  <div><strong>{r.profile?.full_name}</strong><p>{r.emergency_contact_name} {r.emergency_contact_phone || 'Numéro non renseigné'}</p></div>
+                  {tel && <a href={tel} className={action}>Appeler</a>}
+                </div>
+              })}
+            </> : (tab === 'missing' ? missing : people).filter(p => [p.name,p.withName].join(' ').toLowerCase().includes(needle)).map(p => {
+              const row = contacts.get(p.id.split(':')[0])
+              const phone = telLink(row?.profile?.phone)
+              const owner = p.withName || p.name
+              return <div key={p.id} className="flex items-center gap-2 py-2">
+                <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3">
+                  <input type="checkbox" className="h-7 w-7 shrink-0 accent-emerald-700" disabled={state === 'conflict'}
+                    checked={present.has(p.id)} onChange={() => stop && save(changePresence(stop, p.id))} />
+                  <span className="min-w-0 break-words font-semibold">{p.name}
                     {p.withName && <span className="block text-xs font-normal text-slate-600">Avec {p.withName}</span>}
                   </span>
                 </label>
-              ))}
-            </div>
-          </>)}
-      </Modal>
-    </div>
-  )
+                {phone && <a href={phone} aria-label={`Appeler ${owner}`} className={action + ' min-w-11'}><Phone size={18} /></a>}
+                {row && <button className={action + ' min-w-11'} aria-label={`Écrire à ${owner}`} onClick={() => onContact(row)}><MessageCircle size={18} /></button>}
+              </div>
+            })}
+          </div>
+        </>}
+      </div>
+    </Modal>
+  </div>
 }

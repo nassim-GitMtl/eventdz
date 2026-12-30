@@ -153,7 +153,7 @@ export function OutingParticipants({ event, registrations, onChanged }: { event:
   return (
     <div>
       <div className="mb-5 grid gap-2 sm:grid-cols-2">
-        <RollCall key={event.id} eventId={event.id} />
+        <RollCall key={event.id} event={event} rows={accepted.map(r => r.p)} onContact={setContactFor} onAnnounce={() => setAnnouncementOpen(true)} />
         {accepted.length > 0 && <WhatsAppGroup key={`group-${event.id}`} rows={accepted.map(r => r.p)} title={event.title} />}
       </div>
       {paidOuting && accepted.length > 0 && (
