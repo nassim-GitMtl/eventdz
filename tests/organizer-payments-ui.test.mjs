@@ -68,3 +68,9 @@ test('the overview says what to do next', async () => {
     assert.ok(page.includes(needle), needle)
   assert.doesNotMatch(page, /Revenus estimés/)
 })
+
+test('the member payment page shows paid, rest and supplements', async () => {
+  const page = await source('src/app/events/[id]/payment/page.tsx')
+  for (const needle of ['paymentBalance(', 'registration_extras', 'Reste à régler sur place', 'Déjà payé'])
+    assert.ok(page.includes(needle), needle)
+})
