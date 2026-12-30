@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Aventure palette, as on the website -->
-    <color name="brand">#FF6A2B</color>
-    <color name="brand_dark">#C2410C</color>
-    <color name="brand_ink">#10201C</color>
-    <color name="forest">#0F2F28</color>
+    <!-- Ticket brand, as on the website: red fills, black bars -->
+    <color name="brand">#DE321B</color>
+    <color name="brand_dark">#B3260F</color>
+    <color name="brand_ink">#FFFFFF</color>
+    <color name="forest">#000000</color>
     <color name="surface">#FFFFFF</color>
 </resources>

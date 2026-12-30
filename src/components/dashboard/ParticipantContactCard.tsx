@@ -40,7 +40,7 @@ export function ParticipantContactCard({ participant, onClose }: { participant: 
 
           <div className="flex flex-wrap gap-2">
             {call && (
-              <a href={call} className={`${pill} bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[#ff7d45]`}>
+              <a href={call} className={`${pill} bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]`}>
                 <Phone className="h-4 w-4" aria-hidden="true" />Appeler
               </a>
             )}

@@ -13,6 +13,7 @@
 		7B1B89C02C1A4A1100ED0001 /* PushBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89C12C1A4A1100ED0001 /* PushBridge.swift */; };
 		7B1B89A62C1A4A1100ED0001 /* WebNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A72C1A4A1100ED0001 /* WebNavigator.swift */; };
 		7B1B89A82C1A4A1100ED0001 /* EventDZWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A92C1A4A1100ED0001 /* EventDZWebView.swift */; };
+		7B1B89C22C1A4A1100ED0001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 		7B1B89A92C1A4A1100ED0001 /* EventDZWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventDZWebView.swift; sourceTree = "<group>"; };
 		7B1B89AA2C1A4A1100ED0001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7B1B89AB2C1A4A1100ED0001 /* EventDZ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EventDZ.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +88,7 @@
 		7B1B89B22C1A4A1100ED0001 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */,
 				7B1B89AA2C1A4A1100ED0001 /* Info.plist */,
 			);
 			path = Resources;
@@ -149,6 +152,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7B1B89C22C1A4A1100ED0001 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,7 +292,7 @@
 		7B1B89BB2C1A4A1100ED0001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = EventDZ/Resources/EventDZ.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -313,7 +317,7 @@
 		7B1B89BC2C1A4A1100ED0001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = EventDZ/Resources/EventDZ.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;

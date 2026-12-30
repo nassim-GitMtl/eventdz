@@ -1,16 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- billet-icone.svg as delivered: its 512 canvas scaled uniformly into the 72dp icon area
+     (offset 18dp), which keeps the ticket's corners inside the 66dp safe circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#0F2F28"
-        android:pathData="M0,0h108v108h-108z" />
-    <path
-        android:fillColor="#FF6A2B"
-        android:pathData="M24,28h60v52h-60z" />
-    <path
-        android:fillColor="#10201C"
-        android:pathData="M33,43h19v7h-11v6h10v7h-10v7h12v7h-20zM59,43h17c8,0 14,7 14,17s-6,17 -14,17h-17zM67,50v20h8c4,0 7,-4 7,-10s-3,-10 -7,-10z" />
+    <group
+        android:scaleX="0.140625"
+        android:scaleY="0.140625"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M100 136H412A34 34 0 0 1 446 170V222A34 34 0 0 0 446 290V342A34 34 0 0 1 412 376H100A34 34 0 0 1 66 342V290A34 34 0 0 0 66 222V170A34 34 0 0 1 100 136Z" />
+        <group
+            android:translateX="129.17"
+            android:translateY="324">
+            <path
+                android:fillColor="#E8361E"
+                android:pathData="M25.6 0V-32.47H57.3Q68 -32.47 75.83 -36.39Q83.66 -40.3 87.87 -48.33Q92.07 -56.35 92.07 -68.19Q92.07 -80.03 87.77 -87.87Q83.47 -95.7 75.74 -99.61Q68 -103.53 57.3 -103.53H23.69V-136H57.3Q73.35 -136 86.81 -131.22Q100.28 -126.45 110.21 -117.47Q120.15 -108.49 125.59 -95.98Q131.03 -83.47 131.03 -68Q131.03 -52.53 125.59 -40.02Q120.15 -27.51 110.21 -18.53Q100.28 -9.55 86.91 -4.78Q73.54 0 57.69 0ZM0 0V-136H38.2V0ZM144.39 -26.55 207.04 -109.45H253.65L190.81 -26.55ZM144.39 0V-26.55L165.21 -31.52H251.93V0ZM147.45 -104.48V-136H253.65V-109.45L232.45 -104.48Z" />
+        </group>
+    </group>
 </vector>

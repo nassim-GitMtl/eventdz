@@ -612,7 +612,7 @@ export function EventDetailClient({ event }: Props) {
             </div>
             {needsPayment ? (
               <Link href={`/events/${event.id}/payment`} tabIndex={bookingCardVisible ? -1 : undefined}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[#ff7d45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] px-5 text-sm font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[var(--brand-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
                 Payer
               </Link>
             ) : (

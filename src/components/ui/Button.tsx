@@ -15,7 +15,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     // Orange fills carry dark ink: white on this orange fails contrast.
     const variants = {
-      primary: 'bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[#ff7d45]',
+      primary: 'bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]',
       secondary: 'bg-[var(--forest)] text-[var(--forest-ink)] hover:bg-[var(--forest-2)]',
       outline: 'border border-[var(--line-strong)] bg-[var(--bg-card)] text-[var(--ink-950)] hover:bg-[var(--bg-muted)]',
       ghost: 'text-[var(--ink-800)] hover:bg-[var(--bg-muted)]',

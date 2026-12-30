@@ -5,10 +5,10 @@ struct RootView: View {
     @ObservedObject private var push = PushBridge.shared
 
     private let homeURL = AppConfig.webURL
-    // EventDZ brand orange (#ff6a2b), as on the website.
-    static let brand = Color(red: 1.0, green: 0.416, blue: 0.169)
-    // Forest (#0f2f28), the website's theme color: fills the status bar area.
-    static let forest = Color(red: 0.059, green: 0.184, blue: 0.157)
+    // Event DZ red as the website uses it for fills (#de321b).
+    static let brand = Color(red: 0.871, green: 0.196, blue: 0.106)
+    // Black, the website's theme color: fills the status bar area.
+    static let forest = Color.black
 
     var body: some View {
         // Full-screen app: the website already provides the header and the
@@ -34,7 +34,7 @@ struct RootView: View {
             }
         }
         .background {
-            // A forest band behind the status bar (light text, see Info.plist), white below.
+            // A black band behind the status bar (light text, see Info.plist), white below.
             GeometryReader { proxy in
                 VStack(spacing: 0) {
                     Self.forest.frame(height: proxy.safeAreaInsets.top)

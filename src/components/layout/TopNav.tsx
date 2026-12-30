@@ -60,7 +60,7 @@ export function TopNav() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-3">
           {user ? <>
-            <Link href={isOrganizer ? '/events/create' : '/organizer-access'} className="hidden items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[#ff7d45] lg:inline-flex"><Plus className="h-4 w-4" />{isOrganizer ? t('createEvent') : 'Devenir organisateur'}</Link>
+            <Link href={isOrganizer ? '/events/create' : '/organizer-access'} className="hidden items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-hover)] lg:inline-flex"><Plus className="h-4 w-4" />{isOrganizer ? t('createEvent') : 'Devenir organisateur'}</Link>
             <Link href="/notifications" aria-label={unread ? `Notifications, ${unread} non lues` : 'Notifications'} className={cn('icon-btn relative h-11 w-11', clear ? 'text-white hover:bg-white/15' : 'text-[var(--ink-700)]')}>
               <Bell className="h-5 w-5" />
               {unread != null && unread > 0 && <span className="absolute end-0 top-0 min-w-4 rounded-full bg-[var(--brand)] px-1 text-center text-[10px] font-bold leading-4 text-[var(--brand-ink)]">{unread > 99 ? '99+' : unread}</span>}
@@ -80,7 +80,7 @@ export function TopNav() {
                 <button onClick={async () => { await signOut(); close() }} className="account-link w-full border-t border-[var(--line)] text-[var(--danger)]"><LogOut className="h-4 w-4" />{t('logout')}</button>
               </div>}
             </div>
-          </> : <><Link href="/login" className={cn('rounded-full px-3.5 py-2.5 text-sm font-semibold', clear ? 'text-white hover:bg-white/15' : 'text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>{t('login')}</Link><Link href="/register" className="hidden rounded-full bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[#ff7d45] sm:block">{t('register')}</Link></>}
+          </> : <><Link href="/login" className={cn('rounded-full px-3.5 py-2.5 text-sm font-semibold', clear ? 'text-white hover:bg-white/15' : 'text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>{t('login')}</Link><Link href="/register" className="hidden rounded-full bg-[var(--brand)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-hover)] sm:block">{t('register')}</Link></>}
         </div>
       </div>
     </header>

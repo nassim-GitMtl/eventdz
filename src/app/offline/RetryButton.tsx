@@ -12,7 +12,7 @@ export function RetryButton() {
   }, [])
   return (
     <button type="button" onClick={() => window.location.reload()}
-      className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[#ff7d45]">
+      className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]">
       <RefreshCw className="h-4 w-4" aria-hidden="true" /> Réessayer
     </button>
   )

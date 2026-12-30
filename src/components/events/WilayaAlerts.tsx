@@ -51,7 +51,7 @@ export function WilayaAlertButton({ wilayaId, large = false, className }: { wila
     onClick={() => userId ? toggle(wilayaId, !on) : router.push(`/login?redirectTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
     className={cn(className, 'inline-flex shrink-0 items-center justify-center whitespace-nowrap border font-semibold transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]',
       large ? 'min-h-10 gap-2 rounded-xl px-4 py-2.5 text-sm' : 'gap-1.5 rounded-full px-3 py-2 text-xs',
-      on ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]' : large ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[#ff7d45]' : 'border-[var(--line-strong)] text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
+      on ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]' : large ? 'border-[var(--brand)] bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]' : 'border-[var(--line-strong)] text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
     {on ? <BellRing className={large ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" /> : <BellPlus className={large ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden="true" />}
     {on ? 'Alerte active' : large ? `M’alerter pour ${wilayaName(wilayaId)}` : 'M’alerter'}
   </button>

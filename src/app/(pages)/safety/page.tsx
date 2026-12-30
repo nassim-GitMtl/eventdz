@@ -78,7 +78,7 @@ export default function SafetyPage() {
         </p>
         <Link
           href="/contact"
-          className="inline-block rounded-full bg-[var(--brand)] px-6 py-2.5 font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[#ff7d45]"
+          className="inline-block rounded-full bg-[var(--brand)] px-6 py-2.5 font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[var(--brand-hover)]"
         >
           Consulter les options de contact
         </Link>

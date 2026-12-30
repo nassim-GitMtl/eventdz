@@ -186,7 +186,7 @@ export default function ProfilePage() {
           {/* Avatar */}
           <div className="relative flex-shrink-0">
             <Avatar src={authProfile.avatar_url} name={authProfile.full_name} size="xl" />
-            <label className="absolute bottom-0 end-0 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] ring-2 ring-white hover:bg-[#ff7d45]">
+            <label className="absolute bottom-0 end-0 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] ring-2 ring-white hover:bg-[var(--brand-hover)]">
               <Camera className="h-3.5 w-3.5" />
               <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" aria-label="Changer la photo" />
             </label>

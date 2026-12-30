@@ -130,10 +130,10 @@ public class MainActivity extends Activity {
         // Full-screen app: the website provides its own header and tab bar.
         // System back navigates history (onBackPressed).
 
-        // The status bar sits on a forest band (the site's theme color) with light icons;
+        // The status bar sits on a black band (the site's theme color) with light icons;
         // the page starts below it and ends above the navigation bar and the keyboard.
         View statusBand = new View(this);
-        statusBand.setBackgroundColor(0xFF0F2F28);
+        statusBand.setBackgroundColor(0xFF000000);
         root.addView(statusBand, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         errorView.setText("Connexion impossible. Vérifiez votre réseau puis touchez pour réessayer.");
         errorView.setGravity(Gravity.CENTER);
         errorView.setPadding(dp(24), dp(24), dp(24), dp(24));
-        errorView.setTextColor(0xFF10201C);
+        errorView.setTextColor(0xFF111111);
         errorView.setTextSize(16);
         errorView.setBackgroundColor(0xFFFFFFFF);
         errorView.setVisibility(View.GONE);

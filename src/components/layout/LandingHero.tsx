@@ -63,7 +63,7 @@ export function LandingHero({ search, wilaya, onSearchChange, onWilayaChange, on
             </select>
           </div>
           <button type="submit" aria-label={t('explore')}
-            className="eventdz-hero-submit inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--brand)] px-5 text-[0.9375rem] font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[#ff7d45] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
+            className="eventdz-hero-submit inline-flex h-12 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--brand)] px-5 text-[0.9375rem] font-semibold text-[var(--brand-ink)] transition-colors hover:bg-[var(--brand-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-dark)]">
             {t('explore')} <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
           </button>
         </form>

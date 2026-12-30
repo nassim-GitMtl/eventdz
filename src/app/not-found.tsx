@@ -13,7 +13,7 @@ export default function NotFound() {
         Cette page n&apos;existe pas, a été déplacée, ou l&apos;événement n&apos;est plus publié.
       </p>
       <div className="mt-6 flex gap-3">
-        <Link href="/explore" className="inline-flex items-center rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[#ff7d45]">
+        <Link href="/explore" className="inline-flex items-center rounded-full bg-[var(--brand)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]">
           Explorer les événements
         </Link>
         <Link href="/" className="inline-flex items-center rounded-full border border-[var(--line-strong)] bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ink-800)] hover:bg-[var(--bg-muted)]">
