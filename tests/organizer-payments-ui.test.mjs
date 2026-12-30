@@ -61,3 +61,10 @@ test('the payments page shows who owes what across outings', async () => {
   assert.match(row, /Relancé il y a/)
   assert.match(row, /balanceLine\(/)
 })
+
+test('the overview says what to do next', async () => {
+  const page = await source('src/app/(dashboard)/dashboard/page.tsx')
+  for (const needle of ['router.replace(`/dashboard/outings/', 'Rien à faire pour l’instant', 'Prochaine sortie', 'Scanner les billets', 'filtre=a-verifier', 'filtre=impayes', 'À faire', 'Reste à encaisser', 'inMoneyScope(', '/dashboard/reviews', '/dashboard/stats'])
+    assert.ok(page.includes(needle), needle)
+  assert.doesNotMatch(page, /Revenus estimés/)
+})

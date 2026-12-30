@@ -20,7 +20,7 @@ export function useOrganizerBoard(): { events: Event[]; registrations: Organizer
 
   useEffect(() => {
     if (authLoading) return
-    if (!userId || !isOrganizer) { setLoading(false); return }
+    if (!userId || !isOrganizer) return
     let active = true
     const load = async () => {
       setLoading(true)
@@ -47,5 +47,6 @@ export function useOrganizerBoard(): { events: Event[]; registrations: Organizer
     return () => { active = false }
   }, [userId, isOrganizer, authLoading, version])
 
-  return { events, registrations, loading, reload }
+  // Signed out or not an organizer: nothing to load, so never stuck on the skeleton.
+  return { events, registrations, loading: authLoading || (!!userId && isOrganizer && loading), reload }
 }

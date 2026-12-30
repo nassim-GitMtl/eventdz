@@ -285,16 +285,22 @@ test('dashboard shell has a forest sidebar and a scrolling pill row on phones', 
 })
 
 test('organizer dashboard uses the shell', async () => {
-  const page = await source('app/(dashboard)/dashboard/page.tsx')
-  assert.match(page, /<AppShell/)
-  assert.match(page, /items=\{tabs/)
-  assert.match(page, /onSelect=/)
-  for (const key of ['events', 'drafts', 'participants', 'revenue', 'reviews', 'analytics']) assert.match(page, new RegExp(`key: '${key}'`))
-  assert.match(page, /action=\{[\s\S]*?\/events\/create/)
-  assert.doesNotMatch(page, /app-frame|surface-card|surface-panel/)
-  assert.match(page, /eventStatusLabel/)
-  assert.match(page, /activeTab === 'reviews' && <OrganizerReviews organizerId=\{user\.id\} empty=/)
-  assert.doesNotMatch(page, physicalSides)
+  const pages = ['', '/outings', '/outings/[id]', '/payments', '/reviews', '/stats']
+  for (const path of pages) {
+    const page = await source(`app/(dashboard)/dashboard${path}/page.tsx`)
+    assert.match(page, /<OrganizerShell/, path || '/')
+    assert.doesNotMatch(page, /app-frame|surface-card|surface-panel/, path || '/')
+    assert.doesNotMatch(page, physicalSides, path || '/')
+  }
+  const overview = await source('app/(dashboard)/dashboard/page.tsx')
+  assert.doesNotMatch(overview, /activeTab/)
+  const shell = await source('components/dashboard/OrganizerShell.tsx')
+  assert.match(shell, /<AppShell/)
+  assert.match(shell, /action=\{[\s\S]*?\/events\/create/)
+  assert.doesNotMatch(shell, physicalSides)
+  for (const file of ['OutingParticipants', 'PaymentSheet', 'PaymentRow', 'ProofReviewModal', 'RepeatOutingModal']) assert.doesNotMatch(await source(`components/dashboard/${file}.tsx`), physicalSides, file)
+  assert.match(await source('app/(dashboard)/dashboard/outings/page.tsx'), /eventStatusLabel/)
+  assert.match(await source('app/(dashboard)/dashboard/reviews/page.tsx'), /<OrganizerReviews organizerId=\{user\.id\} empty=/)
   const reviews = await source('components/events/OutingReviews.tsx')
   assert.match(reviews, /if \(!reviews\.length\) return loaded \? empty \?\? null : null/)
 })
