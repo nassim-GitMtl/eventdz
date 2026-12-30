@@ -52,3 +52,12 @@ test('outings, reviews and stats have their own pages', async () => {
   assert.match(stats, /Taux de remplissage/)
   for (const page of [outings, reviews, stats]) assert.match(page, /<OrganizerShell/)
 })
+
+test('the payments page shows who owes what across outings', async () => {
+  const page = await source('src/app/(dashboard)/dashboard/payments/page.tsx')
+  for (const needle of ['inMoneyScope(', 'Reste à encaisser', 'Encaissé', 'À vérifier', 'filtre', 'a-verifier', 'impayes', 'payes', '<RefundRequests', '<PaymentSheet', '<ProofReviewModal', 'Toutes', '<OrganizerShell'])
+    assert.ok(page.includes(needle), needle)
+  const row = await source('src/components/dashboard/PaymentRow.tsx')
+  assert.match(row, /Relancé il y a/)
+  assert.match(row, /balanceLine\(/)
+})
