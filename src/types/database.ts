@@ -1055,6 +1055,14 @@ export type Database = {
       send_payment_reminder: { Args: { registration_id: string }; Returns: undefined }
       send_payment_reminders: { Args: { target_event: string }; Returns: { sent: number; skipped: number } }
       message_participant: { Args: { registration: string; body_text: string }; Returns: string }
+      my_bus_assignments: {
+        Args: { target_event: string }
+        Returns: { position: number; name: string; busId: string | null; busName: string | null; leadId: string | null; leadName: string | null; isLead: boolean }[]
+      }
+      message_bus_lead: {
+        Args: { target_event: string; target_bus: string; expected_lead: string; body_text: string }
+        Returns: string
+      }
       my_trip_bus: { Args: { target_event: string }; Returns: { id: string; name: string } | null }
       bus_checklist: { Args: { target_event: string; target_bus: string; draft?: import("../lib/trip-day").TripDraft }; Returns: import("../lib/trip-day").Trip }
       trip_day: { Args: { target_event: string; draft?: import("../lib/trip-day").TripDraft }; Returns: import("../lib/trip-day").Trip }
