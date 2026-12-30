@@ -26,3 +26,16 @@ test('the payment sheet records, corrects, cancels, adds supplements and reminds
   assert.match(sheet, /export function PaymentSheet\(/)
   assert.match(sheet, /registration.event.pricing_type !== 'free'/, 'free outings never open the sheet')
 })
+
+test('each outing has its own page with payments on every card', async () => {
+  const list = await source('src/components/dashboard/OutingParticipants.tsx')
+  for (const needle of ['balanceLine(', 'sendPaymentReminders(', 'sendPaymentReminder(', 'Relancer les impayés', '<PaymentSheet', '<ProofReviewModal', 'Impayés', 'Payés', 'À accepter', 'Liste d’attente', 'Payé: ', 'Reste: '])
+    assert.ok(list.includes(needle), needle)
+  const page = await source('src/app/(dashboard)/dashboard/outings/[id]/page.tsx')
+  assert.match(page, /Sortie introuvable/)
+  assert.match(page, /<OrganizerShell/)
+  assert.match(page, /useParams/)
+  const detail = await source('src/app/events/[id]/EventDetailClient.tsx')
+  assert.match(detail, /\/dashboard\/outings\/\$\{event\.id\}/)
+  assert.doesNotMatch(detail, /\/dashboard\?event=/)
+})

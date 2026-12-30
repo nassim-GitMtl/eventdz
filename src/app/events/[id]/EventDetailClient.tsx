@@ -586,7 +586,7 @@ export function EventDetailClient({ event }: Props) {
                 </>
               )}
               {isOwner && (
-                <Link href={`/dashboard?event=${event.id}`}>
+                <Link href={`/dashboard/outings/${event.id}`}>
                   <Button variant="secondary" fullWidth>Gérer mon événement</Button>
                 </Link>
               )}

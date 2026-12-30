@@ -12,7 +12,7 @@ const pill = 'inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm 
 const quiet = `${pill} border border-[var(--line)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]`
 
 /** What an organizer needs to reach someone who asked to join their outing. */
-export function ParticipantContactCard({ participant, onClose }: { participant: EventParticipant | null; onClose: () => void }) {
+export function ParticipantContactCard({ participant, onClose }: { participant: Omit<EventParticipant, 'event'> | null; onClose: () => void }) {
   const profile = participant?.profile
   const name = profile?.full_name?.trim() || 'Participant'
   const phone = normalizePhone(profile?.phone) ?? profile?.phone?.trim() ?? null

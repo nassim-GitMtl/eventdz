@@ -40,7 +40,7 @@ test('the profile page keeps a phone and saves social links', async () => {
 })
 
 test("the organizer opens a participant's contact card", async () => {
-  const dashboard = await source('src/app/(dashboard)/dashboard/page.tsx')
+  const dashboard = await source('src/components/dashboard/OutingParticipants.tsx')
   assert.match(dashboard, /import \{ ParticipantContactCard \} from '@\/components\/dashboard\/ParticipantContactCard'/)
   assert.match(dashboard, /<ParticipantContactCard participant=\{contactFor\}/)
   assert.match(dashboard, /<button[^>]*aria-label=\{`Voir la fiche de \$\{[^`]+\}`\}[^>]*onClick=\{\(\) => setContactFor\(p\)\}/)

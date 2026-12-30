@@ -49,8 +49,8 @@ test('database refusals read in French', () => {
 })
 
 test('the dashboard offers Présent only when check-in is possible and says why otherwise', async () => {
-  const page = await readFile(new URL('../src/app/(dashboard)/dashboard/page.tsx', import.meta.url), 'utf8')
-  assert.match(page, /checkInBlock\(selectedEvent, p, openedAt\)/)
+  const page = await readFile(new URL('../src/components/dashboard/OutingParticipants.tsx', import.meta.url), 'utf8')
+  assert.match(page, /checkInBlock\(event, p, openedAt\)/)
   assert.doesNotMatch(page, /\(p\.status === 'approved' \|\| p\.status === 'confirmed'\) && \(\s*<Button[^>]*handleCheckIn/)
   assert.match(page, /Présent possible une fois le paiement confirmé/)
   assert.match(page, /Présent possible dès le/)

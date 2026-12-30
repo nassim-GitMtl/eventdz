@@ -27,7 +27,7 @@ test('password recovery has a dedicated allowlisted callback and a working updat
 
 test('organizer registration alerts open the event in the dashboard', () => {
   const event = '43892c3b-d61b-4cb2-b443-9d014b3f46e9'
-  assert.equal(notificationLink({ event_id: event, manage: true }), `/dashboard?event=${event}`)
+  assert.equal(notificationLink({ event_id: event, manage: true }), `/dashboard/outings/${event}`)
   assert.equal(notificationLink({ event_id: event }), `/events/${event}`)
   assert.equal(notificationLink({ event_id: 'javascript:alert(1)', manage: true }), null)
 })
