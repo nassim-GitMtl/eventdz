@@ -143,7 +143,8 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && <>
+          {/* Google refuses sign-in inside app web views, and Apple would then require Sign in with Apple: web only. */}
+          {process.env.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true' && <div className="in-app:hidden">
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-[var(--line)]" />
             <span className="text-[0.75rem] font-medium text-[var(--ink-500)]">ou continuer avec</span>
@@ -160,7 +161,7 @@ export default function LoginPage() {
             <GoogleIcon />
             {t('signInWithGoogle')}
           </Button>
-          </>}
+          </div>}
         </div>
 
         <p className="mt-5 text-[0.875rem] text-[var(--ink-700)]">

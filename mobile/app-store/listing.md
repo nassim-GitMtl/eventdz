@@ -1,4 +1,4 @@
-# Event DZ — fiche App Store (version 1.0)
+# Event DZ — fiche App Store (version 1.0, build 4, iPhone only)
 
 Copy each block into App Store Connect → EventDZ → version 1.0, French (France) localization.
 Every sentence describes something the app actually does. No figures, partners or prices are invented.
@@ -73,6 +73,8 @@ To check before answering: location is used on the phone to show nearby outings.
 ## App Review notes (English, for Apple's reviewer)
 
 Event DZ lists real-world group outings in Algeria (hikes, trips, beach days) run by approved organisers. Members pay the organiser directly for these physical services (BaridiMob, CCP or bank transfer, or cash). No digital goods are sold in the app, and organiser subscriptions are not offered in the iOS app.
+
+The app is iPhone only and members sign in with email and password (no third-party sign-in).
 
 Native features beyond the website: a camera ticket scanner for organisers, push notifications, trip-day checklists (bus assignment, roll call) that keep working offline, and system share and maps links.
 
