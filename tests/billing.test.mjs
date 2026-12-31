@@ -2,14 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { freshDatabase, ids } from './db-setup.mjs'
 
-test('publication quota, trial, credits and payment review', async t => {
+test('trial, credits and payment review (publication quota on hold)', async t => {
  const {db, actor, scalar}=await freshDatabase()
  t.after(()=>db.close())
  await db.query("update profiles set role='admin' where user_id=$1",[ids.bob])
  await actor(ids.manager)
  const bill=(action,item='',ref='',target=null)=>scalar('select billing($1,$2,$3,$4)',[action,item,ref,target])
  const submit=()=>db.query("insert into events(organizer_id,title,slug,description,start_date,end_date,status,max_participants) values(auth.uid(),'Test',gen_random_uuid()::text,'Test',now()+interval '1 day',now()+interval '2 days','pending_approval',10)")
- await assert.rejects(submit(),/Limite gratuite/)
+ // The free limit is on hold (202612310001), so a third outing this month goes through.
+ await submit()
  assert.equal((await bill('trial')).included,2)
  await submit()
  await assert.rejects(bill('trial'))
