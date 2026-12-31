@@ -43,3 +43,6 @@ next-env.d.ts
 /.amplify/
 
 /public/trip-kit/
+
+# App Store demo account passwords
+mobile/app-store/*.local.md
