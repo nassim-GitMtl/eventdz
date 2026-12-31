@@ -187,7 +187,7 @@ export default function PaymentPage() {
                   {(() => { const Icon = method === 'cash' ? Banknote : method === 'baridimob' ? Smartphone : Landmark; return <Icon className="h-[18px] w-[18px] shrink-0 text-[var(--ink-700)]" strokeWidth={1.5} aria-hidden="true" /> })()}
                   <div>
                     <p className="font-medium text-sm text-[var(--ink-950)]">
-                      {method === 'cash' ? 'Espèces à l’arrivée' :
+                      {method === 'cash' ? 'Espèces' :
                        method === 'baridimob' ? 'BaridiMob / CCP' :
                        method === 'ccp' ? 'Compte CCP' : 'Virement bancaire'}
                     </p>

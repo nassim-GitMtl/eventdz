@@ -12,7 +12,7 @@ interface Props {
 }
 
 const PAYMENT_METHODS: { value: PaymentMethod; label: string; desc?: string }[] = [
-  { value: 'cash', label: 'Espèces à l\'arrivée', desc: 'Paiement sur place' },
+  { value: 'cash', label: 'Espèces', desc: 'Remis à l’organisateur' },
   { value: 'baridimob', label: 'BaridiMob', desc: 'CCP / BaridiMob' },
   { value: 'ccp', label: 'CCP', desc: 'Compte courant postal' },
   { value: 'bank_transfer', label: 'Virement bancaire', desc: 'RIB / IBAN' },
@@ -135,7 +135,7 @@ export function Step4Tickets({ formData, update, errors }: Props) {
               })}
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[var(--ink-700)]">
-              {due ? <>Paiement attendu avant le <span className="font-semibold text-[var(--ink-950)]">{deadlineLabel(due)}</span>. Les inscrits qui n’ont pas réglé reçoivent un rappel la veille de cette limite.{acceptsCash ? ' Les espèces à l’arrivée restent possibles après la limite.' : ' Après cette limite, les nouvelles inscriptions se ferment.'}</>
+              {due ? <>Paiement attendu avant le <span className="font-semibold text-[var(--ink-950)]">{deadlineLabel(due)}</span>. Les inscrits qui n’ont pas réglé reçoivent un rappel la veille de cette limite.{acceptsCash ? ' Le paiement en espèces reste possible après la limite.' : ' Après cette limite, les nouvelles inscriptions se ferment.'}</>
                 : formData.payment_deadline_hours ? 'Choisissez la date de la sortie pour voir la date limite.'
                 : 'Les membres peuvent payer jusqu’au jour de la sortie.'}
             </p>

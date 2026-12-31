@@ -109,7 +109,7 @@ export function EventDetailClient({ event }: Props) {
   const wilayaCode = event.is_online ? null : getWilayaCode(event)
   const registrationClosed = !!registration && ['cancelled', 'rejected', 'refunded', 'no_show'].includes(registration.status)
   const canRejoin = registration?.status === 'cancelled'
-  // Paid outings with a payment deadline close to newcomers once it has gone, unless cash on arrival is accepted.
+  // Paid outings with a payment deadline close to newcomers once it has gone, unless cash is accepted.
   const paymentDue = event.pricing_type !== 'free' ? paymentDeadline(event.start_date, event.payment_deadline_hours) : null
   const paymentClosed = !registrationOpenForPayment(event, loadedAt)
   const canJoin = !isOwner && !joined && (!registrationClosed || canRejoin) && !hasEnded && !paymentClosed && !(isFull && !event.waitlist_enabled)
@@ -349,7 +349,7 @@ export function EventDetailClient({ event }: Props) {
                   <div className="min-w-0 flex-1">
                     <dt className="text-xs text-[var(--ink-500)]">Paiement</dt>
                     <dd className="text-sm font-semibold text-[var(--ink-950)]">Avant le {deadlineLabel(paymentDue)}</dd>
-                    {event.payment_methods?.includes('cash') && <dd className="text-xs text-[var(--ink-700)]">Ou en espèces à l’arrivée</dd>}
+                    {event.payment_methods?.includes('cash') && <dd className="text-xs text-[var(--ink-700)]">Ou en espèces</dd>}
                   </div>
                 </div>
               )}
