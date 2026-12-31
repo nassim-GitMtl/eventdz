@@ -20,7 +20,7 @@ import type { CreateEventFormData, Language, PricingType, PaymentMethod, Gender 
 import { uploadFile } from '@/lib/supabase'
 import { eventMediaErrors, socialLink } from '@/lib/event-media'
 import { fromAlgiersInput, toAlgiersInput } from '@/lib/algiers-time'
-import { eventStepErrors, firstInvalidStep, readEventDraft, writeEventDraft, clearEventDraft, carryOverFromEvent, CARRIED_OVER_FIELDS, type StoredEventDraft } from '@/lib/event-draft'
+import { eventStepErrors, firstInvalidStep, readEventDraft, writeEventDraft, clearEventDraft, carryOverFromEvent, CARRIED_OVER_FIELDS, type StoredEventDraft, agendaError, agendaRows } from '@/lib/event-draft'
 
 const STEPS = ['Infos', 'Date', 'Lieu', 'Tickets', 'Sécurité', 'Publier'].map(label => ({ label }))
 
@@ -150,6 +150,8 @@ function CreateEventContent() {
           is_recurring: (d.is_recurring as boolean) ?? false,
           recurrence_rule: (d.recurrence_rule as string) ?? '',
           agenda: agendaRaw.map((a, i) => ({
+            start_time: (a.start_time as string) ?? '',
+            end_time: (a.end_time as string | null) ?? null,
             time: (a.start_time as string) ?? '',
             title: (a.title as string) ?? '',
             description: (a.description as string) ?? '',
@@ -234,6 +236,14 @@ function CreateEventContent() {
     if (Object.keys(mediaErrors).length) {
       setErrors(mediaErrors)
       setStep(0)
+      return
+    }
+    // A half-filled schedule step would be refused by the database, drafts included.
+    const agendaProblem = agendaError(formData.agenda)
+    if (agendaProblem) {
+      setErrors({ agenda: agendaProblem })
+      setStep(1)
+      toast.error(agendaProblem)
       return
     }
     // Publishing re-checks every step: dates may have passed since they were entered.
@@ -355,16 +365,9 @@ function CreateEventContent() {
         // Delete existing agenda items then reinsert
         const { error: deleteError } = await supabase.from('event_agenda_items').delete().eq('event_id', eventId)
         if (deleteError) throw deleteError
-        const { error: agendaError } = formData.agenda.length ? await supabase.from('event_agenda_items').insert(
-          formData.agenda.map((item, i) => ({
-            event_id: eventId,
-            start_time: item.time,
-            title: item.title,
-            description: item.description || null,
-            order_index: i,
-          }))
-        ) : { error: null }
-        if (agendaError) throw agendaError
+        const rows = agendaRows(formData.agenda, eventId)
+        const { error: agendaSaveError } = rows.length ? await supabase.from('event_agenda_items').insert(rows) : { error: null }
+        if (agendaSaveError) throw agendaSaveError
       }
 
       if (editingLive) {

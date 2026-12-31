@@ -127,6 +127,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
           </Button>
         </div>
 
+        {errors.agenda && <p role="alert" className="mb-3 text-sm text-[var(--danger)]">{errors.agenda}</p>}
         {formData.agenda.length === 0 ? (
           <div className="text-center py-6 border-2 border-dashed border-[var(--line)] rounded-xl">
             <p className="text-sm text-[var(--ink-500)]">Aucune étape ajoutée</p>

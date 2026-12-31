@@ -457,6 +457,7 @@ export type Database = {
           id: string
           event_id: string
           start_time: string
+          end_time: string | null
           title: string
           description: string | null
           order_index: number
@@ -465,6 +466,7 @@ export type Database = {
           id?: string
           event_id: string
           start_time: string
+          end_time?: string | null
           title: string
           description?: string | null
           order_index?: number
@@ -473,6 +475,7 @@ export type Database = {
           id?: string
           event_id?: string
           start_time?: string
+          end_time?: string | null
           title?: string
           description?: string | null
           order_index?: number

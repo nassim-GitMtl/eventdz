@@ -9,6 +9,32 @@ const DRAFT_TTL_MS = 14 * 24 * 60 * 60 * 1000
 const algiersInputNow = (now: number) => new Date(now + 60 * 60_000).toISOString().slice(0, 16)
 const isHttpsUrl = (value: string) => { try { return new URL(value).protocol === 'https:' } catch { return false } }
 
+type AgendaDraft = { title?: string | null; description?: string | null; start_time?: string | null; end_time?: string | null; time?: string | null }
+// The editor keeps the hour in start_time; drafts saved before 2026-12-31 kept it in time.
+const agendaHour = (item: AgendaDraft) => (item.start_time || item.time || '').trim().slice(0, 5)
+const agendaFilled = (item: AgendaDraft) => !!(item.title?.trim() || agendaHour(item) || item.description?.trim())
+
+/** A schedule step must have both an hour and a title; fully empty steps are ignored. */
+export function agendaError(agenda: AgendaDraft[]): string | undefined {
+  for (const item of agenda.filter(agendaFilled)) {
+    if (!agendaHour(item)) return 'Indiquez l’heure de chaque étape du programme, ou retirez-la'
+    if (!item.title?.trim()) return 'Donnez un titre à chaque étape du programme, ou retirez-la'
+  }
+  return undefined
+}
+
+/** The rows to insert into event_agenda_items, empty steps left out. */
+export function agendaRows(agenda: AgendaDraft[], eventId: string) {
+  return agenda.filter(agendaFilled).map((item, index) => ({
+    event_id: eventId,
+    start_time: agendaHour(item),
+    end_time: item.end_time?.trim().slice(0, 5) || null,
+    title: (item.title ?? '').trim().slice(0, 200),
+    description: item.description?.trim() || null,
+    order_index: index,
+  }))
+}
+
 /** Checks for one wizard step; media checks stay with the uploader. */
 export function eventStepErrors(step: number, form: CreateEventFormData, now: number): StepErrors {
   const errors: StepErrors = {}
@@ -23,6 +49,8 @@ export function eventStepErrors(step: number, form: CreateEventFormData, now: nu
     else if (form.start_date < algiersInputNow(now)) errors.start_date = 'Le début doit être dans le futur'
     if (!form.end_date) errors.end_date = 'Date de fin requise'
     else if (form.start_date && form.end_date <= form.start_date) errors.end_date = 'La fin doit être après le début'
+    const agenda = agendaError(form.agenda)
+    if (agenda) errors.agenda = agenda
   }
   if (step === 2) {
     if (form.is_online) {
