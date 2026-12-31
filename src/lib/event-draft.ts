@@ -35,6 +35,30 @@ export function agendaRows(agenda: AgendaDraft[], eventId: string) {
   }))
 }
 
+const HOUR = /^(\d{2}):(\d{2})/
+const hourMinutes = (hour: string) => { const m = HOUR.exec(hour ?? ''); return m ? Number(m[1]) * 60 + Number(m[2]) : null }
+
+/** "HH:MM" moved by some minutes, wrapping past midnight; empty stays empty. */
+export function shiftHour(hour: string, minutes: number): string {
+  const start = hourMinutes(hour)
+  if (start === null) return ''
+  const total = ((start + minutes) % 1440 + 1440) % 1440
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
+/** Length of a schedule step in minutes (an end before the start means past midnight). */
+export function stepMinutes(start: string, end: string | null | undefined): number | null {
+  const from = hourMinutes(start), to = hourMinutes(end ?? '')
+  if (from === null || to === null) return null
+  return ((to - from) % 1440 + 1440) % 1440
+}
+
+/** Where a new step starts: the last step's end, else its start, else the outing's start hour. */
+export function nextAgendaStart(agenda: AgendaDraft[], startDate: string): string {
+  const last = [...agenda].reverse().find(item => agendaHour(item) || item.end_time?.trim())
+  return last?.end_time?.trim().slice(0, 5) || (last && agendaHour(last)) || (startDate ?? '').slice(11, 16)
+}
+
 /** Checks for one wizard step; media checks stay with the uploader. */
 export function eventStepErrors(step: number, form: CreateEventFormData, now: number): StepErrors {
   const errors: StepErrors = {}

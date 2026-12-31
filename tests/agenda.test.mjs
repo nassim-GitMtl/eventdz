@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { eventStepErrors, agendaError, agendaRows } from '../src/lib/event-draft.ts'
+import { eventStepErrors, agendaError, agendaRows, nextAgendaStart, shiftHour, stepMinutes } from '../src/lib/event-draft.ts'
 
 const base = {
   title: 'Sortie Taghit', category_id: 1, description: 'Dunes et palmeraie', images: [], existing_images: [], social_links: [],
@@ -42,4 +42,27 @@ test('the outing form saves, checks and reloads schedule hours', async () => {
   assert.match(page, /agendaError\(formData\.agenda\)/)
   assert.match(page, /start_time: \(a\.start_time as string\)/)
   assert.doesNotMatch(page, /start_time: item\.time/)
+})
+
+test('a new schedule step starts where the last one ends, or at the outing start', () => {
+  assert.equal(nextAgendaStart([], '2027-01-08T09:15'), '09:15')
+  assert.equal(nextAgendaStart([step({ title: 'Départ', start_time: '09:15', end_time: '10:00' })], '2027-01-08T09:15'), '10:00')
+  assert.equal(nextAgendaStart([step({ title: 'Départ', start_time: '09:15' })], '2027-01-08T09:15'), '09:15')
+  assert.equal(nextAgendaStart([step({})], '2027-01-08T09:15'), '09:15')
+  assert.equal(nextAgendaStart([], ''), '')
+})
+
+test('a step length sets its end hour, past midnight too', () => {
+  assert.equal(shiftHour('09:15', 30), '09:45')
+  assert.equal(shiftHour('23:30', 90), '01:00')
+  assert.equal(shiftHour('', 30), '')
+  assert.equal(stepMinutes('09:15', '10:45'), 90)
+  assert.equal(stepMinutes('23:30', '01:00'), 90)
+  assert.equal(stepMinutes('', '10:00'), null)
+})
+
+test('the date step labels each step’s hours and offers step lengths', async () => {
+  const form = await readFile(new URL('../src/components/forms/event/Step2DateTime.tsx', import.meta.url), 'utf8')
+  for (const needle of ['nextAgendaStart(', 'shiftHour(', 'stepMinutes(', "'15 min'", "'30 min'", "'1 h'", "'2 h'", '>Début<', '>Fin'])
+    assert.ok(form.includes(needle), needle)
 })

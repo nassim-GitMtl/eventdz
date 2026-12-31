@@ -7,6 +7,7 @@ import { DateTimePicker } from '@/components/ui/DateTimePicker'
 import { addMinutes, minutesBetween } from '@/lib/date-picker'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
+import { nextAgendaStart, shiftHour, stepMinutes } from '@/lib/event-draft'
 import type { CreateEventFormData } from '@/types'
 
 interface Props {
@@ -18,6 +19,12 @@ interface Props {
 const DURATIONS = [
   { minutes: 120, label: '2 h' }, { minutes: 180, label: '3 h' }, { minutes: 240, label: '4 h' },
   { minutes: 360, label: '6 h' }, { minutes: 480, label: 'Journée' }, { minutes: 1440, label: '24 h' }, { minutes: 2880, label: '2 jours' },
+]
+
+// Quick lengths for one schedule step; each sets the step's end from its start.
+const STEP_DURATIONS = [
+  { minutes: 15, label: '15 min' }, { minutes: 30, label: '30 min' }, { minutes: 45, label: '45 min' },
+  { minutes: 60, label: '1 h' }, { minutes: 90, label: '1 h 30' }, { minutes: 120, label: '2 h' }, { minutes: 180, label: '3 h' },
 ]
 
 function formatDuration(minutes: number) {
@@ -37,7 +44,7 @@ export function Step2DateTime({ formData, update, errors }: Props) {
     update('agenda', [...formData.agenda, {
       title: '',
       description: null,
-      start_time: '',
+      start_time: nextAgendaStart(formData.agenda, formData.start_date),
       end_time: null,
       order_index: formData.agenda.length,
     }])
@@ -148,19 +155,36 @@ export function Step2DateTime({ formData, update, errors }: Props) {
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="time"
-                    placeholder="Début"
-                    value={item.start_time}
-                    onChange={e => updateAgendaItem(i, 'start_time', e.target.value)}
-                  />
-                  <Input
-                    type="time"
-                    placeholder="Fin (optionnel)"
-                    value={item.end_time ?? ''}
-                    onChange={e => updateAgendaItem(i, 'end_time', e.target.value)}
-                  />
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-[var(--ink-700)]">Début</span>
+                    <Input
+                      type="time"
+                      value={item.start_time ?? ''}
+                      onChange={e => updateAgendaItem(i, 'start_time', e.target.value)}
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-[var(--ink-700)]">Fin <span className="text-[var(--ink-500)]">(optionnel)</span></span>
+                    <Input
+                      type="time"
+                      value={item.end_time ?? ''}
+                      onChange={e => updateAgendaItem(i, 'end_time', e.target.value)}
+                    />
+                  </label>
                 </div>
+                {item.start_time && (
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Durée de l’étape ${i + 1}`}>
+                    {STEP_DURATIONS.map(({ minutes, label }) => {
+                      const active = stepMinutes(item.start_time ?? '', item.end_time) === minutes
+                      return <button key={minutes} type="button" aria-pressed={active}
+                        onClick={() => updateAgendaItem(i, 'end_time', shiftHour(item.start_time ?? '', minutes))}
+                        className={cn('min-h-8 rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors',
+                          active ? 'border-[var(--forest)] bg-[var(--forest)] text-[var(--forest-ink)]' : 'border-[var(--line-strong)] bg-white text-[var(--ink-800)] hover:bg-[var(--bg-muted)]')}>
+                        {label}
+                      </button>
+                    })}
+                  </div>
+                )}
                 <Input
                   placeholder="Description (optionnel)"
                   value={item.description ?? ''}
