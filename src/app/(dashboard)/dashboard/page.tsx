@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { BarChart2, ChevronRight, QrCode, Star } from 'lucide-react'
 import { OrganizerShell } from '@/components/dashboard/OrganizerShell'
+import { MyOfferCard } from '@/components/dashboard/MyOfferCard'
 import { EventListSkeleton } from '@/components/ui/Skeleton'
 import { useAuth } from '@/hooks/useAuth'
 import { useOrganizerBoard } from '@/hooks/useOrganizerBoard'
@@ -61,6 +62,7 @@ export default function DashboardPage() {
         <Link href="/dashboard/subscription" className="in-app:hidden flex items-center gap-3 rounded-2xl bg-[var(--forest)] p-4 font-semibold text-[var(--forest-ink)]">
           <Star size={18} /> Abonnement et mises à la une <ChevronRight className="ms-auto" size={18} />
         </Link>
+        <MyOfferCard events={events} />
         <section aria-labelledby="todo-title">
           <h2 id="todo-title" className="mb-3 text-sm font-semibold text-[var(--ink-700)]">À faire</h2>
           {todo.length === 0 ? (
