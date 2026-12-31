@@ -5,10 +5,13 @@
 //   node mobile/app-store/screenshots.mjs mobile/app-store 1-accueil=/ 2-explorer=/explore 3-sortie=/events/<id>
 import { chromium } from '/Users/nams/Documents/Delivery App/node_modules/playwright-core/index.mjs'
 const [outDir, ...args] = process.argv.slice(2)
+// App Store Connect's required slot is the 6.3" iPhone: 402×874 points, 1206×2622 pixels.
+// SCREEN_SIZE=440x956 renders the optional 6.9" size (1320×2868).
+const [width, height] = (process.env.SCREEN_SIZE || '402x874').split('x').map(Number)
 const pages = (args.length ? args : ['1-accueil=/', '2-explorer=/explore', '3-organiser=/organizer-access']).map(a => a.split('='))
 const browser = await chromium.launch({ executablePath: process.env.CHROME })
 const ctx = await browser.newContext({
-  viewport: { width: 440, height: 956 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR',
+  viewport: { width, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'fr-FR',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 EventDZMobile/1.0',
 })
 const page = await ctx.newPage()

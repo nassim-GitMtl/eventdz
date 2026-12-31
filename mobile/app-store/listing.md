@@ -1,5 +1,7 @@
 # Event DZ — fiche App Store (version 1.0, build 5, iPhone only)
 
+Submitted to App Review on 2026-12-31 (build 5). App Store Connect holds the live text: name "Event DZ", subtitle "Sorties et voyages en Algérie", and its own description and keywords, which differ from the drafts below.
+
 Copy each block into App Store Connect → EventDZ → version 1.0, French (France) localization.
 Every sentence describes something the app actually does. No figures, partners or prices are invented.
 
@@ -54,16 +56,26 @@ sortie,randonnée,voyage,excursion,plage,bivouac,camping,famille,algérie,alger,
 ## Age rating (questionnaire)
 
 - User-generated content and messaging between members: yes. Reporting and blocking exist (see review notes).
-- Unrestricted web access: no. The app only shows eventdz.amplify.app; outside links open in the browser.
+- Advertising: yes, because paid featured outings ("À la une") are shown in the app.
+- Unrestricted web access, social media feed, shared location, parental controls, age assurance: no. The app only shows eventdz.amplify.app; outside links open in the browser.
 - Everything else (violence, gambling, alcohol and so on): none.
+- Calculated rating 4+, raised to 16+ because the terms require members to be 16 or older (Apple asks the rating to match).
+
+## Availability and rights (set 2026-12-31)
+
+- Free, in 147 countries: all except China mainland (needs Chinese filings) and the 27 EU countries (needs the Digital Services Act trader status in App Compliance; add the EU once it is declared).
+- Content rights: the app shows third-party content (what members publish) and has the rights to it.
+- Copyright: 2026 Event DZ.
+- Screenshots: App Store Connect's required slot is the 6.3" iPhone (1206×2622). `screenshots.mjs` renders that size by default.
 
 ## App Privacy ("App Privacy" section)
 
-No tracking and no advertising. Everything listed below is linked to the user's account and used only to run the app ("App Functionality"):
+No tracking. Everything listed below is linked to the user's account and used only to run the app ("App Functionality"):
 
 | Data type (Apple's wording) | Why |
 |---|---|
 | Contact Info: Name, Email Address, Phone Number | account, contact sheet shared with the outing's organizer |
+| Contact Info: Other Contact Info | Instagram and Facebook links members can add to their profile |
 | User Content: Photos, Other User Content (messages, reviews) | outing photos, payment receipts, messaging, reviews |
 | Identifiers: User ID, Device ID | sign-in, push notifications |
 | Purchases: Purchase History | outing payments recorded by the organizer (paid outside the app) |
