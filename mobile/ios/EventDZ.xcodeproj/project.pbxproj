@@ -15,6 +15,7 @@
 		7B1B89A82C1A4A1100ED0001 /* EventDZWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B1B89A92C1A4A1100ED0001 /* EventDZWebView.swift */; };
 		7B1B89D22C1A4A1100ED0001 /* index.html in Resources */ = {isa = PBXBuildFile; fileRef = 7B1B89D32C1A4A1100ED0001 /* index.html */; };
 		7B1B89C22C1A4A1100ED0001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */; };
+		7B1B89E22C1A4A1100ED0001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7B1B89E32C1A4A1100ED0001 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 		7B1B89AB2C1A4A1100ED0001 /* EventDZ.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EventDZ.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B1B89D32C1A4A1100ED0001 /* index.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = "../../public/trip-kit/index.html"; sourceTree = SOURCE_ROOT; };
 		7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7B1B89E32C1A4A1100ED0001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,6 +95,7 @@
 				7B1B89D32C1A4A1100ED0001 /* index.html */,
 				7B1B89C32C1A4A1100ED0001 /* Assets.xcassets */,
 				7B1B89AA2C1A4A1100ED0001 /* Info.plist */,
+				7B1B89E32C1A4A1100ED0001 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -157,6 +160,7 @@
 			files = (
 				7B1B89D22C1A4A1100ED0001 /* index.html in Resources */,
 				7B1B89C22C1A4A1100ED0001 /* Assets.xcassets in Resources */,
+				7B1B89E22C1A4A1100ED0001 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -314,7 +318,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -339,7 +343,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

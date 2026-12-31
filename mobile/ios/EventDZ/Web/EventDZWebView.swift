@@ -149,15 +149,22 @@ struct EventDZWebView: UIViewRepresentable {
             return nil
         }
 
+        // The ticket scanner opens the camera. iOS already asked once for the app
+        // (NSCameraUsageDescription), so EventDZ's own pages don't ask again on each visit.
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            let ownSite = origin.protocol == "https" && origin.host == AppConfig.webURL.host && type == .camera
+            decisionHandler(ownSite ? .grant : .prompt)
+        }
+
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-            let alert = UIAlertController(title: webView.title ?? "EventDZ", message: message, preferredStyle: .alert)
+            let alert = UIAlertController(title: webView.title ?? "Event DZ", message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
             present(alert, fallback: completionHandler)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-            let alert = UIAlertController(title: webView.title ?? "EventDZ", message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+            let alert = UIAlertController(title: webView.title ?? "Event DZ", message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in completionHandler(false) })
             alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
             present(alert) {
                 completionHandler(false)
@@ -165,11 +172,11 @@ struct EventDZWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
-            let alert = UIAlertController(title: webView.title ?? "EventDZ", message: prompt, preferredStyle: .alert)
+            let alert = UIAlertController(title: webView.title ?? "Event DZ", message: prompt, preferredStyle: .alert)
             alert.addTextField { textField in
                 textField.text = defaultText
             }
-            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
+            alert.addAction(UIAlertAction(title: "Annuler", style: .cancel) { _ in completionHandler(nil) })
             alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in
                 completionHandler(alert.textFields?.first?.text)
             })

@@ -4,3 +4,8 @@ build/
 local.properties
 .idea/
 *.iml
+
+# Play upload key and its passwords
+keystore.properties
+*.jks
+*.keystore

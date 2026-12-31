@@ -16,7 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
-import android.webkit.GeolocationPermissions;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -28,6 +28,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -36,7 +38,7 @@ import java.util.Set;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
-    private static final int LOCATION_PERMISSION_REQUEST = 1002;
+    private static final int CAMERA_PERMISSION_REQUEST = 1002;
     // WhatsApp, Instagram and Facebook links open in their own apps, not inside EventDZ.
     private static final Set<String> EXTERNAL_HOSTS = new HashSet<>(Arrays.asList(
             "wa.me", "api.whatsapp.com", "chat.whatsapp.com",
@@ -47,8 +49,11 @@ public class MainActivity extends Activity {
     private ProgressBar progressBar;
     private TextView errorView;
     private ValueCallback<Uri[]> filePathCallback;
-    private String pendingGeoOrigin;
-    private GeolocationPermissions.Callback pendingGeoCallback;
+    private PermissionRequest pendingCameraRequest;
+    // Android 13+ back: the app takes the back gesture only while the page has history,
+    // so the system's predictive back-to-home animation plays on the first page.
+    private OnBackInvokedCallback backCallback;
+    private boolean backCallbackRegistered;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +66,7 @@ public class MainActivity extends Activity {
         } else {
             webView.loadUrl(urlForIntent(getIntent()));
         }
+        updateBackHandling();
     }
 
     @Override
@@ -76,13 +82,39 @@ public class MainActivity extends Activity {
         webView.saveState(outState);
     }
 
+    // Android 12 and older. From Android 13 the back gesture goes through updateBackHandling().
     @Override
+    @SuppressWarnings("deprecation")
+    @SuppressLint("GestureBackNavigation")
     public void onBackPressed() {
         if (webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
         }
+    }
+
+    private void updateBackHandling() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        boolean wanted = webView.canGoBack();
+        if (wanted == backCallbackRegistered) return;
+        if (backCallback == null) {
+            backCallback = () -> {
+                if (webView.canGoBack()) {
+                    webView.goBack();
+                } else {
+                    moveTaskToBack(true);
+                }
+                updateBackHandling();
+            };
+        }
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (wanted) {
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        } else {
+            dispatcher.unregisterOnBackInvokedCallback(backCallback);
+        }
+        backCallbackRegistered = wanted;
     }
 
     @Override
@@ -114,11 +146,14 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
 
-        if (requestCode == LOCATION_PERMISSION_REQUEST && pendingGeoCallback != null) {
+        if (requestCode == CAMERA_PERMISSION_REQUEST && pendingCameraRequest != null) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
-            pendingGeoCallback.invoke(pendingGeoOrigin, granted, false);
-            pendingGeoOrigin = null;
-            pendingGeoCallback = null;
+            if (granted) {
+                pendingCameraRequest.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+            } else {
+                pendingCameraRequest.deny();
+            }
+            pendingCameraRequest = null;
         }
     }
 
@@ -219,7 +254,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setGeolocationEnabled(true);
+        // The site never asks for the device position, so the app holds no location permission.
+        settings.setGeolocationEnabled(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
@@ -280,7 +316,7 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException ignored) {
             new AlertDialog.Builder(this)
-                    .setTitle("Cannot open link")
+                    .setTitle("Impossible d’ouvrir ce lien")
                     .setMessage(uri.toString())
                     .setPositiveButton("OK", null)
                     .show();
@@ -323,14 +359,18 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             progressBar.setVisibility(View.GONE);
             updateNavigationState();
+            updateBackHandling();
+        }
+
+        @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            updateBackHandling();
         }
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
-                String message = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                        ? error.getDescription().toString()
-                        : "EventDZ could not load.";
+                String message = error.getDescription().toString();
                 try (java.io.InputStream input = getAssets().open("index.html");
                      java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
                     byte[] buffer = new byte[8192];
@@ -364,7 +404,7 @@ public class MainActivity extends Activity {
             intent.addCategory(Intent.CATEGORY_OPENABLE);
 
             try {
-                startActivityForResult(Intent.createChooser(intent, "Choose file"), FILE_CHOOSER_REQUEST);
+                startActivityForResult(Intent.createChooser(intent, "Choisir un fichier"), FILE_CHOOSER_REQUEST);
             } catch (ActivityNotFoundException exception) {
                 filePathCallback = null;
                 return false;
@@ -373,17 +413,32 @@ public class MainActivity extends Activity {
             return true;
         }
 
+        // The ticket scanner opens the camera. Only EventDZ's own pages get it, and only
+        // once Android has asked the person (CAMERA runtime permission).
         @Override
-        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-                    checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                callback.invoke(origin, true, false);
-                return;
-            }
+        public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                String ownHost = Uri.parse(BuildConfig.EVENTDZ_WEB_URL).getHost();
+                Uri origin = request.getOrigin();
+                boolean ownSite = origin != null && "https".equals(origin.getScheme())
+                        && ownHost != null && ownHost.equals(origin.getHost());
+                if (!ownSite || !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+                    request.deny();
+                    return;
+                }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[] { PermissionRequest.RESOURCE_VIDEO_CAPTURE });
+                    return;
+                }
+                if (pendingCameraRequest != null) pendingCameraRequest.deny();
+                pendingCameraRequest = request;
+                requestPermissions(new String[] { Manifest.permission.CAMERA }, CAMERA_PERMISSION_REQUEST);
+            });
+        }
 
-            pendingGeoOrigin = origin;
-            pendingGeoCallback = callback;
-            requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION }, LOCATION_PERMISSION_REQUEST);
+        @Override
+        public void onPermissionRequestCanceled(PermissionRequest request) {
+            if (pendingCameraRequest == request) pendingCameraRequest = null;
         }
     }
 }

@@ -38,7 +38,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="mb-3 font-display text-[1.375rem] text-[var(--ink-950)]">Vos droits</h2>
           <p className="text-[var(--ink-700)] leading-relaxed">
-            Vous pouvez consulter et modifier les informations proposées sur votre profil. Vous pouvez supprimer votre compte depuis votre <Link href="/profile" className="font-semibold text-[var(--brand-dark)] hover:underline">profil</Link> : votre profil, vos inscriptions, vos messages, vos photos et vos justificatifs de paiement sont alors effacés définitivement. Pour les options de contact concernant vos données, consultez la <Link href="/contact" className="font-semibold text-[var(--brand-dark)] hover:underline">page d’aide et de contact</Link>.
+            Vous pouvez consulter et modifier les informations proposées sur votre profil. Vous pouvez supprimer votre compte depuis votre <Link href="/profile" className="font-semibold text-[var(--brand-dark)] hover:underline">profil</Link> : votre profil, vos inscriptions, vos messages, vos photos et vos justificatifs de paiement sont alors effacés définitivement. Les étapes sont détaillées sur la page <Link href="/supprimer-mon-compte" className="font-semibold text-[var(--brand-dark)] hover:underline">supprimer mon compte</Link>. Pour les options de contact concernant vos données, consultez la <Link href="/contact" className="font-semibold text-[var(--brand-dark)] hover:underline">page d’aide et de contact</Link>.
           </p>
         </section>
       </div>

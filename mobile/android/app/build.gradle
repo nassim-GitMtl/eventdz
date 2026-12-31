@@ -9,12 +9,29 @@ android {
     defaultConfig {
         applicationId "com.eventdz.mobile"
         minSdk 24
-        targetSdk 35
+        targetSdk 36
         versionCode 1
         versionName "1.0"
 
         // Production by default; `gradle -PeventdzWebUrl=https://…` points a test build elsewhere.
         buildConfigField "String", "EVENTDZ_WEB_URL", "\"${project.findProperty('eventdzWebUrl') ?: 'https://eventdz.amplify.app'}\""
+    }
+
+    // Google Play upload key. keystore.properties (git-ignored) holds storeFile, storePassword,
+    // keyAlias and keyPassword; without it, bundleRelease builds an unsigned bundle.
+    def keystoreFile = rootProject.file("keystore.properties")
+    if (keystoreFile.exists()) {
+        def keystore = new Properties()
+        keystoreFile.withInputStream { keystore.load(it) }
+        signingConfigs {
+            release {
+                storeFile rootProject.file(keystore["storeFile"])
+                storePassword keystore["storePassword"]
+                keyAlias keystore["keyAlias"]
+                keyPassword keystore["keyPassword"]
+            }
+        }
+        buildTypes.release.signingConfig signingConfigs.release
     }
 
     sourceSets.main.assets.srcDir("../../../public/trip-kit")

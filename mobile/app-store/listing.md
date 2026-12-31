@@ -1,4 +1,4 @@
-# Event DZ — fiche App Store (version 1.0, build 4, iPhone only)
+# Event DZ — fiche App Store (version 1.0, build 5, iPhone only)
 
 Copy each block into App Store Connect → EventDZ → version 1.0, French (France) localization.
 Every sentence describes something the app actually does. No figures, partners or prices are invented.
@@ -68,7 +68,7 @@ No tracking and no advertising. Everything listed below is linked to the user's 
 | Identifiers: User ID, Device ID | sign-in, push notifications |
 | Purchases: Purchase History | outing payments recorded by the organizer (paid outside the app) |
 
-To check before answering: location is used on the phone to show nearby outings. If it's never stored on the server, don't declare it.
+Location: not collected. The site never reads the phone's position (the wilaya is chosen by hand), so don't declare it. The same list is in the app's privacy manifest (mobile/ios/EventDZ/Resources/PrivacyInfo.xcprivacy).
 
 ## App Review notes (English, for Apple's reviewer)
 
@@ -83,3 +83,12 @@ Demo accounts:
 - Participant: email demo.participant@example.com / password: see review-accounts.local.md
 
 Safety: report an outing with the flag icon on its page; report a message or block a member from the message itself in Messages; delete the account in Profil → "Supprimer mon compte".
+
+## Google Play (Android)
+
+- Target API 36 (Android 16), the level Google Play asks of new apps. Release bundle: `gradle :app:bundleRelease`, signed with the upload key named in `mobile/android/keystore.properties` (git-ignored, never committed).
+- Permissions: internet and camera only. The camera is for the organizer's ticket scanner, and devices without one can still install the app.
+- Delete account URL (Data safety): https://eventdz.amplify.app/supprimer-mon-compte
+- Privacy policy URL: https://eventdz.amplify.app/privacy
+- Data safety: the same data as the App Privacy table above. None is shared with third parties or used for ads, it is encrypted in transit, and people can delete their account.
+- The session is never copied to Android backups or to a new phone, so people sign in again there.
